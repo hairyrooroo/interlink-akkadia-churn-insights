@@ -4,6 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Akkadia Churn Insights</title>
+<script>
+/* Shape names and colours, one place. Shapes are ranked by how much their players played (visit days, engaged share, minutes and actions), lightest first. */
+window.akShape = (function () {
+  var NAMES = { 1: ['Light'], 2: ['Light', 'Heavy'], 3: ['Light', 'Mid', 'Heavy'], 4: ['Light', 'Mid-light', 'Mid-heavy', 'Heavy'] };
+  var COLS = { 1: ['#2546C4'], 2: ['#2546C4', '#1B2652'], 3: ['#2546C4', '#3A4D9C', '#1B2652'], 4: ['#4A66D6', '#2546C4', '#3A4D9C', '#1B2652'] };
+  var cache = null;
+  function rank() {
+    if (cache) return cache;
+    var out = {};
+    try {
+      var C = window.__mxCore, P = C && C.patterns(C.load(true).ps);
+      if (P && !P.few && P.groups && P.groups.length) {
+        var sc = P.groups.map(function (g, j) { return [g.c.slice(0, 8).reduce(function (a, b) { return a + b; }, 0), j]; }).sort(function (a, b) { return a[0] - b[0]; });
+        var k = Math.min(4, sc.length);
+        sc.forEach(function (x, i) { out[x[1]] = { name: (NAMES[k] || NAMES[4])[i] || ('Shape ' + 'ABCDEF'[x[1]]), col: (COLS[k] || COLS[4])[i] || '#8a93a3' }; });
+      }
+    } catch (e) {}
+    cache = out; setTimeout(function () { cache = null; }, 0);
+    return out;
+  }
+  return { name: function (j) { return (rank()[j] || {}).name || ('Shape ' + 'ABCDEF'[j]); }, col: function (j) { return (rank()[j] || {}).col || '#8a93a3'; } };
+})();
+</script>
+<script>window.akW = function (e, b) { if (typeof e === 'string') e = document.getElementById(e); var w = e && e.getBoundingClientRect ? e.getBoundingClientRect().width : 0; return w > b ? Math.round(w) : b; };</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <!-- All numbers and copy live in <script id="data">. Edit, save, reload.
@@ -22,7 +47,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 13px; -webkit-font-smoothing: antialiased; }
-.app { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; padding: 14px; max-width: 1560px; margin: 0 auto; align-items: start; }
+.app { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; padding: 14px; max-width: 1920px; margin: 0 auto; align-items: start; }
 @media (max-width: 1000px) { .app { grid-template-columns: minmax(0, 1fr); } }
 .card { background: var(--surface); border: .8px solid var(--border); border-radius: 20px; box-shadow: var(--shadow); padding: 18px 20px 16px; min-width: 0; }
 .title { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.005em; color: var(--ink); }
@@ -1809,7 +1834,7 @@ function renderPlayer(options = {}) {
   const p = D.players.find(x => x.id === current) || D.players[0]; if (!p) return; const t=SEG[p.type];
   const idMatch = p.id.match(/^(\D+)(\d+)$/), idPrefix = idMatch ? idMatch[1] : '', idDigits = idMatch ? idMatch[2] : p.id, idNumber = Number(idDigits);
   $('pl-title').innerHTML = `${idPrefix}<span id="pl-idnum">${idDigits}</span> <span class="chip" style="font-size:13px;vertical-align:3px;margin-left:6px"><i style="background:${C(p.type)}"></i>${t.name}</span>`;
-  const mins = p.daily, visible = mins.map((m, i) => ({ m, i })).slice(periodFrom, periodTo + 1), W = 860, H = 210, L = 34, R = 8, T = 14, B = 26, s = svg(W, H), max = Math.ceil(Math.max(60, ...D.players.flatMap(x => x.daily)) / 60) * 60, bw = (W - L - R) / visible.length, Y = v => T + (1 - v / max) * (H - T - B);
+  const mins = p.daily, visible = mins.map((m, i) => ({ m, i })).slice(periodFrom, periodTo + 1), W = akW('ch-player', 860), H = 210, L = 34, R = 8, T = 14, B = 26, s = svg(W, H), max = Math.ceil(Math.max(60, ...D.players.flatMap(x => x.daily)) / 60) * 60, bw = (W - L - R) / visible.length, Y = v => T + (1 - v / max) * (H - T - B);
   const finalStart = Math.max(periodFrom, mins.length - 7), finalEnd = Math.min(periodTo, mins.length - 1);
   if (finalStart <= finalEnd) {
     const fx = L + (finalStart - periodFrom) * bw;
@@ -1946,7 +1971,7 @@ function tlSyncZoom() {
 }
 function tlRender(fresh) {
   const p = TL.p; if (!p) return; const e = tlData(p);
-  const W = 860, L = 172, R = 8, T = 6, LH = 28, GAP = 9, H = T + LANES.length * (LH + GAP) + 44, s = svg(W, H);
+  const W = akW('ch-tl', 860), L = 172, R = 8, T = 6, LH = 28, GAP = 9, H = T + LANES.length * (LH + GAP) + 44, s = svg(W, H);
   const span = TL.b - TL.a, X = m => L + (m - TL.a) / span * (W - L - R);
   const clipId = 'tlclip'; const defs = el(s, 'defs', {}); const cp = el(defs, 'clipPath', { id: clipId }); el(cp, 'rect', { x: L, y: 0, width: W - L - R, height: H });
   LANES.forEach(([k, name], li) => { const y = T + li * (LH + GAP); { const cnt = e[k] ? (e[k].n != null ? e[k].n : e[k].length) : null; el(s, 'rect', { x: 0, y: y + LH / 2 - 4, width: 3, height: 8, rx: 1.5, fill: LANES[li][2] }); el(s, 'text', { x: 10, y: y + LH / 2 + 4, class: 'tl-ln' }, name); if (cnt != null) el(s, 'text', { x: L - 12, y: y + LH / 2 + 4, 'text-anchor': 'end', class: 'tl-lc' }, String(cnt)); } el(s, 'rect', { x: L, y, width: W - L - R, height: LH, rx: 3, fill: '#f1f3f6' }); });
@@ -2551,8 +2576,9 @@ if (oldEx) { oldEx.style.display = 'none'; oldEx.after(scCard); }
 info(scCard.querySelector('.title'), 'Every dot is one player. Pick any two measures for the axes. Dashed lines mark the mid-core rules (120 and 2,412 min, 30% true play), so the box they form is the mid-core group. The selected segment is highlighted. Click a colored dot to open that player.');
 ['sc-x', 'sc-y'].forEach(id => { $(id).innerHTML = Object.entries(AX).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join(''); $(id).value = SC[id === 'sc-x' ? 'x' : 'y']; $(id).onchange = e => { SC[id === 'sc-x' ? 'x' : 'y'] = e.target.value; scatter(); }; });
 function scatter() {
-  const W = 1000, H = 320, l = 52, r = 20, t = 14, b = 40;
+  const W = akW('ch-sc', 1000), H = 320, l = 52, r = 20, t = 14, b = 40;
   if (!SC.svg) { SC.svg = svg(W, H); SC.g = el(SC.svg, 'g', {}); SC.d = el(SC.svg, 'g', {}); $('ch-sc').replaceChildren(SC.svg); }
+  SC.svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   const sx = AX[SC.x], sy = AX[SC.y];
   const scale = (ax, lo, hi) => { const vs = ALL.map(ax[1]); if (ax[2] === 'log') { const a = Math.log10(1), z = Math.log10(Math.max(...vs) * 1.1); return [v => lo + (Math.log10(Math.max(1, v)) - a) / (z - a) * (hi - lo), [1, 10, 100, 1000, 10000].filter(v => v <= 10 ** z), z]; } const mx = Math.max(...vs) * 1.06 || 1; const step = mx > 60 ? (mx > 200 ? 100 : 20) : mx > 12 ? 5 : 1; const ticks = []; for (let v = 0; v <= mx; v += step) ticks.push(v); return [v => lo + v / mx * (hi - lo), ticks]; };
   const [X, xt] = scale(sx, l, W - r), [Yr, yt] = scale(sy, H - b, t);
@@ -3466,7 +3492,7 @@ function draw() {
   const box = document.getElementById('pt-chart'); box.innerHTML = '';
   /* bars: rounded on top only, flat where they meet the baseline */
   const topR = (x, y, w, h, r) => { if (h <= 0) return ''; r = Math.min(r, h, w / 2); return 'M' + x + ',' + (y + h) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + h) + 'Z'; };
-  const W = 1000, H = 230, l = 44, r = 12, t = 26, b = 30, n = MIN.length, max = 10000;
+  const W = akW(box, 1000), H = 230, l = 44, r = 12, t = 26, b = 30, n = MIN.length, max = 10000;
   const s = el(box, 'svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', class: 'pt-svg' });
   const X = i => l + i * (W - l - r) / n, bw = (W - l - r) / n - 3, Y = v => t + (1 - v / max) * (H - t - b);
   [0, 2500, 5000, 7500, 10000].forEach(v => { el(s, 'line', { x1: l, x2: W - r, y1: Y(v), y2: Y(v), stroke: '#edf0f4' }); el(s, 'text', { x: l - 6, y: Y(v) + 3, 'text-anchor': 'end', class: 'pt-ax' }, v ? (v / 1000) + 'k' : '0'); });
@@ -3537,7 +3563,7 @@ if (pc && !document.getElementById('pt-chart2')) {
   pc.insertAdjacentHTML('beforeend', '<div class="pt-sub"><h3 class="pt-h">Players a day</h3><div class="legend"><span class="lg"><i class="ty-sw" style="background:#8ea0b8"></i>Visited</span><span class="lg"><i class="ty-sw" style="background:#25B5DF"></i>Had an engaged day</span></div></div>' +
     '<div class="ty-head ov-find"><b>' + (parseFloat(avg(PL, 42, 48)) < parseFloat(avg(PL, 35, 42)) ? 'Fewer players after Nov 23' : 'More players after Nov 23') + '</b> · ' + avg(PL, 35, 42) + ' → ' + avg(PL, 42, 48) + ' a day · engaged ' + avg(EN, 35, 42) + ' → ' + avg(EN, 42, 48) + '</div><div id="pt-chart2"></div>');
   const box = document.getElementById('pt-chart2');
-  const W = 1000, H = 170, l = 44, r = 12, t = 14, b = 30, n = PL.length, max = 50;
+  const W = akW(box, 1000), H = 170, l = 44, r = 12, t = 14, b = 30, n = PL.length, max = 50;
   const s = el(box, 'svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', class: 'pt-svg' });
   const step = (W - l - r) / n, X = i => l + i * step + (step - 3) / 2, Y = v => t + (1 - v / max) * (H - t - b);
   [0, 25, 50].forEach(v => { el(s, 'line', { x1: l, x2: W - r, y1: Y(v), y2: Y(v), stroke: '#edf0f4' }); el(s, 'text', { x: l - 6, y: Y(v) + 3, 'text-anchor': 'end', class: 'pt-ax' }, String(v)); });
@@ -4296,8 +4322,8 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const ctl = wsec.querySelector('.ew-ctl'), ch0 = ctl ? (() => { const s = ctl.style.alignSelf; ctl.style.alignSelf = 'start'; const h = ctl.getBoundingClientRect().height; ctl.style.alignSelf = s; return h; })() : 0, top = svg.getBoundingClientRect().top - card.getBoundingClientRect().top; if (ch0 > 200) { const stack = svg.parentElement && getComputedStyle(svg.parentElement).gridTemplateColumns.trim().split(/\s+/).length < 2; H = Math.max(220, Math.round(ch0 - top - 20 - (stack ? side.offsetHeight + 12 : 0))); } PW = W - ML - MR; PH = H - MT - MB;
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px';
     metrics(); svg.innerHTML = '';
-    const gz = el('g', { class: 'pw-zone' }, svg); zx = el('rect', {}, gz); zy = el('rect', {}, gz);
     const ax = el('g', { class: 'pw-ax' }, svg);
+    const gz = el('g', { class: 'pw-zone' }, svg); zx = el('rect', {}, gz); zy = el('rect', {}, gz);
     [0, 25, 50, 75, 100].forEach(v => { el('line', { x1: ML, x2: ML + PW, y1: sy(v), y2: sy(v), class: v ? 'gl' : 'base' }, ax); el('text', { x: ML - 8, y: sy(v) + 4, 'text-anchor': 'end' }, ax).textContent = v + '%'; });
     for (let v = 0; v <= XM; v++) el('text', { x: sx(v), y: MT + PH + 16, 'text-anchor': 'middle' }, ax).textContent = v;
     el('text', { x: ML + PW / 2, y: H - 4, 'text-anchor': 'middle', class: 'pw-at' }, ax).textContent = 'Longest visit-only streak (days)';
@@ -5217,7 +5243,7 @@ try {
   }
 
   /* pattern cards: typical last 7 visit days, as % of each player's usual day */
-  const CW = 520, CH = 150, CL = 4, CR = 56, CT = 20, CB = 20;
+  let CW = 520; const CH = 150, CL = 4, CR = 56, CT = 20, CB = 20;
   function trail(mem) {
     const K = 7;
     return Array.from({ length: K }, (_, i) => {
@@ -5226,6 +5252,7 @@ try {
     });
   }
   function cardSvg(tr) {
+    { const mv = document.querySelector('main.views'), cw = mv ? mv.clientWidth : 0; CW = cw > 400 ? Math.max(360, Math.round(cw / 2 - 52)) : 520; }
     const pts = tr.map((v, i) => v === null ? null : [i, Math.min(3, v)]).filter(Boolean);
     const top = Math.max(1.5, ...pts.map(p => p[1])), X = i => CL + (CW - CL - CR) * i / 6, Y = v => CT + (CH - CT - CB) * (1 - v / top);
     const line = pts.map((p, j) => (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
@@ -5278,7 +5305,7 @@ try {
     const D = load(v === 'mx-pat');
     try { if (v === 'mx-surv') renderSurv(D); else renderPat(D); } catch (e) { console.warn('more analysis', e); }
   }
-  setInterval(tick, 500);
+  setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
   addEventListener('hashchange', () => setTimeout(tick, 30));
   if (location.hash.slice(1) === 'mx-surv' || location.hash.slice(1) === 'mx-pat') setTimeout(() => { try { show(); } catch (e) {} tick(); }, 0);
 } catch (e) { console.warn('more analysis', e); }
@@ -5602,10 +5629,10 @@ try {
     card.querySelector('#mxq-t').textContent = L('How the shapes differ', '묶음별로 무엇이 다른가');
     const names = []; P.groups.forEach(G => { G.name = C.nameOf(G.c, names); names.push(G.name); });
     const stay = R.ps.filter(p => !p.gone && p.n >= 3);
-    const lanes = P.groups.map((G, j) => ({ key: 'g' + j, name: G.name, col: PCOL[j % 4], fs: G.mem.map(p => C.feats(p)) }));
+    const lanes = P.groups.map((G, j) => ({ key: 'g' + j, name: akShape.name(j), col: akShape.col(j), fs: G.mem.map(p => C.feats(p)) }));
     if (stay.length >= 3) lanes.push({ key: 'stay', name: L('Still playing', '아직 남은 사람'), col: '#b3bac6', fs: stay.map(p => C.feats(p)) });
     morph(card.querySelector('#mxq-lg'), lanes.map(l => '<span class="fd-lg" data-k="' + l.key + '"><i class="mxq-dot" style="background:' + l.col + '"></i>' + esc(l.name) + '</span>').join(''));
-    const W = 960, LW = 185, PR = 70, LH = 16, GAP = 22, TOP = 6;
+    const W = akW(card.querySelector('#mxq-svg') || card, 960), LW = 185, PR = 70, LH = 16, GAP = 22, TOP = 6;
     const RH = lanes.length * LH + GAP, H = TOP + RH * FR.length;
     let s = '';
     FR.forEach((row, ri) => {
@@ -6934,7 +6961,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const L = (en, k) => (ko() ? k : en);
   const PCOL = ['#A82E3E', '#E9727E', '#6E1A27', '#F4AEB4'];
   const NS = 'http://www.w3.org/2000/svg';
-  const H = 238, ML = 54, MR = 18, T0 = 26, TH = 168, B0 = 194, BH = 0;
+  const H = 272, ML = 54, MR = 18, T0 = 26, TH = 200, B0 = 226, BH = 0;
   let pick = 0, sig = '', last = null, built = '';
   const med = xs => { const s = [...xs].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
   const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
@@ -6956,7 +6983,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
         const r = at.map(p => { const avg = p.v.reduce((a, b) => a + b, 0) / p.v.length; return avg > 0 ? p.v[k - 1] / avg : 0; });
         bars.push({ r: med(r), n: at.length });
       }
-      return { j, n: N, reach, bars, col: PCOL[j % PCOL.length], name: L('Shape ', '묶음 ') + 'ABCDEF'[j] };
+      return { j, n: N, reach, bars, col: akShape.col(j), name: akShape.name(j) };
     });
     return { cap, groups };
   }
@@ -6977,7 +7004,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   }
   function draw(c, D) {
     const svg = c.querySelector('#mxk-svg'), W = Math.max(480, Math.round(svg.getBoundingClientRect().width) || 900);
-    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px';
     const cap = D.cap, cw = (W - ML - MR) / cap, X = k => ML + (k - 1) * cw;
     const yT = s => T0 + (1 - s) * TH;
     const g = D.groups[Math.min(pick, D.groups.length - 1)];
@@ -7066,7 +7093,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     last = D;
     draw(c, D);
   }
-  setInterval(tick, 600);
+  setInterval(tick, 600); (window.__akFast = window.__akFast || []).push(tick);
   tick();
 })();
 </script>
@@ -7265,7 +7292,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     draw(c, D);
   }
   window.__mxsTick = () => { sig = ''; tick(); };
-  setInterval(tick, 500);
+  setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
   tick();
 })();
 </script>
@@ -7284,7 +7311,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const LET = 'ABCDEF';
   const TOP = 6, LW = 185, PR = 70, SHOW = 4;
   let open = false, applied = '', busy = false;
-  const short = j => L('Shape ', '묶음 ') + LET[j];
+  const short = j => akShape.name(j);
   function css() {
     if (document.getElementById('mxp2-css')) return;
     const s = document.createElement('style');
@@ -7363,7 +7390,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     busy = false;
   }
   window.__mxpTick = () => { applied = ''; tick(); };
-  setInterval(tick, 400);
+  setInterval(tick, 400); (window.__akFast = window.__akFast || []).push(tick);
   tick();
 })();
 </script>
@@ -7463,12 +7490,12 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const axis = v => v.map((x, i) => [x, keys[i]]).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 2).filter(t => FN[t[1]])
       .map(([x, k]) => ko() ? FN[k][1] + word(k, x > 0) : word(k, x > 0) + FN[k][0]);
     const taken = [];
-    const groups = P.groups.map((g, j) => { let nm = ''; try { nm = C.nameOf(g.c, taken); taken.push(nm); } catch (e) {} return { j, n: g.mem.length, col: PCOL[j % PCOL.length], name: nm, ids: g.mem.map(p => p.id) }; });
+    const groups = P.groups.map((g, j) => { let nm = ''; try { nm = C.nameOf(g.c, taken); taken.push(nm); } catch (e) {} return { j, n: g.mem.length, col: akShape.col(j), name: nm, ids: g.mem.map(p => p.id) }; });
     return { out, stay, groups, ax: [axis(V[0]), axis(V[1])] };
   }
   function pick(D, j) {
     const g = D.groups[j]; if (!g || !window.akSelectSet) return;
-    window.akSelectSet('map:' + j, g.ids, L('Churned · Shape ', 'Churned · 묶음 ') + LET[j]);
+    window.akSelectSet('map:' + j, g.ids, 'Churned · ' + akShape.name(j));
     sig = ''; tick();
     if (selKey() === 'map:' + j) setTimeout(() => { const dt = document.querySelector('#v-overview .dt-card'); if (dt) dt.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 200);
   }
@@ -7507,7 +7534,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const key = selKey(), S = window.__AKSEL, has = S && S.ids && S.ids.size ? S.ids : null;
     c.querySelector('#mm-cap').textContent = L('Closer dots played more alike · shaded areas are groups of Churned players who played alike · click one to see it in Details below', '가까울수록 비슷하게 플레이 · 색 영역 = 비슷하게 플레이한 Churned 묶음 · 누르면 아래 상세 보기에 표시');
     sw.innerHTML = '<button type="button" data-k="out" aria-pressed="' + show.out + '">' + D.groups.map(g => '<i style="background:' + g.col + '"></i>').join('') + 'Churned · ' + D.out.length + L('', '명') + '</button><button type="button" data-k="stay" aria-pressed="' + show.stay + '"><i style="background:' + STAY + '"></i>Remaining · ' + D.stay.length + L('', '명') + '</button>';
-    gs.innerHTML = D.groups.map(g => '<button type="button" data-j="' + g.j + '" aria-pressed="' + (key === 'map:' + g.j) + '"><i style="background:' + g.col + '"></i><b>' + L('Shape ', '묶음 ') + LET[g.j] + '</b>' + (g.name ? '<span>' + esc(g.name) + '</span>' : '') + '<em>' + g.n + L('', '명') + '</em></button>').join('');
+    gs.innerHTML = D.groups.map(g => '<button type="button" data-j="' + g.j + '" aria-pressed="' + (key === 'map:' + g.j) + '"><i style="background:' + g.col + '"></i><b>' + akShape.name(g.j) + '</b>' + (g.name ? '<span>' + esc(g.name) + '</span>' : '') + '<em>' + g.n + L('', '명') + '</em></button>').join('');
     const all = D.out.concat(D.stay), xs = all.map(p => p.xy[0]), ys = all.map(p => p.xy[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const X = v => M.l + (W - M.l - M.r) * (v - x0) / ((x1 - x0) || 1), Y = v => H - M.b - (H - M.t - M.b) * (v - y0) / ((y1 - y0) || 1);
@@ -7527,14 +7554,14 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     D.groups.forEach(g => {
       const ps = D.out.filter(p => p.j === g.j); if (!ps.length || !show.out) return;
       const cx = mean(ps.map(p => X(p.xy[0]))), cy = mean(ps.map(p => Y(p.xy[1])));
-      s += '<text class="gl" x="' + cx.toFixed(1) + '" y="' + (cy - 12).toFixed(1) + '" text-anchor="middle">' + L('Shape ', '묶음 ') + LET[g.j] + '</text>';
+      s += '<text class="gl" x="' + cx.toFixed(1) + '" y="' + (cy - 12).toFixed(1) + '" text-anchor="middle">' + akShape.name(g.j) + '</text>';
     });
     svg.innerHTML = s;
     const tip = c.querySelector('#mm-tip'), byId = {}; all.forEach(p => { byId[p.id] = p; });
     svg.onmousemove = e => {
       const t = e.target.closest('.pt'); if (!t) { tip.hidden = true; return; }
       const p = byId[t.dataset.id]; if (!p) return;
-      tip.innerHTML = '<b>' + esc(p.id) + '</b> · ' + (p.stay ? 'Remaining' : L('Churned · Shape ', 'Churned · 묶음 ') + LET[p.j]) + '<br>' + L('Visit days ', '접속일 ') + p.n;
+      tip.innerHTML = '<b>' + esc(p.id) + '</b> · ' + (p.stay ? 'Remaining' : 'Churned · ' + akShape.name(p.j)) + '<br>' + L('Visit days ', '접속일 ') + p.n;
       tip.hidden = false;
       const r = c.querySelector('.mm-wrap').getBoundingClientRect();
       let lx = e.clientX - r.left + 12; if (lx + tip.offsetWidth > r.width) lx = e.clientX - r.left - tip.offsetWidth - 12;
@@ -7562,7 +7589,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     draw(c, D);
   }
   window.__mmTick = () => { sig = ''; tick(); };
-  setInterval(tick, 600);
+  setInterval(tick, 600); (window.__akFast = window.__akFast || []).push(tick);
   tick();
 })();
 </script>
@@ -7603,7 +7630,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       box.addEventListener('click', e => {
         const b = e.target.closest('[data-j]'); if (!b || !window.akSelectSet) return;
         const x = G[+b.dataset.j]; if (!x) return;
-        window.akSelectSet('map:' + x.j, x.ids, L('Churned · Shape ', 'Churned · 묶음 ') + LET[x.j]);
+        window.akSelectSet('map:' + x.j, x.ids, 'Churned · ' + akShape.name(x.j));
         sig = ''; tick();
       });
     }
@@ -7613,9 +7640,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (s !== sig) {
       sig = s; G = g;
       box.innerHTML = '<div class="sb-h">' + L('SHAPE', '묶음') + '<span class="ff-note">' + L('Churned · 3+ visit days', 'Churned · 접속일 3일+') + '</span></div><div class="ff-r">' +
-        (g.length ? g.map(x => '<button type="button" class="ak-shc" data-j="' + x.j + '" aria-pressed="' + (key === 'map:' + x.j) + '" style="--dot:' + PCOL[x.j % PCOL.length] + '">' + L('Shape ', '묶음 ') + LET[x.j] + ' <b>' + x.n + '</b></button>').join('') : '<span class="ff-note">' + L('Too few to group', '너무 적어 묶을 수 없음') + '</span>') + '</div>';
+        (g.length ? g.map(x => '<button type="button" class="ak-shc" data-j="' + x.j + '" aria-pressed="' + (key === 'map:' + x.j) + '" style="--dot:' + akShape.col(x.j) + '">' + akShape.name(x.j) + ' <b>' + x.n + '</b></button>').join('') : '<span class="ff-note">' + L('Too few to group', '너무 적어 묶을 수 없음') + '</span>') + '</div>';
     }
-    document.querySelectorAll('#mxp-cards .mx-pc').forEach((el, i) => el.classList.toggle('ak-on', key === 'map:' + i));
+    document.querySelectorAll('#mxp-cards .mx-pc').forEach((el, i) => { el.classList.toggle('ak-on', key === 'map:' + i); el.style.setProperty('--pc', akShape.col(i)); });
     const cards = document.getElementById('mxp-cards');
     if (cards) {
       let n = document.getElementById('ak-shnote');
@@ -7623,12 +7650,12 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       if (on) {
         if (!n) { n = document.createElement('p'); n.id = 'ak-shnote'; }
         if (cards.previousElementSibling !== n) cards.before(n);
-        const t = key.startsWith('map:') ? L('Shape ' + LET[+key.slice(4)] + ' is selected · shapes always use every Churned player in the period', '묶음 ' + LET[+key.slice(4)] + ' 선택 중 · 묶음은 항상 기간 내 Churned 전체 기준') : L('Shapes use every Churned player in the period, not just the selection', '묶음은 선택과 관계없이 기간 내 Churned 전체 기준');
+        const t = key.startsWith('map:') ? L(akShape.name(+key.slice(4)) + ' is selected · shapes always use every Churned player in the period', akShape.name(+key.slice(4)) + ' 선택 중 · 묶음은 항상 기간 내 Churned 전체 기준') : L('Shapes use every Churned player in the period, not just the selection', '묶음은 선택과 관계없이 기간 내 Churned 전체 기준');
         if (n.textContent !== t) n.textContent = t;
       } else if (n) n.remove();
     }
   }
-  setInterval(tick, 600);
+  setInterval(tick, 600); (window.__akFast = window.__akFast || []).push(tick);
   tick();
 })();
 </script>
@@ -7638,7 +7665,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const ko = () => document.documentElement.lang === 'ko';
   const L = (en, k) => (ko() ? k : en);
   const PCOL = ['#A82E3E', '#E9727E', '#6E1A27', '#F4AEB4'], LET = 'ABCDEF', NB = 11;
-  const H = 300, ML = 54, MR = 128, T0 = 20, B0 = 252;
+  const H = 268, ML = 54, MR = 128, T0 = 20, B0 = 220;
   let sig = '', last = null;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const q = (xs, p) => { const s = [...xs].sort((a, b) => a - b); if (!s.length) return null; const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
@@ -7676,7 +7703,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (!P || P.few || !P.groups || !P.groups.length) return null;
     const groups = P.groups.map((g, j) => {
       const cs = g.mem.map(curve).filter(Boolean);
-      return { j, n: cs.length, col: PCOL[j % PCOL.length], name: L('Shape ', '묶음 ') + LET[j], med: Array.from({ length: NB }, (_, b) => q(cs.map(c => c[b]), .5)), lo: Array.from({ length: NB }, (_, b) => q(cs.map(c => c[b]), .25)), hi: Array.from({ length: NB }, (_, b) => q(cs.map(c => c[b]), .75)) };
+      return { j, n: cs.length, col: akShape.col(j), name: akShape.name(j), med: Array.from({ length: NB }, (_, b) => q(cs.map(c => c[b]), .5)), lo: Array.from({ length: NB }, (_, b) => q(cs.map(c => c[b]), .25)), hi: Array.from({ length: NB }, (_, b) => q(cs.map(c => c[b]), .75)) };
     });
     return { groups };
   }
@@ -7744,7 +7771,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     sig = s; last = D;
     draw(c, D);
   }
-  setInterval(tick, 600);
+  setInterval(tick, 600); (window.__akFast = window.__akFast || []).push(tick);
   tick();
 })();
 </script>
@@ -7801,7 +7828,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 
   /* ⓘ texts: rewritten ones, then every ⓘ shown as a bullet list */
   const REWRITE = [
-    [/줄여 그렸어요|drawn on two axes/, ['Churned players with 3+ visit days, grouped by 9 play measures', 'Shape = Churned players who played alike (same as in Leaving patterns)', 'Shapes use every Churned player in the period, so a selection or filter does not change them (a new period or criteria does)', 'Colour: red shades = Churned shapes, blue = Remaining', 'Two axes = the 9 measures squeezed so the differences show best (no unit)', 'Further along an arrow = more like the words at its end', 'Close dots = played in a similar way', 'Click a dot = open that player', 'Click a shape area or chip = show it in Details below; other views keep the same selection'], ['Churned 중 접속일 3일 이상을 9가지 플레이 수치로 묶은 결과', '묶음 = 비슷하게 플레이한 Churned끼리 모은 것 (Leaving patterns와 같음)', '묶음은 기간 내 Churned 전체로 정함 · 선택·필터로는 안 바뀌고, 기간·기준을 바꾸면 다시 나눔', '색: 붉은 계열 = Churned 묶음, 하늘색 = Remaining', '두 축 = 9가지 수치의 차이가 가장 잘 보이게 줄인 축 (단위 없음)', '화살표 끝에 적힌 쪽으로 갈수록 그 특징이 강함', '가까운 점 = 비슷하게 플레이한 사람', '점을 누르면 그 사람 화면으로 이동', '묶음 영역이나 칩을 누르면 아래 상세 보기에 표시 · 다른 화면도 같은 선택 유지']],
+    [/줄여 그렸어요|drawn on two axes/, ['Churned players with 3+ visit days, grouped by 9 play measures', 'Shape = Churned players who played alike (same as in Leaving patterns)', 'Shapes use every Churned player in the period, so a selection or filter does not change them (a new period or criteria does)', 'Shape names = Light → Heavy, from least to most play (visit days, engaged share, minutes, actions)', 'Colour: blue gets darker from Light to Heavy, sky blue = Remaining', 'Two axes = the 9 measures squeezed so the differences show best (no unit)', 'Further along an arrow = more like the words at its end', 'Close dots = played in a similar way', 'Click a dot = open that player', 'Click a shape area or chip = show it in Details below; other views keep the same selection'], ['Churned 중 접속일 3일 이상을 9가지 플레이 수치로 묶은 결과', '묶음 = 비슷하게 플레이한 Churned끼리 모은 것 (Leaving patterns와 같음)', '묶음은 기간 내 Churned 전체로 정함 · 선택·필터로는 안 바뀌고, 기간·기준을 바꾸면 다시 나눔', '묶음 이름 = 플레이가 적은 쪽부터 Light → Heavy (접속일·참여일·플레이 시간·활동량)', '색: Light 파랑 → Heavy 짙은 남색, 하늘색 = Remaining', '두 축 = 9가지 수치의 차이가 가장 잘 보이게 줄인 축 (단위 없음)', '화살표 끝에 적힌 쪽으로 갈수록 그 특징이 강함', '가까운 점 = 비슷하게 플레이한 사람', '점을 누르면 그 사람 화면으로 이동', '묶음 영역이나 칩을 누르면 아래 상세 보기에 표시 · 다른 화면도 같은 선택 유지']],
     [/같은 길이로 늘렸어요|stretched to the same length/, [
       'Churned players with 3+ visit days only', 'Across = each player\'s own period, first visit 0% → last visit 100%', 'Height = playtime at that point ÷ their own average day (1× = a usual day)', 'Line = median of the shape, number at the end = last visit', 'Pick a shape (map, sidebar) = its middle half shows as a band', 'Someone who left after 3 days and someone who left after 20 lie on the same scale'], [
       'Churned 중 접속일 3일 이상만', '가로축 = 사람마다 첫 접속 0%, 마지막 접속 100%로 맞춘 기간', '세로축 = 그 시점 플레이 시간 ÷ 본인 평균 하루 (1배 = 평소만큼)', '선 = 묶음 중앙값, 끝 숫자 = 마지막 접속 때 값', '묶음을 고르면 (지도·사이드바) 그 묶음의 가운데 절반이 띠로 표시', '3일 만에 떠난 사람과 20일 만에 떠난 사람을 같은 눈금으로 겹쳐 봄']],
@@ -7904,8 +7931,204 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     });
   }
   function tick() { try { const vp = document.getElementById('v-player'); if (vp && !vp.classList.contains('pl-listmode')) vp.querySelectorAll('.vhead .ak-addi').forEach(b => b.remove()); addInfo(); term(); lastVisit(); } catch (e) {} }
+  setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
+  tick();
+})();
+</script>
+<script>
+/* Polish: Details strip columns, number alignment, sort menus on lists, captions moved into the i, chart offsets on Leaving patterns, filter i next to its label */
+(function () {
+  const ko = () => document.documentElement.lang === 'ko';
+  const L = (en, k) => (ko() ? k : en);
+  const st = document.createElement('style');
+  st.id = 'akpolish-css';
+  const LINE = 'linear-gradient(#e0e4eb, #e0e4eb)';
+  st.textContent = [
+    /* numbers line up everywhere */
+    'main.views, .sidebar { font-variant-numeric: tabular-nums; }',
+    '.ak-dr { display: inline-grid; grid-template-columns: 3.3ch 2.2ch 1.4ch auto; align-items: baseline; }',
+    '.ak-dr > span:nth-child(2) { text-align: right; }',
+    '.ak-dr > span:nth-child(3) { text-align: center; }',
+    /* Details strip with one type: four equal columns, thin dividers, everything centred */
+    'html body .dt-card > .dt-sig > .dt-s:only-child { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; column-gap: 0 !important; padding: 14px 0 !important; align-items: center !important; justify-items: center !important; background-image: ' + LINE + ', ' + LINE + ', ' + LINE + ' !important; background-size: 1px 64%, 1px 64%, 1px 64% !important; background-position: 25% 50%, 50% 50%, 75% 50% !important; background-repeat: no-repeat !important; }',
+    'html body .dt-card > .dt-sig > .dt-s:only-child > .h { display: grid !important; grid-template-columns: auto auto !important; justify-self: center !important; justify-content: center; align-content: center; column-gap: 6px !important; row-gap: 3px; min-width: 0; }',
+    'html body .dt-card > .dt-sig > .dt-s:only-child > .h > i { grid-row: 1; grid-column: 1; align-self: center; margin: 0 !important; }',
+    'html body .dt-card > .dt-sig > .dt-s:only-child > .h > b { grid-row: 1; grid-column: 2; font-size: 11.5px !important; font-weight: 600 !important; color: #5b6577 !important; white-space: nowrap; }',
+    'html body .dt-card > .dt-sig > .dt-s:only-child > .h > span { grid-row: 2; grid-column: 1 / 3; justify-self: center; font-size: 18px !important; font-weight: 700 !important; color: #172033 !important; margin: 0 !important; }',
+    'html[lang="ko"] body .dt-card > .dt-sig > .dt-s:only-child > .h > span::after { content: "명"; font-size: 12px; font-weight: 500; color: #8a93a3; margin-left: 2px; }',
+    'html body .dt-card > .dt-sig > .dt-s:only-child > .m > span, html body .dt-card > .dt-sig > .dt-s:only-child > .m > b { justify-self: center !important; text-align: center !important; max-width: 100%; padding: 0 10px !important; box-sizing: border-box; }',
+    /* the i of the filter sits next to its label */
+    '#up-flt .ff-res::before { flex: none !important; order: 0; width: auto !important; min-width: 0 !important; margin-right: 0 !important; }',
+    '#up-flt .ff-res > .info { order: 1; margin-left: 6px !important; margin-right: 0 !important; }',
+    '#up-flt .ff-res > #ff-res { order: 2; margin-left: auto !important; }',
+    '#up-flt .ff-res > #ff-clear { order: 3; }',
+    /* explanations live in the i, not under the title */
+    '#mm-cap, #mxn-cap, .mxq2-cap { display: none !important; }',
+    /* sort menus */
+    '.ak-sortl { display: inline-flex; align-items: center; margin-left: auto; }',
+    '.card-top .ak-sortl + .dt-tabs, .card-top .ak-sortl + .wn-asof, .card-top .ak-sortl + #wn-asof { margin-left: 8px; }',
+    '.ak-flip { transition: transform .35s cubic-bezier(.2,.7,.2,1); }',
+    /* older Survival parts stay hidden from the first paint */
+    '#v-mx-surv #mxs-tiles, #v-mx-surv #mxh-card { display: none !important; }',
+    '#v-mx-surv #mxs-c { position: absolute !important; left: -10000px; top: 0; width: 900px; height: 0; overflow: hidden; visibility: hidden; }',
+    /* warning area: one even, see-through layer over the grid */
+    '#pw-svg .pw-zone { opacity: .1; mix-blend-mode: multiply; pointer-events: none; }',
+    '#pw-svg .pw-zone rect { fill: #EF5965 !important; }'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  /* ---------- week ranges like "Oct 26–Nov 1" split into aligned parts ---------- */
+  const RX = /^([A-Z][a-z]{2}) (\d{1,2})[–-]((?:[A-Z][a-z]{2} )?\d{1,2})$/;
+  function ranges() {
+    document.querySelectorAll('main.views td, main.views th').forEach(td => {
+      if (td.dataset.akdr === td.textContent) return;
+      if (td.children.length) return;
+      const m = td.textContent.trim().match(RX); if (!m) return;
+      td.innerHTML = '<span class="ak-dr"><span>' + m[1] + '</span><span>' + m[2] + '</span><span>–</span><span>' + m[3] + '</span></span>';
+      td.dataset.akdr = td.textContent;
+    });
+  }
+
+  /* ---------- sort menus on lists ---------- */
+  const PL = () => { const m = {}; ((window.akSelection || {}).players || []).forEach(p => { m[p.id] = p; }); return m; };
+  const num = s => { const v = parseFloat(String(s || '').replace(/[^0-9.\-]/g, '')); return isNaN(v) ? null : v; };
+  const cell = (r, i) => (r.children[i] || {}).textContent || '';
+  const LISTS = [
+    {
+      name: 'dt', find: () => [...document.querySelectorAll('.dt-card .dt-grid')],
+      rows: c => [...c.children].filter(e => e.classList.contains('dt-row')),
+      id: r => { const t = r.querySelector('.dt-id'), e = r.querySelector('[data-player]'); return ((t && t.textContent) || (e && e.dataset.player) || '').trim(); },
+      host: c => { const card = c.closest('.dt-card'); return card && card.querySelector('.card-top'); },
+      before: h => h.querySelector('.dt-tabs'),
+      opts: [
+        ['base', 'Default order', '기본 순서', null],
+        ['last', 'Last visit, earliest', '마지막 접속 이른순', (a, b, P) => (P[a.id] || {}).last - (P[b.id] || {}).last],
+        ['recent', 'Last visit, latest', '마지막 접속 최근순', (a, b, P) => (P[b.id] || {}).last - (P[a.id] || {}).last],
+        ['first', 'First visit', '첫 접속순', (a, b, P) => (P[a.id] || {}).first - (P[b.id] || {}).first],
+        ['visits', 'Most visit days', '접속일 많은순', (a, b, P) => (P[b.id] || {}).days - (P[a.id] || {}).days],
+        ['total', 'Most playtime', '이용 시간 많은순', (a, b, P) => (P[b.id] || {}).total - (P[a.id] || {}).total],
+        ['id', 'ID', 'ID순', (a, b) => a.id.localeCompare(b.id)]
+      ]
+    },
+    {
+      name: 'br', find: () => [...document.querySelectorAll('#v-patch .br-bars')],
+      rows: c => [...c.children].filter(e => e.classList.contains('br-row')),
+      id: r => r.dataset.id || '',
+      host: c => { const card = c.closest('.card'); return card && card.querySelector('.card-top'); },
+      before: () => null,
+      opts: [
+        ['base', 'Most battle royale plays', '이용 많은순', null],
+        ['few', 'Fewest battle royale plays', '이용 적은순', (a, b) => num(a.r.querySelector('.br-n').textContent) - num(b.r.querySelector('.br-n').textContent)],
+        ['grp', 'Group', '그룹순', (a, b) => a.r.querySelector('.br-g').textContent.localeCompare(b.r.querySelector('.br-g').textContent)],
+        ['id', 'ID', 'ID순', (a, b) => a.id.localeCompare(b.id)]
+      ]
+    },
+    {
+      name: 'wn', find: () => [...document.querySelectorAll('table.wn-t tbody')],
+      rows: c => [...c.children].filter(e => e.tagName === 'TR'),
+      id: r => r.dataset.id || '',
+      host: c => { const card = c.closest('.card'); return card && card.querySelector('.card-top'); },
+      before: h => h.querySelector('.wn-asof, #wn-asof'),
+      opts: [
+        ['base', 'Default order', '기본 순서', null],
+        ['away', 'Most days away', '미접속 일수 많은순', (a, b) => num(cell(b.r, 3)) - num(cell(a.r, 3))],
+        ['vo', 'Longest visit-only streak', 'Visit-only 연속 긴순', (a, b) => num(cell(b.r, 4)) - num(cell(a.r, 4))],
+        ['drop', 'Lowest last day / first two', '마지막 날 / 첫 이틀 낮은순', (a, b) => num(cell(a.r, 5)) - num(cell(b.r, 5))],
+        ['grp', 'Group', '그룹순', (a, b) => cell(a.r, 1).localeCompare(cell(b.r, 1))],
+        ['sty', 'Play style', '스타일순', (a, b) => cell(a.r, 2).localeCompare(cell(b.r, 2))],
+        ['id', 'ID', 'ID순', (a, b) => a.id.localeCompare(b.id)]
+      ]
+    }
+  ];
+  const MODE = {};
+  let seq = 0, busy = false;
+  function sortList(cfg, c, animate) {
+    const mode = MODE[cfg.name] || 'base';
+    const rows = cfg.rows(c); if (rows.length < 2) return;
+    rows.forEach(r => { if (!r.dataset.akO) r.dataset.akO = String(++seq); });
+    const o = cfg.opts.find(x => x[0] === mode), P = PL();
+    const items = rows.map(r => ({ r, id: cfg.id(r), o: +r.dataset.akO }));
+    const want = items.slice().sort((a, b) => { let d = 0; if (o && o[3]) { try { d = o[3](a, b, P); } catch (e) { d = 0; } } if (!d || isNaN(d)) d = a.o - b.o; return d; });
+    if (want.every((x, i) => x.r === rows[i])) return;
+    const first = animate && rows.length <= 300 ? new Map(rows.map(r => [r, r.getBoundingClientRect().top])) : null;
+    busy = true;
+    const anchor = rows[rows.length - 1].nextSibling;
+    want.forEach(x => c.insertBefore(x.r, anchor));
+    busy = false;
+    if (first) want.forEach(x => {
+      const d = first.get(x.r) - x.r.getBoundingClientRect().top; if (!d) return;
+      x.r.classList.remove('ak-flip'); x.r.style.transform = 'translateY(' + d + 'px)';
+      requestAnimationFrame(() => { x.r.classList.add('ak-flip'); x.r.style.transform = ''; });
+    });
+  }
+  const watched = new WeakSet();
+  function menus() {
+    LISTS.forEach(cfg => cfg.find().forEach(c => {
+      if (!watched.has(c)) {
+        watched.add(c);
+        new MutationObserver(() => { if (!busy) sortList(cfg, c, false); }).observe(c, { childList: true });
+      }
+      const h = cfg.host(c); if (!h) return;
+      let lab = h.querySelector('.ak-sortl[data-list="' + cfg.name + '"]');
+      const lang = document.documentElement.lang;
+      if (!lab) {
+        lab = document.createElement('label'); lab.className = 'pl-sort ak-sortl'; lab.dataset.list = cfg.name;
+        const b = cfg.before(h); if (b) h.insertBefore(lab, b); else h.appendChild(lab);
+      }
+      if (lab.dataset.lang !== lang) {
+        lab.dataset.lang = lang;
+        const old = lab.querySelector('select'); if (old && old.__akT) old.__akT.remove();
+        lab.innerHTML = '<select aria-label="' + L('Sort', '정렬') + '">' + cfg.opts.map(x => '<option value="' + x[0] + '"' + ((MODE[cfg.name] || 'base') === x[0] ? ' selected' : '') + '>' + L(x[1], x[2]) + '</option>').join('') + '</select>';
+        lab.querySelector('select').addEventListener('change', e => { MODE[cfg.name] = e.target.value; cfg.find().forEach(x => sortList(cfg, x, true)); });
+      }
+      lab.hidden = !c.offsetParent;
+      sortList(cfg, c, false);
+    }));
+  }
+
+  /* ---------- Leaving patterns: every chart starts the same distance under its title ---------- */
+  const GAP = 46;
+  function align() {
+    const sec = document.getElementById('v-mx-pat'); if (!sec || sec.hidden || !sec.offsetParent) return;
+    const q = document.querySelector('.mxq2-cap');
+    [document.getElementById('mxn-card'), document.getElementById('mxk-card'), q && q.closest('.card')].forEach(card => {
+      if (!card || card.hidden) return;
+      const h = card.querySelector('h2'), svg = [...card.querySelectorAll('svg')].find(s => s.getBoundingClientRect().width > 250);
+      if (!h || !svg) return;
+      const ls = [...svg.querySelectorAll('line')].filter(l => l.getBoundingClientRect().width > 100);
+      if (!ls.length) return;
+      const top = Math.min(...ls.map(l => l.getBoundingClientRect().top)), d = GAP - (top - h.getBoundingClientRect().bottom);
+      if (Math.abs(d) < 1.5) return;
+      const w = svg.parentElement, cur = parseFloat(w.style.marginTop) || 0;
+      w.style.marginTop = (cur + d) + 'px';
+    });
+  }
+
+  function tick() { try { ranges(); } catch (e) {} try { menus(); } catch (e) {} try { align(); } catch (e) {} }
   setInterval(tick, 500);
   tick();
+})();
+</script>
+<script>
+/* No flash of an older chart: the add-on modules also run right after the page changes (view switch or a re-render), before the browser paints, instead of only on their timers. */
+(function () {
+  const main = document.querySelector('main.views'); if (!main) return;
+  let running = false, obs = null;
+  const run = () => {
+    if (running) return;
+    running = true;
+    try { (window.__akFast || []).forEach(f => { try { f(); } catch (e) {} }); }
+    finally { if (obs) obs.takeRecords(); running = false; }
+  };
+  obs = new MutationObserver(recs => {
+    if (running) return;
+    for (const r of recs) {
+      if (r.type === 'attributes') { run(); return; }
+      for (const n of r.addedNodes) if (n.nodeType === 1) { run(); return; }
+    }
+  });
+  obs.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'viewBox'] });
+  addEventListener('hashchange', run);
 })();
 </script>
 </body>
