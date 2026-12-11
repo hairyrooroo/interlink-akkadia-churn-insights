@@ -27,7 +27,7 @@ window.akShape = (function () {
   return { name: function (j) { return (rank()[j] || {}).name || ('Shape ' + 'ABCDEF'[j]); }, col: function (j) { return (rank()[j] || {}).col || '#8a93a3'; } };
 })();
 </script>
-<script>window.akW = function (e, b) { if (typeof e === 'string') e = document.getElementById(e); var w = e && e.getBoundingClientRect ? e.getBoundingClientRect().width : 0; return w > b ? Math.round(w) : b; };</script>
+<script>window.akW = function (e, b, f) { if (typeof e === 'string') e = document.getElementById(e); var w = e && e.getBoundingClientRect ? e.getBoundingClientRect().width : 0; if (!w) { var mv = document.querySelector('main.views'); w = mv && mv.clientWidth ? mv.clientWidth * (f || 0.97) : 0; } return w > b ? Math.round(w) : b; };</script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
@@ -1327,7 +1327,7 @@ tr.ak-out { opacity: .3 !important; }
 .br-key i { flex: none; margin: 0 !important; }
 /* early warning scatter: in a narrow card the numbers go under the plot */
 #pw-card { container-type: inline-size; }
-@container (max-width: 680px) {
+@container (min-width: 0px) {
   #pw-card .pw-body { grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important; }
   #pw-card .pw-side { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 12px; padding-top: 0; }
   #pw-card .pw-side > :not(.pw-k) { grid-column: 1 / -1; }
@@ -1834,7 +1834,7 @@ function renderPlayer(options = {}) {
   const p = D.players.find(x => x.id === current) || D.players[0]; if (!p) return; const t=SEG[p.type];
   const idMatch = p.id.match(/^(\D+)(\d+)$/), idPrefix = idMatch ? idMatch[1] : '', idDigits = idMatch ? idMatch[2] : p.id, idNumber = Number(idDigits);
   $('pl-title').innerHTML = `${idPrefix}<span id="pl-idnum">${idDigits}</span> <span class="chip" style="font-size:13px;vertical-align:3px;margin-left:6px"><i style="background:${C(p.type)}"></i>${t.name}</span>`;
-  const mins = p.daily, visible = mins.map((m, i) => ({ m, i })).slice(periodFrom, periodTo + 1), W = akW('ch-player', 860), H = 210, L = 34, R = 8, T = 14, B = 26, s = svg(W, H), max = Math.ceil(Math.max(60, ...D.players.flatMap(x => x.daily)) / 60) * 60, bw = (W - L - R) / visible.length, Y = v => T + (1 - v / max) * (H - T - B);
+  const mins = p.daily, visible = mins.map((m, i) => ({ m, i })).slice(periodFrom, periodTo + 1), W = akW('ch-player', 860, 0.63), H = 210, L = 34, R = 8, T = 14, B = 26, s = svg(W, H), max = Math.ceil(Math.max(60, ...D.players.flatMap(x => x.daily)) / 60) * 60, bw = (W - L - R) / visible.length, Y = v => T + (1 - v / max) * (H - T - B);
   const finalStart = Math.max(periodFrom, mins.length - 7), finalEnd = Math.min(periodTo, mins.length - 1);
   if (finalStart <= finalEnd) {
     const fx = L + (finalStart - periodFrom) * bw;
@@ -1971,7 +1971,7 @@ function tlSyncZoom() {
 }
 function tlRender(fresh) {
   const p = TL.p; if (!p) return; const e = tlData(p);
-  const W = akW('ch-tl', 860), L = 172, R = 8, T = 6, LH = 28, GAP = 9, H = T + LANES.length * (LH + GAP) + 44, s = svg(W, H);
+  const W = akW('ch-tl', 860, 0.965), L = 172, R = 8, T = 6, LH = 28, GAP = 9, H = T + LANES.length * (LH + GAP) + 44, s = svg(W, H);
   const span = TL.b - TL.a, X = m => L + (m - TL.a) / span * (W - L - R);
   const clipId = 'tlclip'; const defs = el(s, 'defs', {}); const cp = el(defs, 'clipPath', { id: clipId }); el(cp, 'rect', { x: L, y: 0, width: W - L - R, height: H });
   LANES.forEach(([k, name], li) => { const y = T + li * (LH + GAP); { const cnt = e[k] ? (e[k].n != null ? e[k].n : e[k].length) : null; el(s, 'rect', { x: 0, y: y + LH / 2 - 4, width: 3, height: 8, rx: 1.5, fill: LANES[li][2] }); el(s, 'text', { x: 10, y: y + LH / 2 + 4, class: 'tl-ln' }, name); if (cnt != null) el(s, 'text', { x: L - 12, y: y + LH / 2 + 4, 'text-anchor': 'end', class: 'tl-lc' }, String(cnt)); } el(s, 'rect', { x: L, y, width: W - L - R, height: LH, rx: 3, fill: '#f1f3f6' }); });
@@ -5263,6 +5263,7 @@ try {
     return '<svg viewBox="0 0 ' + CW + ' ' + CH + '" class="mx-cs">'
       + '<line class="base" x1="' + CL + '" x2="' + (CW - CR) + '" y1="' + Y(1) + '" y2="' + Y(1) + '"></line>'
       + '<text class="bl" x="' + CL + '" y="' + (Y(1) - 6) + '">' + L('usual = 100%', '평소 = 100%') + '</text>'
+      + [0, 1, 2, 3, 4, 5, 6].map(i => '<line class="ak-vg" x1="' + X(i) + '" x2="' + X(i) + '" y1="' + CT + '" y2="' + Y(0) + '"></line>').join('')
       + '<path class="ar" d="' + d + ' L' + X(6) + ' ' + Y(0) + ' L' + X(0) + ' ' + Y(0) + ' Z"></path>'
       + '<path class="ln" d="' + d + '"></path>'
       + '<circle class="pt" cx="' + X(6) + '" cy="' + Y(lastV) + '" r="4"></circle>'
@@ -7018,7 +7019,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       [1, .5, 0].forEach(s => { el('line', { x1: ML, x2: W - MR, y1: yT(s), y2: yT(s), stroke: s ? '#eef1f5' : '#d5dbe4' }, ax); el('text', { x: ML - 8, y: yT(s) + 4, 'text-anchor': 'end' }, ax).textContent = Math.round(s * 100) + '%'; });
       el('text', { x: ML, y: T0 - 10, class: 'pl' }, ax).textContent = L('Not yet gone (leavers only)', '아직 안 떠난 비율 (이탈자 기준)');
       const step = cap > 14 ? 5 : cap > 7 ? 2 : 1;
-      for (let k = 1; k <= cap; k++) if ((k === 1 || k % step === 0) && X(k) + cw / 2 < W - MR - 78) el('text', { x: X(k) + cw / 2, y: H - 12, 'text-anchor': 'middle' }, ax).textContent = k;
+      for (let k = 1; k <= cap; k++) if ((k === 1 || k % step === 0) && X(k) + cw / 2 < W - MR - 78) { el('line', { x1: X(k) + cw / 2, x2: X(k) + cw / 2, y1: T0, y2: T0 + TH, class: 'ak-vg' }, ax); el('text', { x: X(k) + cw / 2, y: H - 12, 'text-anchor': 'middle' }, ax).textContent = k; }
       el('text', { x: W - MR, y: H - 12, 'text-anchor': 'end' }, ax).textContent = L('visit day →', '번째 접속일 →');
       el('rect', { class: 'band', id: 'mxk-band', x: 0, y: T0 - 4, width: cw, height: B0 + BH - T0 + 8 }, svg);
       const lg = el('g', { id: 'mxk-lines' }, svg);
@@ -7210,7 +7211,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       el('text', { x: ML, y: B0 - 12, class: 'pl' }, ax).textContent = L('Share whose last visit was that day (of those who got there)', '그 접속일이 마지막이었던 비율 (거기까지 온 사람 중)');
       el('text', { x: W - MR, y: B0 - 12, 'text-anchor': 'end', id: 'mxs2-best' }, ax);
       const step = cap > 14 ? 5 : cap > 7 ? 2 : 1;
-      for (let k = 1; k <= cap; k++) if (k === 1 || k % step === 0) el('text', { x: X(k), y: H - 8, 'text-anchor': 'middle' }, ax).textContent = k;
+      for (let k = 1; k <= cap; k++) if (k === 1 || k % step === 0) { el('line', { x1: X(k), x2: X(k), y1: T0, y2: T0 + TH, class: 'ak-vg' }, ax); el('text', { x: X(k), y: H - 8, 'text-anchor': 'middle' }, ax).textContent = k; }
       el('text', { x: W - MR + 10, y: H - 8 }, ax).textContent = L('visit day →', '번째 접속일 →');
       el('rect', { class: 'band', id: 'mxs2-band', x: 0, y: T0 - 6, width: cw, height: H - T0 - 14 }, svg);
       const hg = el('g', { id: 'mxs2-heat' }, svg);
@@ -7533,8 +7534,11 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const em = c.querySelector('.mm-empty'); if (em) em.remove();
     const key = selKey(), S = window.__AKSEL, has = S && S.ids && S.ids.size ? S.ids : null;
     c.querySelector('#mm-cap').textContent = L('Closer dots played more alike · shaded areas are groups of Churned players who played alike · click one to see it in Details below', '가까울수록 비슷하게 플레이 · 색 영역 = 비슷하게 플레이한 Churned 묶음 · 누르면 아래 상세 보기에 표시');
-    sw.innerHTML = '<button type="button" data-k="out" aria-pressed="' + show.out + '">' + D.groups.map(g => '<i style="background:' + g.col + '"></i>').join('') + 'Churned · ' + D.out.length + L('', '명') + '</button><button type="button" data-k="stay" aria-pressed="' + show.stay + '"><i style="background:' + STAY + '"></i>Remaining · ' + D.stay.length + L('', '명') + '</button>';
-    gs.innerHTML = D.groups.map(g => '<button type="button" data-j="' + g.j + '" aria-pressed="' + (key === 'map:' + g.j) + '"><i style="background:' + g.col + '"></i><b>' + akShape.name(g.j) + '</b>' + (g.name ? '<span>' + esc(g.name) + '</span>' : '') + '<em>' + g.n + L('', '명') + '</em></button>').join('');
+    const swH = '<button type="button" data-k="out" aria-pressed="' + show.out + '">' + D.groups.map(g => '<i style="background:' + g.col + '"></i>').join('') + 'Churned · ' + D.out.length + L('', '명') + '</button><button type="button" data-k="stay" aria-pressed="' + show.stay + '"><i style="background:' + STAY + '"></i>Remaining · ' + D.stay.length + L('', '명') + '</button>';
+    if (sw.__h !== swH) { sw.__h = swH; sw.innerHTML = swH; }
+    const gsH = D.groups.map(g => '<button type="button" data-j="' + g.j + '"><i style="background:' + g.col + '"></i><b>' + akShape.name(g.j) + '</b>' + (g.name ? '<span>' + esc(g.name) + '</span>' : '') + '<em>' + g.n + L('', '명') + '</em></button>').join('');
+    if (gs.__h !== gsH) { gs.__h = gsH; gs.innerHTML = gsH; }
+    gs.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', String(key === 'map:' + b.dataset.j)));
     const all = D.out.concat(D.stay), xs = all.map(p => p.xy[0]), ys = all.map(p => p.xy[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const X = v => M.l + (W - M.l - M.r) * (v - x0) / ((x1 - x0) || 1), Y = v => H - M.b - (H - M.t - M.b) * (v - y0) / ((y1 - y0) || 1);
@@ -7639,8 +7643,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const s = JSON.stringify([document.documentElement.lang, key, g.map(x => x.n + ':' + x.ids.slice(0, 4).join(','))]);
     if (s !== sig) {
       sig = s; G = g;
-      box.innerHTML = '<div class="sb-h">' + L('SHAPE', '묶음') + '<span class="ff-note">' + L('Churned · 3+ visit days', 'Churned · 접속일 3일+') + '</span></div><div class="ff-r">' +
+      const bh = '<div class="sb-h">' + L('SHAPE', '묶음') + '<span class="ff-note">' + L('Churned · 3+ visit days', 'Churned · 접속일 3일+') + '</span></div><div class="ff-r">' +
         (g.length ? g.map(x => '<button type="button" class="ak-shc" data-j="' + x.j + '" aria-pressed="' + (key === 'map:' + x.j) + '" style="--dot:' + akShape.col(x.j) + '">' + akShape.name(x.j) + ' <b>' + x.n + '</b></button>').join('') : '<span class="ff-note">' + L('Too few to group', '너무 적어 묶을 수 없음') + '</span>') + '</div>';
+      if (box.__h !== bh) { box.__h = bh; box.innerHTML = bh; } else box.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', String(key === 'map:' + b.dataset.j)));
     }
     document.querySelectorAll('#mxp-cards .mx-pc').forEach((el, i) => { el.classList.toggle('ak-on', key === 'map:' + i); el.style.setProperty('--pc', akShape.col(i)); });
     const cards = document.getElementById('mxp-cards');
@@ -7731,7 +7736,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const X = b => ML + (W - ML - MR) * b / (NB - 1), Y = v => B0 - (B0 - T0) * Math.min(v, top) / top;
     let s = '';
     [0, 1, top].forEach(v => { s += '<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (v === 1 ? '#a3abb8' : v ? '#eef1f5' : '#d5dbe4') + '"' + (v === 1 ? ' stroke-dasharray="6 4"' : '') + '></line><text x="' + (ML - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + (v ? v + L('×', '배') : '0') + '</text>'; });
-    [0, 2, 4, 6, 8, 10].forEach(b => { s += '<text x="' + X(b) + '" y="' + (B0 + 18) + '" text-anchor="' + (b === 0 ? 'start' : b === 10 ? 'end' : 'middle') + '">' + (b === 0 ? L('first visit 0%', '첫 접속 0%') : b === 10 ? L('last visit 100%', '마지막 접속 100%') : b * 10 + '%') + '</text>'; });
+    [0, 2, 4, 6, 8, 10].forEach(b => { s += '<line class="ak-vg" x1="' + X(b) + '" x2="' + X(b) + '" y1="' + T0 + '" y2="' + B0 + '"></line>'; s += '<text x="' + X(b) + '" y="' + (B0 + 18) + '" text-anchor="' + (b === 0 ? 'start' : b === 10 ? 'end' : 'middle') + '">' + (b === 0 ? L('first visit 0%', '첫 접속 0%') : b === 10 ? L('last visit 100%', '마지막 접속 100%') : b * 10 + '%') + '</text>'; });
     s += '<rect class="band" id="mxn-band" x="0" y="' + T0 + '" width="1" height="' + (B0 - T0) + '"></rect>';
     const sk = String((window.__AKSEL || {}).key || ''), shp = sk.startsWith('map:');
     D.groups.forEach(g => {
@@ -8151,18 +8156,19 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     /* grey lines and hover bands darken where they cross colour, like ink on paper */
     'main.views svg line { mix-blend-mode: multiply; }',
     'main.views svg .band { mix-blend-mode: multiply; }',
+    /* vertical guide lines */
+    'main.views svg .ak-vg { stroke: #eef1f5; stroke-width: 1; }',
+    /* clear buttons look like the other small buttons */
+    '#pw-clear, #ff-clear, #up-clear { font: inherit !important; font-size: 11.5px !important; font-weight: 500 !important; color: #5b6577 !important; background: #fff !important; border: 1px solid #e0e4eb !important; border-radius: 999px !important; height: 25px !important; padding: 0 10px !important; display: inline-flex !important; align-items: center !important; box-sizing: border-box !important; cursor: pointer; text-decoration: none !important; line-height: 1 !important; }',
+    '#pw-clear:hover, #ff-clear:hover, #up-clear:hover { border-color: #c5ccd6 !important; color: #172033 !important; }',
+    '#ff-clear[hidden], #up-clear[hidden], #pw-clear[hidden] { display: none !important; }',
+    /* shape badge carries its colour */
+    '#mxp-cards .mxp2-l { background: color-mix(in srgb, var(--pc, #8a93a3) 24%, #fff) !important; color: #172033 !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc, #8a93a3) 45%, transparent); }',
+    /* shape card numbers: label left, value right */
+    '#mxp-cards .mx-st > div { display: flex !important; flex-direction: row-reverse !important; justify-content: space-between !important; align-items: baseline !important; gap: 8px; }',
+    '#mxp-cards .mx-st > div > span { margin: 0 !important; }',
     /* chart text is the front layer: a thin white edge keeps it readable over lines and areas */
     'main.views svg text:not(.ak-nohalo) { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }',
-    /* warning summary: labels on the left, numbers lined up on the right */
-    '#pw-card #pw-side { grid-template-columns: minmax(0, 1fr) !important; row-gap: 4px !important; align-content: start; }',
-    '#pw-card #pw-side .pw-k { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; margin-left: 0 !important; padding-left: 0 !important; }',
-    '#pw-side .pw-k > .l { padding-left: 0 !important; margin-left: 0 !important; text-align: left !important; justify-self: start !important; }',
-    '#pw-side .pw-k.sub > .l { padding-left: 12px !important; }',
-    '#pw-side .pw-k > .v { text-align: right !important; justify-self: end !important; font-variant-numeric: tabular-nums; margin-left: 0 !important; }',
-    '#pw-card #pw-side { min-width: 200px; }', '#pw-card .pw-gh { display: flex !important; align-items: baseline; justify-content: space-between; gap: 10px; }', '#pw-card .pw-gh > button { margin-left: auto; }', '#pw-card #pw-side .pw-k > .l { white-space: nowrap; }',
-    '#pw-card #pw-side .pw-k > .v { display: grid !important; grid-template-columns: auto 3.4em; align-items: baseline; justify-items: end; }',
-    '#pw-card #pw-side .pw-k > .v > small { justify-self: start; padding-left: 4px; }',
-    '#pw-card #pw-side .pw-k { width: 100% !important; justify-self: stretch !important; box-sizing: border-box; }'
   ].join('\n');
   document.head.appendChild(st);
 
