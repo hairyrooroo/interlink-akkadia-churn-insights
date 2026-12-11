@@ -8,7 +8,7 @@
 /* Shape names and colours, one place. Shapes are ranked by how much their players played (visit days, engaged share, minutes and actions), lightest first. */
 window.akShape = (function () {
   var NAMES = { 1: ['Light'], 2: ['Light', 'Heavy'], 3: ['Light', 'Mid', 'Heavy'], 4: ['Light', 'Mid-light', 'Mid-heavy', 'Heavy'] };
-  var COLS = { 1: ['#2546C4'], 2: ['#2546C4', '#1B2652'], 3: ['#2546C4', '#3A4D9C', '#1B2652'], 4: ['#4A66D6', '#2546C4', '#3A4D9C', '#1B2652'] };
+  var COLS = { 1: ['#B0802C'], 2: ['#B0802C', '#2B5DAA'], 3: ['#B0802C', '#3E8C8C', '#2B5DAA'], 4: ['#C99A4A', '#B0802C', '#3E8C8C', '#2B5DAA'] };
   var cache = null;
   function rank() {
     if (cache) return cache;
@@ -47,7 +47,7 @@ window.akShape = (function () {
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 13px; -webkit-font-smoothing: antialiased; }
-.app { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; padding: 14px; max-width: 1920px; margin: 0 auto; align-items: start; }
+.app { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 14px; padding: 14px; max-width: 1920px; margin: 0 auto; align-items: start; }
 @media (max-width: 1000px) { .app { grid-template-columns: minmax(0, 1fr); } }
 .card { background: var(--surface); border: .8px solid var(--border); border-radius: 20px; box-shadow: var(--shadow); padding: 18px 20px 16px; min-width: 0; }
 .title { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.005em; color: var(--ink); }
@@ -1015,7 +1015,7 @@ body #up-flt .ff-res #ff-res span { line-height: 18px; top: 0; }
 body #up-flt .ff-res #ff-clear { margin-left: 8px; }
 /* sidebar can be hidden */
 .app { transition: grid-template-columns .3s ease, gap .3s ease; }
-.app > .sidebar { min-width: 260px; transition: opacity .2s ease, transform .3s ease, visibility 0s linear 0s; }
+.app > .sidebar { min-width: 280px; transition: opacity .2s ease, transform .3s ease, visibility 0s linear 0s; }
 body.sb-closed .app { grid-template-columns: 0px minmax(0, 1fr); gap: 0; }
 body.sb-closed .app > .sidebar { opacity: 0; transform: translateX(-16px); visibility: hidden; pointer-events: none; transition: opacity .2s ease, transform .3s ease, visibility 0s linear .3s; }
 .views { transition: padding-left .3s ease; }
@@ -1353,8 +1353,8 @@ tr.ak-out { opacity: .3 !important; }
 #wn-card .wn-none { text-align: center; padding: 18px; }
 #wn-card .wn-s { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-right: 4px; }
 #wn-card .wn-s.away { background: #fde7e9; color: #c23845; } #wn-card .wn-s.vo { background: #eaf7fc; color: #1b7fa6; } #wn-card .wn-s.drop { background: #fdf0e3; color: #b8681c; }
-.sb-thumb { position: absolute; right: 3px; width: 14px; opacity: 0; pointer-events: none; cursor: pointer; touch-action: none; transition: opacity .2s ease; z-index: 2; }
-.sb-thumb::after { content: ''; position: absolute; top: 0; bottom: 0; right: 4px; width: 5px; border-radius: 999px; background: #c9cfd8; transition: background .15s, width .15s; }
+.sb-thumb { position: absolute; right: 0; width: 12px; opacity: 0; pointer-events: none; cursor: pointer; touch-action: none; transition: opacity .2s ease; z-index: 2; }
+.sb-thumb::after { content: ''; position: absolute; top: 0; bottom: 0; right: 2px; width: 4px; border-radius: 999px; background: #c9cfd8; transition: background .15s, width .15s; }
 .sidebar.can-scroll .sb-thumb { opacity: .9; pointer-events: auto; }
 .sidebar.can-scroll:hover .sb-thumb::after { background: #aab2bf; }
 .sb-thumb:hover::after, .sb-thumb.drag::after { background: #8f99a8; width: 6px; }
@@ -7609,7 +7609,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '#up-flt .ak-shc[aria-pressed="true"] { background: #eaf7fc; border-color: #9fd8ec; color: #172033; font-weight: 600; }',
     '#up-flt .ak-shc[aria-pressed="true"] b { color: #1b7fa6; }',
     '#mxp-cards .mx-pc { transition: border-color .2s, box-shadow .2s; }',
-    '#mxp-cards .mx-pc.ak-on { border-color: #9fd8ec !important; box-shadow: 0 0 0 3px #eaf7fc; }',
+    '#mxp-cards .mx-pc.ak-on { border-color: var(--pc) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 14%, transparent); }',
     '#ak-shnote { font-size: 12px; color: #8a93a3; margin: 0 2px 10px; }'
   ].join('\n');
   document.head.appendChild(st);
@@ -7828,7 +7828,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 
   /* ⓘ texts: rewritten ones, then every ⓘ shown as a bullet list */
   const REWRITE = [
-    [/줄여 그렸어요|drawn on two axes/, ['Churned players with 3+ visit days, grouped by 9 play measures', 'Shape = Churned players who played alike (same as in Leaving patterns)', 'Shapes use every Churned player in the period, so a selection or filter does not change them (a new period or criteria does)', 'Shape names = Light → Heavy, from least to most play (visit days, engaged share, minutes, actions)', 'Colour: blue gets darker from Light to Heavy, sky blue = Remaining', 'Two axes = the 9 measures squeezed so the differences show best (no unit)', 'Further along an arrow = more like the words at its end', 'Close dots = played in a similar way', 'Click a dot = open that player', 'Click a shape area or chip = show it in Details below; other views keep the same selection'], ['Churned 중 접속일 3일 이상을 9가지 플레이 수치로 묶은 결과', '묶음 = 비슷하게 플레이한 Churned끼리 모은 것 (Leaving patterns와 같음)', '묶음은 기간 내 Churned 전체로 정함 · 선택·필터로는 안 바뀌고, 기간·기준을 바꾸면 다시 나눔', '묶음 이름 = 플레이가 적은 쪽부터 Light → Heavy (접속일·참여일·플레이 시간·활동량)', '색: Light 파랑 → Heavy 짙은 남색, 하늘색 = Remaining', '두 축 = 9가지 수치의 차이가 가장 잘 보이게 줄인 축 (단위 없음)', '화살표 끝에 적힌 쪽으로 갈수록 그 특징이 강함', '가까운 점 = 비슷하게 플레이한 사람', '점을 누르면 그 사람 화면으로 이동', '묶음 영역이나 칩을 누르면 아래 상세 보기에 표시 · 다른 화면도 같은 선택 유지']],
+    [/줄여 그렸어요|drawn on two axes/, ['Churned players with 3+ visit days, grouped by 9 play measures', 'Shape = Churned players who played alike (same as in Leaving patterns)', 'Shapes use every Churned player in the period, so a selection or filter does not change them (a new period or criteria does)', 'Shape names = Light → Heavy, from least to most play (visit days, engaged share, minutes, actions)', 'Colour: Light = ochre, Heavy = blue, sky blue = Remaining', 'Two axes = the 9 measures squeezed so the differences show best (no unit)', 'Further along an arrow = more like the words at its end', 'Close dots = played in a similar way', 'Click a dot = open that player', 'Click a shape area or chip = show it in Details below; other views keep the same selection'], ['Churned 중 접속일 3일 이상을 9가지 플레이 수치로 묶은 결과', '묶음 = 비슷하게 플레이한 Churned끼리 모은 것 (Leaving patterns와 같음)', '묶음은 기간 내 Churned 전체로 정함 · 선택·필터로는 안 바뀌고, 기간·기준을 바꾸면 다시 나눔', '묶음 이름 = 플레이가 적은 쪽부터 Light → Heavy (접속일·참여일·플레이 시간·활동량)', '색: Light = 황토색, Heavy = 파랑, 하늘색 = Remaining', '두 축 = 9가지 수치의 차이가 가장 잘 보이게 줄인 축 (단위 없음)', '화살표 끝에 적힌 쪽으로 갈수록 그 특징이 강함', '가까운 점 = 비슷하게 플레이한 사람', '점을 누르면 그 사람 화면으로 이동', '묶음 영역이나 칩을 누르면 아래 상세 보기에 표시 · 다른 화면도 같은 선택 유지']],
     [/같은 길이로 늘렸어요|stretched to the same length/, [
       'Churned players with 3+ visit days only', 'Across = each player\'s own period, first visit 0% → last visit 100%', 'Height = playtime at that point ÷ their own average day (1× = a usual day)', 'Line = median of the shape, number at the end = last visit', 'Pick a shape (map, sidebar) = its middle half shows as a band', 'Someone who left after 3 days and someone who left after 20 lie on the same scale'], [
       'Churned 중 접속일 3일 이상만', '가로축 = 사람마다 첫 접속 0%, 마지막 접속 100%로 맞춘 기간', '세로축 = 그 시점 플레이 시간 ÷ 본인 평균 하루 (1배 = 평소만큼)', '선 = 묶음 중앙값, 끝 숫자 = 마지막 접속 때 값', '묶음을 고르면 (지도·사이드바) 그 묶음의 가운데 절반이 띠로 표시', '3일 만에 떠난 사람과 20일 만에 떠난 사람을 같은 눈금으로 겹쳐 봄']],
