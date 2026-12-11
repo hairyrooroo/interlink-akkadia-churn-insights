@@ -2605,7 +2605,7 @@ function scatter() {
 }
 scCard.addEventListener('click', e => { const b = e.target.closest('[data-scl]'); if (!b) return; SC.hide = SC.hide || {}; SC.hide[b.dataset.scl] = !SC.hide[b.dataset.scl]; b.setAttribute('aria-pressed', !SC.hide[b.dataset.scl]); scatter(); });
 const _rs4 = renderSegments; renderSegments = function (...a) { _rs4.apply(this, a); scatter(); };
-retention(); scatter();
+retention(); scatter(); window.__akScatter = scatter;
 })();
 </script>
 <script>
@@ -6962,7 +6962,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const L = (en, k) => (ko() ? k : en);
   const PCOL = ['#A82E3E', '#E9727E', '#6E1A27', '#F4AEB4'];
   const NS = 'http://www.w3.org/2000/svg';
-  const H = 272, ML = 54, MR = 18, T0 = 26, TH = 200, B0 = 226, BH = 0;
+  const H = 252, ML = 54, MR = 18, T0 = 26, TH = 200, B0 = 226, BH = 0;
   let pick = 0, sig = '', last = null, built = '';
   const med = xs => { const s = [...xs].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
   const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
@@ -7019,8 +7019,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       [1, .5, 0].forEach(s => { el('line', { x1: ML, x2: W - MR, y1: yT(s), y2: yT(s), stroke: s ? '#eef1f5' : '#d5dbe4' }, ax); el('text', { x: ML - 8, y: yT(s) + 4, 'text-anchor': 'end' }, ax).textContent = Math.round(s * 100) + '%'; });
       el('text', { x: ML, y: T0 - 10, class: 'pl' }, ax).textContent = L('Not yet gone (leavers only)', '아직 안 떠난 비율 (이탈자 기준)');
       const step = cap > 14 ? 5 : cap > 7 ? 2 : 1;
-      for (let k = 1; k <= cap; k++) if ((k === 1 || k % step === 0) && X(k) + cw / 2 < W - MR - 78) { el('line', { x1: X(k) + cw / 2, x2: X(k) + cw / 2, y1: T0, y2: T0 + TH, class: 'ak-vg' }, ax); el('text', { x: X(k) + cw / 2, y: H - 12, 'text-anchor': 'middle' }, ax).textContent = k; }
-      el('text', { x: W - MR, y: H - 12, 'text-anchor': 'end' }, ax).textContent = L('visit day →', '번째 접속일 →');
+      for (let k = 1; k <= cap; k++) if ((k === 1 || k % step === 0) && X(k) + cw / 2 < W - MR - 78) { el('line', { x1: X(k) + cw / 2, x2: X(k) + cw / 2, y1: T0, y2: T0 + TH, class: 'ak-vg' }, ax); el('text', { x: X(k) + cw / 2, y: T0 + TH + 18, 'text-anchor': 'middle' }, ax).textContent = k; }
+      el('text', { x: W - MR, y: T0 + TH + 18, 'text-anchor': 'end' }, ax).textContent = L('visit day →', '번째 접속일 →');
       el('rect', { class: 'band', id: 'mxk-band', x: 0, y: T0 - 4, width: cw, height: B0 + BH - T0 + 8 }, svg);
       const lg = el('g', { id: 'mxk-lines' }, svg);
       D.groups.forEach(gr => el('path', { class: 'ln', 'data-j': gr.j, stroke: gr.col }, lg));
@@ -7348,6 +7348,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   }
   function order() {
     const cards = document.getElementById('mxp-cards'), k = document.getElementById('mxk-card'), nn = document.getElementById('mxn-card');
+    const pr = document.getElementById('ak-p-pat'); if (pr) { if (cards && cards.nextElementSibling !== pr) cards.after(pr); return; }
     if (nn && cards && cards.nextElementSibling !== nn) cards.after(nn);
     const a = nn || cards; if (a && k && a.nextElementSibling !== k) a.after(k);
   }
@@ -8208,7 +8209,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '.ak-dr, .ak-lv, #pl-list .pl-meta { column-gap: .3em !important; }',
     '.ak-dr > *:nth-child(2), .ak-lv > *:nth-child(2), #pl-list .pl-meta > *:nth-child(2), .ak-lv > *:nth-child(4), #pl-list .pl-meta > *:nth-child(4) { justify-self: end; text-align: right; }',
     '.ak-dr > *:nth-child(3), .ak-lv > *:nth-child(3), #pl-list .pl-meta > *:nth-child(3) { justify-self: center; text-align: center; }',
-    '.mx-like:not(.open) { border-style: dashed !important; color: #a3abb8 !important; cursor: default; }'
+    '.mx-like { cursor: pointer; }'
   ].join('\n');
   document.head.appendChild(st);
 
@@ -8238,8 +8239,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       let p = b.previousSibling; while (p && p.nodeType === 3 && !p.textContent.trim()) p = p.previousSibling;
       b.dataset.akg2 = '1';
       if (!p) return;
-      const r = document.createRange(); r.selectNodeContents(p); const rs = r.getClientRects(); if (!rs.length) return;
-      const right = rs[rs.length - 1].right, gap = b.getBoundingClientRect().left - right;
+      let right; if (p.nodeType === 1) { const cs = getComputedStyle(p); if ((cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') || parseFloat(cs.borderRightWidth) > 0 || parseFloat(cs.paddingRight) > 0) right = p.getBoundingClientRect().right; }
+      if (right === undefined) { const r = document.createRange(); r.selectNodeContents(p); const rs = r.getClientRects(); if (!rs.length) return; right = rs[rs.length - 1].right; }
+      const gap = b.getBoundingClientRect().left - right;
       if (gap > 30 || gap < -2) return;
       const ml = parseFloat(getComputedStyle(b).marginLeft) || 0;
       if (Math.abs(gap - 6) > .75) b.style.setProperty('margin-left', (ml + 6 - gap).toFixed(1) + 'px', 'important');
@@ -8248,8 +8250,146 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   function likes() {
     document.querySelectorAll('.mx-like:not(.open):not([title])').forEach(e => { e.title = document.documentElement.lang === 'ko' ? '상세 기록이 없는 사람이라 열 수 없어요' : 'No detailed record for this player, so it does not open'; });
   }
-  function tick() { try { columns(); } catch (e) {} try { infoGaps(); } catch (e) {} try { likes(); } catch (e) {} }
+  function tick() { try { columns(); } catch (e) {} try { infoGaps(); } catch (e) {} }
   setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
+  tick();
+})();
+</script>
+<script>
+/* Wide screens: related cards side by side. Players: one rule everywhere - click an ID to see a summary panel; "상세 보기" only when the player has a detailed record. */
+(function () {
+  const ko = () => document.documentElement.lang === 'ko';
+  const L = (en, k) => (ko() ? k : en);
+  const st = document.createElement('style');
+  st.id = 'aklayout-css';
+  st.textContent = [
+    '.ak-pair2 { display: grid; grid-template-columns: var(--cols, minmax(0, 1fr) minmax(0, 1fr)); gap: 16px; align-items: var(--align, stretch); }',
+    '.ak-pair2 > .card { margin: 0 !important; min-width: 0; }',
+    '@media (max-width: 1499px) { .ak-pair2 { grid-template-columns: minmax(0, 1fr) !important; } }',
+    '@media (min-width: 1500px) { #v-warning .ew-row > .ak-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) !important; } }',
+    /* churn signals list: columns sit close to their headers */
+    '#sg-table { table-layout: fixed; }',
+    '#sg-table th:nth-child(1), #sg-table td:nth-child(1) { width: 90px; }',
+    '#sg-table th:nth-child(n+2):nth-child(-n+6), #sg-table td:nth-child(n+2):nth-child(-n+6) { width: 118px; }',
+    /* hover bands: solid light grey that multiplies, so grey on grey turns darker */
+    'main.views svg .band { fill: #eceff3 !important; fill-opacity: 1 !important; mix-blend-mode: multiply; }',
+    /* player IDs: no detailed record = grey with a dashed line */
+    '.ak-nodetail { color: #8a93a3 !important; }',
+    '.mx-like.ak-nodetail, .sg-chip.ak-nodetail, .pw-ids button.ak-nodetail, .br-chip.ak-nodetail { border-style: dashed !important; }',
+    '.dt-id.ak-nodetail, td.id.ak-nodetail, .br-id.ak-nodetail, .ld-id.ak-nodetail, .pl-id.ak-nodetail { text-decoration: underline dashed 1px; text-underline-offset: 3px; }',
+    '.mx-like { cursor: pointer; }',
+    '#pl-list .pl-in.ak-hasdetail:hover .pl-id::after { content: attr(data-akgo); margin-left: 8px; font-size: 11px; font-weight: 600; color: #1b7fa6; text-decoration: none; }',
+    '#pk .pk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }',
+    '#pk .pk-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 3px 9px; border: 1px solid #e0e4eb; border-radius: 999px; color: #343d4d; }',
+    '#pk .pk-chip i { width: 7px; height: 7px; border-radius: 50%; }',
+    '#pk .pk-note2 { margin-top: 14px; font-size: 12px; color: #8a93a3; line-height: 1.6; padding: 10px 12px; border: 1px dashed #d5dbe4; border-radius: 10px; }',
+    '#pk .pk-go2 { margin-top: 14px; width: 100%; height: 34px; border-radius: 999px; border: 1px solid #9fd8ec; background: #eaf7fc; color: #1b7fa6; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }',
+    '#pk .pk-go2:hover { background: #dff2fa; }'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  /* ---------- side by side ---------- */
+  function pair(id, a, b, cols, align) {
+    if (!a || !b) return;
+    let w = document.getElementById(id);
+    if (!w) { w = document.createElement('div'); w.id = id; w.className = 'ak-pair2'; w.setAttribute('data-notween', ''); }
+    if (cols) w.style.setProperty('--cols', cols);
+    if (align) w.style.setProperty('--align', align);
+    if (a.parentElement !== w) { a.before(w); w.appendChild(a); }
+    if (b.parentElement !== w || w.firstElementChild !== a || a.nextElementSibling !== b) w.appendChild(b);
+  }
+  let scW = 0;
+  function layout() {
+    const sc = document.getElementById('ch-sc'), scCard = sc && sc.closest('.card');
+    pair('ak-p-ov', scCard, document.getElementById('mxmap-card'));
+    if (sc) { const w = Math.round(sc.getBoundingClientRect().width); if (w && Math.abs(w - scW) > 4) { scW = w; try { window.__akScatter && window.__akScatter(); } catch (e) {} } }
+    pair('ak-p-pat', document.getElementById('mxn-card'), document.getElementById('mxk-card'));
+    const ew = document.getElementById('v-warning');
+    if (ew) pair('ak-p-ew', document.getElementById('wn-card'), ew.querySelector('.dt-card'), null, 'start');
+  }
+
+  /* ---------- players: one rule ---------- */
+  const has = id => { try { return (D.players || []).some(p => p.id === id) || (D.superPlayers || []).some(p => p.id === id); } catch (e) { return false; } };
+  const S = () => window.akSelection || {};
+  const pOf = id => (S().players || []).find(p => p.id === id);
+  const DOT = { stat: { C: '#EF5965', R: '#25B5DF' }, churn: { F: '#EE9A45', B: '#9A6FD0', A: '#5B6B82' }, style: { f: '#7C83D8', b: '#62B044', x: '#E07FAE', s: '#c5ccd6' } };
+  const label = (g, k) => { const G = (S().groups || []).find(x => x[0] === g); const v = G && G[2].find(x => x[0] === k); return v ? v[1] : ''; };
+  const md = i => { const d = (window.AKK && AKK.DATES && AKK.DATES[i]) || null; if (!d) return '–'; const dt = new Date(d.iso + 'T00:00:00'); return dt.toLocaleString('en-US', { month: 'short' }) + ' ' + dt.getDate(); };
+  const fmt = n => Math.round(n).toLocaleString('en-US');
+  function bars(p) {
+    const r = (window.AKK && AKK.range) || [0, (p.m || []).length - 1], a = r[0], b = r[1], n = b - a + 1, W = 332, H = 96, bw = W / n;
+    const mx = Math.max(60, ...(p.m || []).slice(a, b + 1)), col = DOT.stat[S().of && S().of.stat(p)] || '#25B5DF';
+    let s = '<svg viewBox="0 0 ' + W + ' ' + (H + 18) + '" width="100%" class="pk-ch"><line x1="0" x2="' + W + '" y1="' + H + '" y2="' + H + '" stroke="#e3e7ee"/>';
+    for (let i = a; i <= b; i++) {
+      const t = (p.t || [])[i], v = (p.m || [])[i] || 0; if (!t) continue;
+      const h = Math.max(3, v / mx * (H - 6)), x = (i - a) * bw + 1, w = Math.max(1, bw - 2);
+      s += t === 2 ? '<rect x="' + x + '" y="' + (H - h) + '" width="' + w + '" height="' + h + '" rx="2" fill="' + col + '"/>' : '<rect x="' + (x + .75) + '" y="' + (H - h + .75) + '" width="' + Math.max(1, w - 1.5) + '" height="' + Math.max(1, h - 1.5) + '" rx="2" fill="' + col + '38" stroke="' + col + '" stroke-width="1.5"/>';
+    }
+    s += '<text x="0" y="' + (H + 14) + '" font-size="10" fill="#9aa3b2">' + md(a) + '</text><text x="' + W + '" y="' + (H + 14) + '" font-size="10" fill="#9aa3b2" text-anchor="end">' + md(b) + '</text></svg>';
+    return s;
+  }
+  function peek(id) {
+    const pk = document.getElementById('pk'), body = pk && pk.querySelector('#pk-body'), p = pOf(id);
+    if (!pk || !body || !p) return false;
+    const of = S().of || {}, chips = [];
+    const stt = of.stat ? of.stat(p) : ''; if (stt) chips.push([label('stat', stt), DOT.stat[stt]]);
+    const sg = of.seg ? of.seg(p) : ''; if (sg) chips.push([label('seg', sg), '#b3bac6']);
+    const ch = of.churn ? of.churn(p) : ''; if (ch) chips.push([label('churn', ch), DOT.churn[ch]]);
+    const sy = of.style ? of.style(p) : ''; if (sy) chips.push([label('style', sy), DOT.style[sy]]);
+    const stat = (k, v) => '<div class="pk-s"><span>' + k + '</span><b>' + v + '</b></div>';
+    const ok = has(id);
+    body.innerHTML = '<div class="pk-h"><div class="pk-id">' + id + '</div></div>'
+      + '<div class="pk-chips">' + chips.map(c => '<span class="pk-chip"><i style="background:' + c[1] + '"></i>' + c[0] + '</span>').join('') + '</div>'
+      + '<div class="pk-g">' + stat(L('Visit days', '접속일'), p.days) + stat('Engaged day', p.trueDays) + stat(L('Total playtime', '총 이용 시간'), fmt(p.total) + L(' min', '분')) + stat(L('Last visit', '마지막 접속'), md(p.last) + ' · ' + p.absent + L('d ago', '일 전')) + '</div>'
+      + '<div class="pk-l">' + L('Daily playtime', '일별 이용 시간') + '</div>' + bars(p)
+      + (ok ? '<button type="button" class="pk-go2">' + L('Open detail →', '상세 보기 →') + '</button>'
+            : '<div class="pk-note2">' + L('No detailed record (sessions, deaths, quests) for this player, so there is no detail page.', '세션·사망·퀘스트 같은 상세 기록이 없는 사람이라 상세 화면은 없어요.') + '</div>');
+    const go = body.querySelector('.pk-go2');
+    if (go) go.onclick = () => { pk.classList.remove('on'); try { current = id; } catch (e) {} try { renderPlayer(); } catch (e) {} try { go2(); } catch (e) {} };
+    function go2() { if (typeof window.go === 'function') window.go('player'); try { window.__plDetail && window.__plDetail(); } catch (e) {} setTimeout(() => { try { current = id; renderPlayer(); } catch (e) {} }, 40); }
+    pk.classList.add('on');
+    return true;
+  }
+  window.akPeek = peek;
+  const ID_SEL = '.dt-id, .sg-chip, .mx-like, .pw-ids button, table.wn-t td.id, .br-id, .ld-id, .br-chip, #mxmap-card circle.pt, [data-player], [data-open]';
+  const idOf = el => {
+    const v = el.dataset.player || el.dataset.open || el.dataset.key || el.dataset.id || (el.closest('[data-id]') || { dataset: {} }).dataset.id || el.textContent.trim();
+    return /^U\d+$/.test(String(v).trim()) ? String(v).trim() : '';
+  };
+  window.addEventListener('click', e => {
+    const t = e.target; if (!(t instanceof Element)) return;
+    if (t.closest('#pk') || !t.closest('main.views')) return;
+    const vp = document.getElementById('v-player');
+    if (vp && vp.contains(t)) {
+      const row = t.closest('#pl-list .pl-in'); if (!row) return;
+      const id = ((row.querySelector('.pl-id') || {}).textContent || '').trim();
+      if (id && !has(id)) { e.stopPropagation(); e.preventDefault(); peek(id); }
+      return;
+    }
+    const el = t.closest(ID_SEL); if (!el) return;
+    const id = idOf(el); if (!id) return;
+    if (peek(id)) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  function mark() {
+    const goTxt = L('Open detail ›', '상세 보기 ›');
+    document.querySelectorAll('main.views ' + ID_SEL.split(', ').join(', main.views ')).forEach(el => {
+      if (el.closest('#v-player') && !el.closest('#pl-list')) return;
+      const id = idOf(el); if (!id) return;
+      const no = !has(id);
+      if (el.classList.contains('ak-nodetail') !== no) el.classList.toggle('ak-nodetail', no);
+      const tt = no ? L('No detailed record · click for a summary', '상세 기록 없음 · 누르면 요약') : L('Click for a summary · detail page available', '누르면 요약 · 상세 보기 가능');
+      if (el.tagName.toLowerCase() !== 'circle' && el.title !== tt) el.title = tt;
+    });
+    document.querySelectorAll('#pl-list .pl-in').forEach(r => {
+      const idEl = r.querySelector('.pl-id'); if (!idEl) return;
+      const id = idEl.textContent.trim(), ok = has(id);
+      r.classList.toggle('ak-hasdetail', ok); idEl.classList.toggle('ak-nodetail', !ok);
+      if (ok && idEl.dataset.akgo !== goTxt) idEl.dataset.akgo = goTxt;
+    });
+  }
+
+  function tick() { try { layout(); } catch (e) {} try { mark(); } catch (e) {} }
+  setInterval(tick, 600); (window.__akFast = window.__akFast || []).push(tick);
   tick();
 })();
 </script>
