@@ -8199,5 +8199,59 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   tick();
 })();
 </script>
+<script>
+/* Tidy alignment: date columns line up by their parts with normal word spacing; the i sits 6px after its text everywhere; people that have no detailed record look different from ones that open */
+(function () {
+  const st = document.createElement('style');
+  st.id = 'akalign-css';
+  st.textContent = [
+    '.ak-dr, .ak-lv, #pl-list .pl-meta { column-gap: .3em !important; }',
+    '.ak-dr > *:nth-child(2), .ak-lv > *:nth-child(2), #pl-list .pl-meta > *:nth-child(2), .ak-lv > *:nth-child(4), #pl-list .pl-meta > *:nth-child(4) { justify-self: end; text-align: right; }',
+    '.ak-dr > *:nth-child(3), .ak-lv > *:nth-child(3), #pl-list .pl-meta > *:nth-child(3) { justify-self: center; text-align: center; }',
+    '.mx-like:not(.open) { border-style: dashed !important; color: #a3abb8 !important; cursor: default; }'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  const textW = el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return b.width; };
+  const done = new WeakMap();
+  function columns() {
+    const groups = new Map();
+    document.querySelectorAll('main.views .ak-dr, main.views .ak-lv, #pl-list .pl-meta').forEach(e => {
+      if (!e.offsetParent || e.children.length < 3) return;
+      const g = e.closest('table, .dt-grid, #pl-list, .card') || document.body;
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(e);
+    });
+    groups.forEach((list, g) => {
+      const sig = list.length + '|' + list.map(e => e.textContent).join('|') + '|' + document.documentElement.lang;
+      if (done.get(g) === sig) return;
+      const w = [];
+      list.forEach(e => [...e.children].forEach((c, i) => { w[i] = Math.max(w[i] || 0, textW(c)); }));
+      const tpl = w.map(x => Math.ceil(x + .5) + 'px').join(' ');
+      list.forEach(e => { e.style.setProperty('display', 'inline-grid', 'important'); e.style.setProperty('grid-template-columns', tpl, 'important'); });
+      done.set(g, sig);
+    });
+  }
+  function infoGaps() {
+    document.querySelectorAll('main.views button.info:not([data-akg2]), .sidebar button.info:not([data-akg2])').forEach(b => {
+      if (!b.offsetParent) return;
+      let p = b.previousSibling; while (p && p.nodeType === 3 && !p.textContent.trim()) p = p.previousSibling;
+      b.dataset.akg2 = '1';
+      if (!p) return;
+      const r = document.createRange(); r.selectNodeContents(p); const rs = r.getClientRects(); if (!rs.length) return;
+      const right = rs[rs.length - 1].right, gap = b.getBoundingClientRect().left - right;
+      if (gap > 30 || gap < -2) return;
+      const ml = parseFloat(getComputedStyle(b).marginLeft) || 0;
+      if (Math.abs(gap - 6) > .75) b.style.setProperty('margin-left', (ml + 6 - gap).toFixed(1) + 'px', 'important');
+    });
+  }
+  function likes() {
+    document.querySelectorAll('.mx-like:not(.open):not([title])').forEach(e => { e.title = document.documentElement.lang === 'ko' ? '상세 기록이 없는 사람이라 열 수 없어요' : 'No detailed record for this player, so it does not open'; });
+  }
+  function tick() { try { columns(); } catch (e) {} try { infoGaps(); } catch (e) {} try { likes(); } catch (e) {} }
+  setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
+  tick();
+})();
+</script>
 </body>
 </html>
