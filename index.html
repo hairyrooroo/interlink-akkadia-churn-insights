@@ -8,7 +8,7 @@
 /* Shape names and colours, one place. Shapes are ranked by how much their players played (visit days, engaged share, minutes and actions), lightest first. */
 window.akShape = (function () {
   var NAMES = { 1: ['Light'], 2: ['Light', 'Heavy'], 3: ['Light', 'Mid', 'Heavy'], 4: ['Light', 'Mid-light', 'Mid-heavy', 'Heavy'] };
-  var COLS = { 1: ['#B0802C'], 2: ['#B0802C', '#2B5DAA'], 3: ['#B0802C', '#3E8C8C', '#2B5DAA'], 4: ['#C99A4A', '#B0802C', '#3E8C8C', '#2B5DAA'] };
+  var COLS = { 1: ['#EDC93F'], 2: ['#EDC93F', '#4A2A86'], 3: ['#EDC93F', '#9C7BC4', '#4A2A86'], 4: ['#F3DC86', '#EDC93F', '#9C7BC4', '#4A2A86'] };
   var cache = null;
   function rank() {
     if (cache) return cache;
@@ -4322,8 +4322,8 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const ctl = wsec.querySelector('.ew-ctl'), ch0 = ctl ? (() => { const s = ctl.style.alignSelf; ctl.style.alignSelf = 'start'; const h = ctl.getBoundingClientRect().height; ctl.style.alignSelf = s; return h; })() : 0, top = svg.getBoundingClientRect().top - card.getBoundingClientRect().top; if (ch0 > 200) { const stack = svg.parentElement && getComputedStyle(svg.parentElement).gridTemplateColumns.trim().split(/\s+/).length < 2; H = Math.max(220, Math.round(ch0 - top - 20 - (stack ? side.offsetHeight + 12 : 0))); } PW = W - ML - MR; PH = H - MT - MB;
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px';
     metrics(); svg.innerHTML = '';
-    const ax = el('g', { class: 'pw-ax' }, svg);
     const gz = el('g', { class: 'pw-zone' }, svg); zx = el('rect', {}, gz); zy = el('rect', {}, gz);
+    const ax = el('g', { class: 'pw-ax' }, svg);
     [0, 25, 50, 75, 100].forEach(v => { el('line', { x1: ML, x2: ML + PW, y1: sy(v), y2: sy(v), class: v ? 'gl' : 'base' }, ax); el('text', { x: ML - 8, y: sy(v) + 4, 'text-anchor': 'end' }, ax).textContent = v + '%'; });
     for (let v = 0; v <= XM; v++) el('text', { x: sx(v), y: MT + PH + 16, 'text-anchor': 'middle' }, ax).textContent = v;
     el('text', { x: ML + PW / 2, y: H - 4, 'text-anchor': 'middle', class: 'pw-at' }, ax).textContent = 'Longest visit-only streak (days)';
@@ -7749,7 +7749,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const band = svg.querySelector('#mxn-band'), tip = c.querySelector('#mxn-tip');
     svg.onmousemove = e => {
       const r = e.target.closest('.hit'); if (!r) { band.style.opacity = '0'; tip.hidden = true; return; }
-      const b = +r.dataset.b; band.setAttribute('x', X(b) - cw / 2); band.setAttribute('width', cw); band.style.opacity = '1';
+      const b = +r.dataset.b; { const bx0 = Math.max(ML, X(b) - cw / 2), bx1 = Math.min(W - MR, X(b) + cw / 2); band.setAttribute('x', bx0); band.setAttribute('width', Math.max(0, bx1 - bx0)); } band.style.opacity = '1';
       tip.innerHTML = '<b>' + (b === 0 ? L('First visit', '첫 접속') : b === NB - 1 ? L('Last visit', '마지막 접속') : L(b * 10 + '% through', '기간의 ' + b * 10 + '% 지점')) + '</b><br>' + D.groups.map(g => '<i style="background:' + g.col + '"></i>' + esc(g.name) + ' ' + (g.med[b] === null ? '–' : g.med[b].toFixed(1) + L('× own average', '배 (본인 평균 대비)'))).join('<br>');
       tip.hidden = false;
       const sr = svg.getBoundingClientRect(), sx = sr.width / W; let left = (X(b) + cw / 2) * sx + 10; if (left + tip.offsetWidth > sr.width) left = (X(b) - cw / 2) * sx - tip.offsetWidth - 10;
@@ -7828,7 +7828,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 
   /* ⓘ texts: rewritten ones, then every ⓘ shown as a bullet list */
   const REWRITE = [
-    [/줄여 그렸어요|drawn on two axes/, ['Churned players with 3+ visit days, grouped by 9 play measures', 'Shape = Churned players who played alike (same as in Leaving patterns)', 'Shapes use every Churned player in the period, so a selection or filter does not change them (a new period or criteria does)', 'Shape names = Light → Heavy, from least to most play (visit days, engaged share, minutes, actions)', 'Colour: Light = ochre, Heavy = blue, sky blue = Remaining', 'Two axes = the 9 measures squeezed so the differences show best (no unit)', 'Further along an arrow = more like the words at its end', 'Close dots = played in a similar way', 'Click a dot = open that player', 'Click a shape area or chip = show it in Details below; other views keep the same selection'], ['Churned 중 접속일 3일 이상을 9가지 플레이 수치로 묶은 결과', '묶음 = 비슷하게 플레이한 Churned끼리 모은 것 (Leaving patterns와 같음)', '묶음은 기간 내 Churned 전체로 정함 · 선택·필터로는 안 바뀌고, 기간·기준을 바꾸면 다시 나눔', '묶음 이름 = 플레이가 적은 쪽부터 Light → Heavy (접속일·참여일·플레이 시간·활동량)', '색: Light = 황토색, Heavy = 파랑, 하늘색 = Remaining', '두 축 = 9가지 수치의 차이가 가장 잘 보이게 줄인 축 (단위 없음)', '화살표 끝에 적힌 쪽으로 갈수록 그 특징이 강함', '가까운 점 = 비슷하게 플레이한 사람', '점을 누르면 그 사람 화면으로 이동', '묶음 영역이나 칩을 누르면 아래 상세 보기에 표시 · 다른 화면도 같은 선택 유지']],
+    [/줄여 그렸어요|drawn on two axes/, ['Churned players with 3+ visit days, grouped by 9 play measures', 'Shape = Churned players who played alike (same as in Leaving patterns)', 'Shapes use every Churned player in the period, so a selection or filter does not change them (a new period or criteria does)', 'Shape names = Light → Heavy, from least to most play (visit days, engaged share, minutes, actions)', 'Colour: Light = light lemon, Heavy = deep purple, sky blue = Remaining', 'Two axes = the 9 measures squeezed so the differences show best (no unit)', 'Further along an arrow = more like the words at its end', 'Close dots = played in a similar way', 'Click a dot = open that player', 'Click a shape area or chip = show it in Details below; other views keep the same selection'], ['Churned 중 접속일 3일 이상을 9가지 플레이 수치로 묶은 결과', '묶음 = 비슷하게 플레이한 Churned끼리 모은 것 (Leaving patterns와 같음)', '묶음은 기간 내 Churned 전체로 정함 · 선택·필터로는 안 바뀌고, 기간·기준을 바꾸면 다시 나눔', '묶음 이름 = 플레이가 적은 쪽부터 Light → Heavy (접속일·참여일·플레이 시간·활동량)', '색: Light = 밝은 레몬색, Heavy = 진한 보라, 하늘색 = Remaining', '두 축 = 9가지 수치의 차이가 가장 잘 보이게 줄인 축 (단위 없음)', '화살표 끝에 적힌 쪽으로 갈수록 그 특징이 강함', '가까운 점 = 비슷하게 플레이한 사람', '점을 누르면 그 사람 화면으로 이동', '묶음 영역이나 칩을 누르면 아래 상세 보기에 표시 · 다른 화면도 같은 선택 유지']],
     [/같은 길이로 늘렸어요|stretched to the same length/, [
       'Churned players with 3+ visit days only', 'Across = each player\'s own period, first visit 0% → last visit 100%', 'Height = playtime at that point ÷ their own average day (1× = a usual day)', 'Line = median of the shape, number at the end = last visit', 'Pick a shape (map, sidebar) = its middle half shows as a band', 'Someone who left after 3 days and someone who left after 20 lie on the same scale'], [
       'Churned 중 접속일 3일 이상만', '가로축 = 사람마다 첫 접속 0%, 마지막 접속 100%로 맞춘 기간', '세로축 = 그 시점 플레이 시간 ÷ 본인 평균 하루 (1배 = 평소만큼)', '선 = 묶음 중앙값, 끝 숫자 = 마지막 접속 때 값', '묶음을 고르면 (지도·사이드바) 그 묶음의 가운데 절반이 띠로 표시', '3일 만에 떠난 사람과 20일 만에 떠난 사람을 같은 눈금으로 겹쳐 봄']],
@@ -7972,7 +7972,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '#v-mx-surv #mxs-tiles, #v-mx-surv #mxh-card { display: none !important; }',
     '#v-mx-surv #mxs-c { position: absolute !important; left: -10000px; top: 0; width: 900px; height: 0; overflow: hidden; visibility: hidden; }',
     /* warning area: one even, see-through layer over the grid */
-    '#pw-svg .pw-zone { opacity: .1; mix-blend-mode: multiply; pointer-events: none; }',
+    '#pw-svg .pw-zone { opacity: .1; pointer-events: none; }',
     '#pw-svg .pw-zone rect { fill: #EF5965 !important; }'
   ].join('\n');
   document.head.appendChild(st);
@@ -8129,6 +8129,68 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   });
   obs.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'viewBox'] });
   addEventListener('hashchange', run);
+})();
+</script>
+<script>
+/* One look everywhere: dropdowns, i buttons, switches and pills share one style; grey lines darken where they cross colour; chart text sits in front with a white edge; marker-to-label gaps are the same; the warning summary lines up */
+(function () {
+  const st = document.createElement('style');
+  st.id = 'akunify-css';
+  st.textContent = [
+    /* dropdowns: the quiet "last visit" style */
+    'main.views .ak-sel, .sidebar .ak-sel { padding: 4px 9px !important; font-weight: 400 !important; color: #5b6577 !important; }',
+    'main.views .ak-sel span, .sidebar .ak-sel span { font-weight: 400 !important; }',
+    /* i buttons */
+    'main.views button.info, .sidebar button.info { margin-left: 6px !important; vertical-align: middle !important; align-self: center !important; flex: none !important; position: relative; top: 0 !important; }',
+    /* two-way switches */
+    '.dt-tabs > button, .ld-sw > button.peer, .seg2 > button, .mx-chips > button, .mxk-sw > button { height: 26px !important; padding: 0 10px !important; font-size: 12px !important; font-weight: 600 !important; border-radius: 8px !important; display: inline-flex !important; align-items: center !important; justify-content: center; box-sizing: border-box !important; line-height: 1 !important; }',
+    /* show / hide pills */
+    '.up-dims > button, .up-sel > button, .legend > button.lg, .mm-sw > button, .br-chips > button.br-chip, .mxs2-sw > button, .mm-gs > button { height: 25px !important; padding: 0 10px !important; font-size: 11.5px !important; border-radius: 999px !important; display: inline-flex !important; align-items: center !important; box-sizing: border-box !important; line-height: 1 !important; }',
+    /* action pills */
+    '.ak-ret, .mxq2-more, .stepper > .pill, .peers > .peer { height: 28px !important; padding: 0 12px !important; font-size: 12px !important; font-weight: 600 !important; border-radius: 999px !important; display: inline-flex !important; align-items: center !important; box-sizing: border-box !important; line-height: 1 !important; }',
+    /* grey lines and hover bands darken where they cross colour, like ink on paper */
+    'main.views svg line { mix-blend-mode: multiply; }',
+    'main.views svg .band { mix-blend-mode: multiply; }',
+    /* chart text is the front layer: a thin white edge keeps it readable over lines and areas */
+    'main.views svg text:not(.ak-nohalo) { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }',
+    /* warning summary: labels on the left, numbers lined up on the right */
+    '#pw-card #pw-side { grid-template-columns: minmax(0, 1fr) !important; row-gap: 4px !important; align-content: start; }',
+    '#pw-card #pw-side .pw-k { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; margin-left: 0 !important; padding-left: 0 !important; }',
+    '#pw-side .pw-k > .l { padding-left: 0 !important; margin-left: 0 !important; text-align: left !important; justify-self: start !important; }',
+    '#pw-side .pw-k.sub > .l { padding-left: 12px !important; }',
+    '#pw-side .pw-k > .v { text-align: right !important; justify-self: end !important; font-variant-numeric: tabular-nums; margin-left: 0 !important; }',
+    '#pw-card #pw-side { min-width: 200px; }', '#pw-card .pw-gh { display: flex !important; align-items: baseline; justify-content: space-between; gap: 10px; }', '#pw-card .pw-gh > button { margin-left: auto; }', '#pw-card #pw-side .pw-k > .l { white-space: nowrap; }',
+    '#pw-card #pw-side .pw-k > .v { display: grid !important; grid-template-columns: auto 3.4em; align-items: baseline; justify-items: end; }',
+    '#pw-card #pw-side .pw-k > .v > small { justify-self: start; padding-left: 4px; }',
+    '#pw-card #pw-side .pw-k { width: 100% !important; justify-self: stretch !important; box-sizing: border-box; }'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  const light = c => { const m = String(c).match(/\d+(\.\d+)?/g); if (!m) return false; const [r, g, b] = m.map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.86; };
+  function halos() {
+    document.querySelectorAll('main.views svg text:not([data-akh])').forEach(t => {
+      t.dataset.akh = '1';
+      if (t.closest('.ht') || t.classList.contains('ht') || light(getComputedStyle(t).fill)) t.classList.add('ak-nohalo');
+    });
+  }
+  /* the same 6px between a colour marker and its label */
+  function gaps() {
+    document.querySelectorAll('main.views i:not([data-akm]), main.views svg:not([data-akm])').forEach(m => {
+      if (m.closest('svg') !== m && m.tagName.toLowerCase() === 'svg' && m.ownerSVGElement) return;
+      const r = m.getBoundingClientRect(); if (!r.width) return;
+      m.dataset.akm = '1';
+      if (r.width > 24 || r.height > 12) return;
+      const nx = m.nextSibling; if (!nx) return;
+      const txt = (nx.textContent || '').trim(); if (!txt || nx.nodeType === 1 && (nx.tagName === 'I' || nx.tagName.toLowerCase() === 'svg')) return;
+      const p = m.parentElement; if (!p || p.closest('svg') || p.children.length > 3) return;
+      const d = getComputedStyle(p).display;
+      if (/flex|grid/.test(d)) { p.style.columnGap = '6px'; m.style.marginRight = '0px'; }
+      else m.style.marginRight = '6px';
+    });
+  }
+  function tick() { try { halos(); } catch (e) {} try { gaps(); } catch (e) {} }
+  setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
+  tick();
 })();
 </script>
 </body>
