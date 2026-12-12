@@ -7582,7 +7582,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#mxmap-card .mm-spl { font-size: 11px; color: #8a93a3; }',
       '#mxmap-card svg.mm-sp { height: 46px; }',
       '#mxmap-card svg.mm-sp path { fill: none; stroke-width: 2; stroke-linejoin: round; }',
-      '#mxmap-card svg.mm-sp .mm-sp1 { stroke: #c5ccd6; stroke-dasharray: 3 3; }',
+      '#mxmap-card svg.mm-sp .mm-sp1 { stroke: #c5ccd6; stroke-width: 1.2; stroke-dasharray: 3 3; }',
+      '#mxmap-card .mm-spb { position: relative; flex: 1; min-width: 0; height: 46px; display: block; }',
+      '#mxmap-card .mm-spd { position: absolute; width: 7px; height: 7px; border-radius: 50%; transform: translate(-50%, -50%); }',
       '#mxmap-card .mm-lk { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 6px; font-size: 11.5px; color: #8a93a3; }',
       '#mxmap-card .mm-lk > span:first-child { margin-right: 2px; }',
       '#mxmap-card .mm-lk .mx-like { font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid #e0e4eb; background: #fff; color: #343d4d; }',
@@ -7735,11 +7737,14 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const gsH = D.groups.map(g => '<button type="button" data-j="' + g.j + '"><i style="background:' + g.col + '"></i><b>' + akShape.name(g.j) + '</b>' + (g.name ? '<span>' + esc(g.name) + '</span>' : '') + '<em>' + g.n + L('', '명') + '</em></button>').join('');
     if (gs.__h !== gsH) { gs.__h = gsH; gs.innerHTML = gsH; }
     gs.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', String(key === pk(b.dataset.j))));
+    /* remember each card's line so the new one can morph from it */
+    const oldSp = [...side.querySelectorAll('.mm-g')].map(e => { const p = e.querySelector('.mm-spp'), b = e.querySelector('.mm-sp1'), d = e.querySelector('.mm-spd'), u = e.querySelector('.mm-spu'); return p ? { p: p.getAttribute('d'), b: b.getAttribute('d'), l: d.style.left, t: d.style.top, c: d.style.background, s: p.getAttribute('stroke'), u: u.style.marginTop } : null; });
     side.innerHTML = D.groups.map(g => {
       const f = g.flow, SW = 220, SH = 46;
       let sp = '';
       if (f) { const mx = Math.max(2, ...f), X = i => 4 + (SW - 8) * i / 10, Y = v => SH - 4 - (SH - 10) * Math.min(v, mx) / mx;
-        sp = '<span style="display:flex;align-items:flex-start;gap:6px;min-width:0"><svg class="mm-sp" style="flex:1;min-width:0;width:100%" preserveAspectRatio="none" viewBox="0 0 ' + SW + ' ' + SH + '"><line x1="4" x2="' + (SW - 4) + '" y1="' + Y(1).toFixed(1) + '" y2="' + Y(1).toFixed(1) + '" class="mm-sp1"></line><path d="' + f.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ') + '" stroke="' + g.col + '"></path><circle cx="' + X(10).toFixed(1) + '" cy="' + Y(f[10]).toFixed(1) + '" r="3" fill="' + g.col + '"></circle></svg><span style="white-space:nowrap;color:#727d8e;font-size:11px;line-height:14px;margin-top:' + (Y(1)-7).toFixed(1) + 'px">' + L('Usual 100%', '평소 100%') + '</span></span>'; }
+        /* the svg stretches to the card, so the end dot is an html dot on top (stays round) and strokes don't scale */
+        sp = '<span style="display:flex;align-items:flex-start;gap:6px;min-width:0"><span class="mm-spb"><svg class="mm-sp" style="width:100%;display:block" preserveAspectRatio="none" viewBox="0 0 ' + SW + ' ' + SH + '"><path class="mm-sp1" vector-effect="non-scaling-stroke" d="M4 ' + Y(1).toFixed(1) + ' L' + (SW - 4) + ' ' + Y(1).toFixed(1) + '"></path><path class="mm-spp" vector-effect="non-scaling-stroke" d="' + f.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ') + '" stroke="' + g.col + '"></path></svg><i class="mm-spd" style="left:' + (X(10) / SW * 100).toFixed(2) + '%;top:' + Y(f[10]).toFixed(1) + 'px;background:' + g.col + '"></i></span><span class="mm-spu" style="white-space:nowrap;color:#727d8e;font-size:11px;line-height:14px;margin-top:' + (Y(1)-7).toFixed(1) + 'px">' + L('Usual 100%', '평소 100%') + '</span></span>'; }
       const st = model === 'main'
         ? [[L('Visit days', '접속일'), Math.round(Math.exp(g.md('days'))) + L('', '일')], [L('Engaged share', '참여일 비율'), Math.round(g.md('eng') * 100) + '%'], [L('End vs before', '끝 플레이 변화'), (v => (v > 0 ? '+' : '') + v + '%')(Math.round((Math.exp(g.md('trend')) - 1) * 100))]]
         : [[L('Engaged share', '참여일 비율'), Math.round(g.md('weng') * 100) + '%'], [L('Min / visit day', '접속일당'), Math.round(Math.expm1(g.md('wmpd'))) + L(' min', '분')], [L('Last day ÷ avg', '마지막 날 ÷ 평균'), Math.round(Math.exp(g.md('wlast')) * 100) + '%']];
@@ -7749,6 +7754,21 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
         + (sp ? '<div class="mm-spw"><span class="mm-spl">' + L('First → last visit', '첫 접속 → 마지막 접속') + '</span>' + sp + '</div>' : '')
         + '<div class="mm-lk"><span>' + L('Remaining like this', '지금 닮은 사람') + '</span>' + like + '</div></div>';
     }).join('');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const cards = [...side.querySelectorAll('.mm-g')], todo = [];
+      cards.forEach((e, i) => {
+        const o = oldSp[i], p = e.querySelector('.mm-spp');
+        if (!o || !p) { if (oldSp.length && i >= oldSp.length) { e.style.opacity = '0'; todo.push(() => { e.style.transition = 'opacity .4s ease .2s'; e.style.opacity = ''; }); } return; }
+        const b = e.querySelector('.mm-sp1'), d = e.querySelector('.mm-spd'), u = e.querySelector('.mm-spu');
+        const to = { p: p.getAttribute('d'), b: b.getAttribute('d'), l: d.style.left, t: d.style.top, c: d.style.background, s: p.getAttribute('stroke'), u: u.style.marginTop };
+        if (o.p === to.p && o.c === to.c && o.b === to.b) return;
+        [p, b, d, u].forEach(x => { x.style.transition = 'none'; });
+        p.style.d = 'path("' + o.p + '")'; p.style.stroke = o.s; b.style.d = 'path("' + o.b + '")'; d.style.left = o.l; d.style.top = o.t; d.style.background = o.c; u.style.marginTop = o.u;
+        todo.push(() => { const T = '.65s cubic-bezier(.45,0,.2,1)'; p.style.transition = 'd ' + T + ', stroke .45s ease'; b.style.transition = 'd ' + T; d.style.transition = 'left ' + T + ', top ' + T + ', background .45s ease'; u.style.transition = 'margin-top ' + T;
+          p.style.d = 'path("' + to.p + '")'; p.style.stroke = to.s; b.style.d = 'path("' + to.b + '")'; d.style.left = to.l; d.style.top = to.t; d.style.background = to.c; u.style.marginTop = to.u; });
+      });
+      if (todo.length) { side.getBoundingClientRect(); requestAnimationFrame(() => todo.forEach(f => f())); }
+    }
     const all = D.out.concat(D.stay), xs = all.map(p => p.xy[0]), ys = all.map(p => p.xy[1]);
     /* the same scale on every tab, so switching moves only the dots; it widens only if a period's values go past it */
     const x0 = Math.min(-5, Math.floor((Math.min(...xs) - .3) * 2) / 2), x1 = Math.max(5, Math.ceil((Math.max(...xs) + .3) * 2) / 2);
@@ -7813,7 +7833,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (svg.__tw) { cancelAnimationFrame(svg.__tw); svg.__tw = 0; }
     if (glide) {
       svg.insertBefore(ghostG, svg.firstChild.nextSibling);
-      const pts = [...svg.querySelectorAll('circle.pt')], hulls = [...svg.querySelectorAll('polygon.hull')], late = [...svg.querySelectorAll('.gl, .ax-t' + (sameGrid ? '' : ', ' + GRID))];
+      const pts = [...svg.querySelectorAll('circle.pt')], hulls = [...svg.querySelectorAll('polygon.hull')], late = [...svg.querySelectorAll('.gl' + (sameGrid ? '' : ', ' + GRID))].filter(e => !ghostG.contains(e)), axT = [...svg.querySelectorAll('.ax-t')].filter(e => !ghostG.contains(e));
       const ctr = {}; /* where a newcomer appears: the old spot of its new group's shared players */
       pts.forEach(e => { const o = old.get(e.dataset.id), j = e.dataset.j; if (o && j != null) { (ctr[j] = ctr[j] || [0, 0, 0]); ctr[j][0] += o[0]; ctr[j][1] += o[1]; ctr[j][2]++; } });
       /* players only in the old map hand their dot to the nearest player only in the new map (Fighter, Builder and Explorer share nobody), so every dot travels instead of popping */
@@ -7828,9 +7848,13 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       const gone = []; leave.forEach((o, i) => { if (used.has(i)) return; const g = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); g.setAttribute('cx', o[0]); g.setAttribute('cy', o[1]); g.setAttribute('r', o[3]); g.setAttribute('fill', o[2]); g.setAttribute('stroke', '#fff'); g.setAttribute('stroke-width', '1.5'); g.style.pointerEvents = 'none'; ghostG.appendChild(g); gone.push(g); });
       const hOp = hulls.map(e => e.style.opacity); hulls.forEach(e => { e.style.transition = 'none'; e.style.opacity = '0'; });
       late.forEach(e => { e.__op = e.style.opacity; e.style.transition = 'none'; e.style.opacity = '0'; });
+      axT.forEach(e => { e.style.transition = 'none'; e.style.opacity = '0'; });
+      ghostG.querySelectorAll('.ax-t').forEach(e => { e.style.transition = 'none'; e.style.opacity = '1'; });
       ghostG.style.transition = 'none'; ghostG.style.opacity = '1';
       svg.getBoundingClientRect();
       ghostG.style.transition = 'opacity .35s ease'; ghostG.style.opacity = '0';
+      ghostG.querySelectorAll('.ax-t').forEach(e => { e.style.transition = 'opacity .15s ease'; e.style.opacity = '0'; });
+      axT.forEach(e => { e.style.transition = 'opacity .25s ease .1s'; e.style.opacity = ''; });
       gone.forEach(g => { g.style.transition = 'r .35s ease'; g.style.r = '0px'; });
       A.forEach(a => { a.e.style.transition = 'fill .5s ease, opacity .4s ease .25s'; a.e.style.fill = a.fill; if (a.isNew) a.e.style.opacity = a.op || ''; });
       hulls.forEach((e, i) => { e.style.transition = 'opacity .45s ease .15s'; e.style.opacity = hOp[i]; });
@@ -7843,7 +7867,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
         if (k < 1) { svg.__tw = requestAnimationFrame(step); return; }
         svg.__tw = 0;
         A.forEach(a => { a.e.setAttribute('cx', a.to[0].toFixed(1)); a.e.setAttribute('cy', a.to[1].toFixed(1)); a.e.setAttribute('r', a.to[2]); });
-        setTimeout(() => { if (ghostG.isConnected) ghostG.remove(); A.forEach(a => { a.e.style.transition = ''; a.e.style.fill = ''; }); hulls.forEach(e => { e.style.transition = ''; }); late.forEach(e => { e.style.transition = ''; }); }, 500);
+        setTimeout(() => { if (ghostG.isConnected) ghostG.remove(); A.forEach(a => { a.e.style.transition = ''; a.e.style.fill = ''; }); hulls.forEach(e => { e.style.transition = ''; }); late.forEach(e => { e.style.transition = ''; }); axT.forEach(e => { e.style.transition = ''; }); }, 500);
       };
       svg.__tw = requestAnimationFrame(step);
     }
