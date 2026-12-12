@@ -91,7 +91,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .metric:first-child b { color: var(--blue); }
 .metric.hl b { color: var(--red); }
 /* views */
-.views { display: grid; min-width: 0; align-items: start; }
+.views { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-items: start; }
+.views > .view { min-width: 0; }
 .view { display: flex; grid-area: 1 / 1; flex-direction: column; gap: 14px; }
 .view[hidden] { display: none; }
 .view-skeleton { grid-area: 1 / 1; display: grid; gap: 14px; }
@@ -1338,6 +1339,11 @@ tr.ak-out { opacity: .3 !important; }
 #wn-card .wn-asof { font-size: 12px; color: #687183; background: #f3f5f8; border-radius: 999px; padding: 3px 10px; }
 #wn-card .wn-sum { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; font-size: 13px; color: #5b6577; }
 #wn-card .wn-sum b { font-size: 24px; font-weight: 700; color: #EF5965; line-height: 1; }
+#wn-card .wn-t :is(th, td):nth-child(-n+3) { text-align: center; }
+#wn-card .wn-pct { display: inline-grid; grid-template-columns: 3ch auto; font-variant-numeric: tabular-nums; }
+#wn-card .wn-pct > span:first-child { text-align: right; }
+#wn-card .wn-unit { position: relative; }
+#wn-card .wn-unit > span { position: absolute; left: 100%; }
 #wn-card .wn-wrap { overflow: auto; height: 252px; scrollbar-width: thin; }
 #wn-card .wn-t thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
 #wn-card .wn-t { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -4013,6 +4019,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
       if (p.cls !== 'N') c.style.fill = mid ? (ch ? '#EF5965' : '#25B5DF') : '#c5ccd6';
       c.style.opacity = SEL ? (SEL.ids.has(p.id) ? '1' : '.12') : ''; });
     window.akSelection = {players:ALLP, selected:SEL, of:OF, groups:FG, filters:FS}; window.akRefresh?.();
+    if ($('up-clear')) $('up-clear').hidden = !SEL;
     const cnt = $('up-selt'); if (cnt) cnt.innerHTML = SEL ? 'Selected <b>' + SEL.ids.size + ' players</b> · ' + SEL.label : 'Click a column or a group name to select those players';
   }
 
@@ -4151,10 +4158,10 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   fc.classList.add('up-wrap');
   const left = document.createElement('div'); left.className = 'up-left'; while (fc.firstChild) left.appendChild(fc.firstChild);
   const right = document.createElement('div'); right.className = 'up-right';
-  right.innerHTML = '<div class="card-top"><div><h2 class="title">Who is in each group<button class="info" type="button" aria-label="About this chart">i</button></h2></div></div><div id="up-chart"></div><div class="up-sel"><span id="up-selt"></span><button type="button" id="up-clear">Clear</button></div>';
+  right.innerHTML = '<div class="card-top"><div><h2 class="title">Who is in each group<button class="info" type="button" aria-label="About this chart">i</button></h2></div></div><div id="up-chart"></div><div class="up-sel"><span id="up-selt"></span><button type="button" id="up-clear" hidden>Clear</button></div>';
   fc.append(left, right);
   tip(right.querySelector('.info'), () => 'Columns are combinations of groups. The bar on top is how many players are in that exact combination. Red bars include Churned players, sky bars do not. The dots below show which groups it is made of. Bars on the left are the size of each group.<br><br>Move the cut-offs with the sidebar bars, or drag the dashed lines on the funnel or the scatter plot. Churned (7+ days away) stays fixed.<br><br>Click a column or a group name to select those players.');
-  $('up-clear').addEventListener('click', () => { SEL = null; window.__AKSEL = null; renderAll(); });
+  $('up-clear').addEventListener('click', () => { Object.values(FS).forEach(s => s.clear()); SEL = null; window.__AKSEL = null; renderAll(); });
   /* ---- sidebar bars, above VIEW ---- */
   const side = document.createElement('div'); side.id = 'up-side';
   side.innerHTML = '<div class="up-pre"><button type="button" data-pre="team">Our criteria</button><button type="button" data-pre="quart">Quartiles</button></div>'
@@ -4229,8 +4236,9 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     ['churn', 'CHURN TYPE', [['F', 'Left early'], ['B', 'Stopped suddenly'], ['A', 'Faded out']]],
     ['style', 'PLAY STYLE', [['f', 'Fighter'], ['b', 'Builder'], ['x', 'Explorer'], ['s', 'Short visit']]]];
   const DOT = { stat: { C: '#EF5965', R: '#25B5DF' }, churn: { F: '#EE9A45', B: '#9A6FD0', A: '#5B6B82' }, style: { f: '#7C83D8', b: '#62B044', x: '#E07FAE', s: '#c5ccd6' } };
-  const FS = { seg: new Set(), stat: new Set(), churn: new Set(), style: new Set() };
-  const OF = { seg: p => p.total < CR.lo ? 'PB' : p.ratio < CR.rate ? 'UN' : p.total > CR.hi ? 'ES' : 'ER', stat: p => p.absent >= 7 ? 'C' : 'R',
+  const FS = { seg: new Set(), stat: new Set(), churn: new Set(), style: new Set(), shape: new Set() };
+  const shapeById = new Map();
+  const OF = { shape: p => shapeById.get(p.id), seg: p => p.total < CR.lo ? 'PB' : p.ratio < CR.rate ? 'UN' : p.total > CR.hi ? 'ES' : 'ER', stat: p => p.absent >= 7 ? 'C' : 'R',
     churn: p => { const s = OF.seg(p); return p.absent >= 7 && (s === 'ER' || s === 'ES') ? (p.trueDays <= 2 ? 'F' : p.after > 0 ? 'A' : 'B') : ''; }, style: p => p.oldType === 'Short visit' ? 's' : TYPE[p.oldType] || '' };
   const pass = (p, skip) => Object.keys(FS).every(g => g === skip || !FS[g].size || FS[g].has(OF[g](p)));
   const flt = document.createElement('div'); flt.id = 'up-flt';
@@ -4241,7 +4249,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const any = Object.values(FS).some(s => s.size), ids = ALLP.filter(p => pass(p)).map(p => p.id);
     $('ff-res').innerHTML = '<b>' + ids.length + '</b><span>' + (any ? 'of ' + ALLP.length + ' players' : 'players · all') + '</span>';
     $('ff-clear').hidden = !any; return { any, ids }; }
-  const label = () => FG.map(([g, , vals]) => [...FS[g]].map(k => (vals.find(v => v[0] === k) || [])[1]).join(' or ')).filter(Boolean).join(' · ');
+  const label = () => FG.map(([g, , vals]) => [...FS[g]].map(k => (vals.find(v => v[0] === k) || [])[1]).join(' or ')).concat([...FS.shape].map(j => akShape.name(j)).join(' or ')).filter(Boolean).join(' · ');
   function applyFlt() { const r = fltCounts();
     if (r.any) { SEL = { key: 'flt', ids: new Set(r.ids), label: label() }; } else if (SEL && SEL.key === 'flt') SEL = null;
     window.__AKSEL = SEL;
@@ -4250,7 +4258,33 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const map = { ER: { F: 'F', B: 'B', A: 'A', S: 'S' }, ES: { F: 'XF', B: 'XB', A: 'XA', S: 'Y' } };
     if (sg && ct && map[sg] && !FS.style.size) { const key = map[sg][ct]; try { if (typeof SEG !== 'undefined' && SEG[key] && seg !== key) { seg = key; if (typeof renderSegments === 'function') renderSegments(); } } catch (e) {} }
     renderAll(); }
-  flt.addEventListener('click', e => { const b = e.target.closest('.ff-c'); if (b) { const s = FS[b.dataset.g]; s.has(b.dataset.k) ? s.delete(b.dataset.k) : s.add(b.dataset.k); applyFlt(); return; } if (e.target.closest('#ff-clear')) { Object.values(FS).forEach(s => s.clear()); applyFlt(); } });
+  // Cluster membership comes from the full period, counts respect the other filters.
+  let membership = '';
+  flt.syncShapes = groups => {
+    const next = JSON.stringify(groups.map(g => g.ids));
+    if (membership !== next) {
+      membership = next;
+      shapeById.clear();
+      groups.forEach(g => g.ids.forEach(id => shapeById.set(id, g.j)));
+      if (FS.shape.size) {
+        for (const j of FS.shape) if (!groups[j]) FS.shape.delete(j);
+        applyFlt();
+      }
+    }
+    const eligible = new Set(ALLP.filter(p => pass(p, 'shape')).map(p => p.id));
+    groups.forEach(g => {
+      g.n = g.ids.filter(id => eligible.has(id)).length;
+      g.active = FS.shape.has(g.j);
+    });
+  };
+  flt.addEventListener('click', e => { const b = e.target.closest('.ff-c, .ak-shc');
+    if (b && b.matches('.ak-shc')) {
+      const j = Number(b.dataset.j);
+      if (FS.shape.has(j)) FS.shape.delete(j); else FS.shape.add(j);
+      applyFlt();
+      flt.refreshShapes?.();
+      return;
+    } if (b) { const s = FS[b.dataset.g]; s.has(b.dataset.k) ? s.delete(b.dataset.k) : s.add(b.dataset.k); applyFlt(); return; } if (e.target.closest('#ff-clear')) { Object.values(FS).forEach(s => s.clear()); applyFlt(); } });
   /* ---- keep in step with the period picker and view changes ---- */
   if (typeof setPeriod === 'function') { const _sp = setPeriod; setPeriod = function (f, t) { const r = _sp.apply(this, arguments); if (!busy) setTimeout(after, 30); return r; }; }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.nav-btn')) setTimeout(() => { scHook(); renderAll(); }, 60); });
@@ -4541,7 +4575,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     window.__AKWATCH = rows.map(x => x.p.id);
     const dt = A.DATES && A.DATES[end]; $('wn-asof').textContent = dt ? 'As of ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dt.m - 1] + ' ' + +dt.md.slice(3) : '';
     wnSet($('wn-sum'), '<b>' + rows.length + '</b><span>of ' + eng.length + ' engaged players still around show a warning sign</span>');
-    wnSet($('wn-tb'), rows.length ? rows.map(x => { const s = STY[x.p.oldType]; return '<tr data-id="' + x.p.id + '"' + (x.open ? ' class="go"' : '') + '><td class="id">' + x.p.id + '</td><td>' + x.grp + '</td><td>' + (s ? '<i style="background:' + s[1] + '"></i>' + s[0] : '<span class="mut">–</span>') + '</td><td class="n">' + x.p.absent + '</td><td class="n">' + x.run + '</td><td class="n">' + (x.pct == null ? '<span class="mut">–</span>' : x.pct > 300 ? '300%+' : x.pct + '%') + '</td><td>' + x.why.map(w => '<span class="wn-s ' + w[0] + '">' + w[1] + '</span>').join('') + '</td></tr>'; }).join('')
+    wnSet($('wn-tb'), rows.length ? rows.map(x => { const s = STY[x.p.oldType]; return '<tr data-id="' + x.p.id + '"' + (x.open ? ' class="go"' : '') + '><td class="id">' + x.p.id + '</td><td>' + x.grp + '</td><td>' + (s ? '<i style="background:' + s[1] + '"></i>' + s[0] : '<span class="mut">–</span>') + '</td><td class="n">' + x.p.absent + '</td><td class="n">' + x.run + '</td><td class="n">' + (x.pct == null ? '<span class="mut">–</span>' : '<span class="wn-pct"><span>' + Math.min(300,x.pct) + '</span><span class="wn-unit">%' + (x.pct > 300 ? '<span>+</span>' : '') + '</span></span>') + '</td><td>' + x.why.map(w => '<span class="wn-s ' + w[0] + '">' + w[1] + '</span>').join('') + '</td></tr>'; }).join('')
       : '<tr><td colspan="7" class="mut wn-none">No one trips the rules that are on</td></tr>');
   }
   card.addEventListener('click', e => { const tr = e.target.closest('tr.go'); if (!tr) return; try { current = tr.dataset.id; renderPlayer(); go('player'); } catch (er) {} });
@@ -4863,13 +4897,13 @@ init();
 try {
   const side = document.querySelector('.app > .sidebar');
   if (!side) return;
-  const svg = p => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  const svg = p => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
   const t = document.createElement('button');
   t.type = 'button'; t.className = 'sb-toggle';
-  t.innerHTML = svg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="M15.5 10l-2 2 2 2"/>');
+  t.innerHTML = svg('<path d="M3 6h18M3 12h18M3 18h18"/>');
   const o = document.createElement('button');
   o.type = 'button'; o.className = 'sb-open';
-  o.innerHTML = svg('<path d="M10 7l5 5-5 5"/>');
+  o.innerHTML = t.innerHTML;
   side.appendChild(t); document.body.appendChild(o);
   const ko = () => document.documentElement.lang === 'ko';
   const label = () => {
@@ -7628,7 +7662,6 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const row = v.querySelector('.ak-cohort-row'), fd = document.getElementById('fd-card'), dt = v.querySelector('.dt-card');
     if (dt && c && fd && dt.compareDocumentPosition(fd) & Node.DOCUMENT_POSITION_FOLLOWING) { /* already above the summary */ } else if (dt && c) c.after(dt);
     const mk = (id, before, en, kr, sen, skr) => { if (!before) return; let s = document.getElementById(id); if (!s) { s = document.createElement('div'); s.className = 'ov-sec'; s.id = id; s.setAttribute('data-notween', ''); } if (s.nextElementSibling !== before) before.before(s); s.innerHTML = '<b>' + L(en, kr) + '</b><span>' + L(sen, skr) + '</span>'; };
-    mk('ov-sec-a', row, 'Explore', '살펴보기', 'Pick groups, players and areas to look at', '그룹·분포·지도에서 직접 골라 본다');
     mk('ov-sec-b', fd, 'Sum up', '정리', 'What Churned players had in common before they left', '떠나기 전 공통으로 보인 신호');
   }
   function applyShow(c) {
@@ -7756,7 +7789,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '#ak-shnote { font-size: 12px; color: #8a93a3; margin: 0 2px 10px; }'
   ].join('\n');
   document.head.appendChild(st);
-  let sig = '', G = [];
+  let sig = '';
   function groups() {
     const C = window.__mxCore; if (!C) return null;
     const P = C.patterns(C.load(true).ps);
@@ -7767,24 +7800,20 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const flt = document.getElementById('up-flt'); if (!flt) return;
     let g; try { g = groups(); } catch (e) { return; } if (!g) return;
     const key = String((window.__AKSEL || {}).key || '');
+    flt.syncShapes(g);
     let box = document.getElementById('ak-shg');
     if (!box) {
       box = document.createElement('div'); box.className = 'ff-g'; box.id = 'ak-shg';
-      box.addEventListener('click', e => {
-        const b = e.target.closest('[data-j]'); if (!b || !window.akSelectSet) return;
-        const x = G[+b.dataset.j]; if (!x) return;
-        window.akSelectSet('map:' + x.j, x.ids, 'Churned · ' + akShape.name(x.j));
-        sig = ''; tick();
-      });
+      flt.refreshShapes = tick;
     }
     const gs = [...flt.children].filter(x => x.classList.contains('ff-g') && x !== box), lastG = gs[gs.length - 1];
     if (lastG && lastG.nextElementSibling !== box) lastG.after(box);
-    const s = JSON.stringify([document.documentElement.lang, key, g.map(x => x.n + ':' + x.ids.slice(0, 4).join(','))]);
+    const s = JSON.stringify([document.documentElement.lang, key, g.map(x => [x.n, x.active])]);
     if (s !== sig) {
-      sig = s; G = g;
+      sig = s;
       const bh = '<div class="sb-h">' + L('SHAPE', '묶음') + '<span class="ff-note">' + L('Churned · 3+ visit days', 'Churned · 접속일 3일+') + '</span></div><div class="ff-r">' +
-        (g.length ? g.map(x => '<button type="button" class="ak-shc" data-j="' + x.j + '" aria-pressed="' + (key === 'map:' + x.j) + '" style="--dot:' + akShape.col(x.j) + '">' + akShape.name(x.j) + '<b>' + x.n + '</b></button>').join('') : '<span class="ff-note">' + L('Too few to group', '너무 적어 묶을 수 없음') + '</span>') + '</div>';
-      if (box.__h !== bh) { box.__h = bh; box.innerHTML = bh; } else box.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', String(key === 'map:' + b.dataset.j)));
+        (g.length ? g.map(x => '<button type="button" class="ak-shc" data-j="' + x.j + '" aria-pressed="' + (x.active || key === 'map:' + x.j) + '" style="--dot:' + akShape.col(x.j) + '">' + akShape.name(x.j) + '<b>' + x.n + '</b></button>').join('') : '<span class="ff-note">' + L('Too few to group', '너무 적어 묶을 수 없음') + '</span>') + '</div>';
+      if (box.__h !== bh) { box.__h = bh; box.innerHTML = bh; }
     }
     document.querySelectorAll('#mxp-cards .mx-pc').forEach((el, i) => { el.classList.toggle('ak-on', key === 'map:' + i); el.style.setProperty('--pc', akShape.col(i)); });
     const cards = document.getElementById('mxp-cards');
