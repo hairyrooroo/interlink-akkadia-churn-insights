@@ -5,26 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Akkadia Churn Insights</title>
 <script>
-/* Shape names and colours, one place. Shapes are ranked by how much their players played (visit days, engaged share, minutes and actions), lightest first. */
+/* Shape names and colours, one place. Shapes = the team's v3 A · B · C (how Churned players with 3+ visit days left). */
 window.akShape = (function () {
-  var NAMES = { 1: ['Light'], 2: ['Light', 'Heavy'], 3: ['Light', 'Mid', 'Heavy'], 4: ['Light', 'Mid-light', 'Mid-heavy', 'Heavy'] };
-  var COLS = { 1: ['#EDC93F'], 2: ['#EDC93F', '#4A2A86'], 3: ['#EDC93F', '#9C7BC4', '#4A2A86'], 4: ['#F3DC86', '#EDC93F', '#9C7BC4', '#4A2A86'] };
+  var COL = { A: '#4A2A86', B: '#9C7BC4', C: '#EDC93F', '1': '#4A2A86', '2': '#9C7BC4', '3': '#EDC93F' };
   var cache = null;
   function rank() {
     if (cache) return cache;
     var out = {};
     try {
       var C = window.__mxCore, P = C && C.patterns(C.load(true).ps);
-      if (P && !P.few && P.groups && P.groups.length) {
-        var sc = P.groups.map(function (g, j) { return [g.c.slice(0, 8).reduce(function (a, b) { return a + b; }, 0), j]; }).sort(function (a, b) { return a[0] - b[0]; });
-        var k = Math.min(4, sc.length);
-        sc.forEach(function (x, i) { out[x[1]] = { name: (NAMES[k] || NAMES[4])[i] || ('Shape ' + 'ABCDEF'[x[1]]), col: (COLS[k] || COLS[4])[i] || '#8a93a3' }; });
-      }
+      if (P && !P.few && P.groups) P.groups.forEach(function (g, j) { out[j] = { name: g.code, col: COL[g.code] || '#8a93a3', desc: g.c.desc }; });
     } catch (e) {}
     cache = out; setTimeout(function () { cache = null; }, 0);
     return out;
   }
-  return { name: function (j) { return (rank()[j] || {}).name || ('Shape ' + 'ABCDEF'[j]); }, col: function (j) { return (rank()[j] || {}).col || '#8a93a3'; } };
+  var ko = function () { return document.documentElement.lang === 'ko'; };
+  return { COL: COL,
+    name: function (j) { return (rank()[j] || {}).name || 'ABCDEF'[j]; },
+    col: function (j) { return (rank()[j] || {}).col || '#8a93a3'; },
+    desc: function (j) { var d = (rank()[j] || {}).desc; return d ? d[ko() ? 1 : 0] : ''; } };
 })();
 </script>
 <script>window.akW = function (e, b, f) { if (typeof e === 'string') e = document.getElementById(e); var w = e && e.getBoundingClientRect ? e.getBoundingClientRect().width : 0; if (!w) { var mv = document.querySelector('main.views'); w = mv && mv.clientWidth ? mv.clientWidth * (f || 0.97) : 0; } return w > b ? Math.round(w) : b; };</script>
@@ -2576,7 +2575,7 @@ if (oldEx) { oldEx.style.display = 'none'; oldEx.after(scCard); }
 info(scCard.querySelector('.title'), 'Every dot is one player. Pick any two measures for the axes. Dashed lines mark the mid-core rules (120 and 2,412 min, 30% true play), so the box they form is the mid-core group. The selected segment is highlighted. Click a colored dot to open that player.');
 ['sc-x', 'sc-y'].forEach(id => { $(id).innerHTML = Object.entries(AX).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join(''); $(id).value = SC[id === 'sc-x' ? 'x' : 'y']; $(id).onchange = e => { SC[id === 'sc-x' ? 'x' : 'y'] = e.target.value; scatter(); }; });
 function scatter() {
-  const W = akW('ch-sc', 600), H = (document.getElementById('ak-p-ov') && innerWidth >= 1500) ? 430 : 320, l = 52, r = 20, t = 14, b = 40;
+  const W = akW('ch-sc', 600), H = innerWidth >= 1500 ? 380 : 320, l = 52, r = 20, t = 14, b = 40;
   if (!SC.svg) { SC.svg = svg(W, H); SC.g = el(SC.svg, 'g', {}); SC.d = el(SC.svg, 'g', {}); $('ch-sc').replaceChildren(SC.svg); }
   SC.svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   const sx = AX[SC.x], sy = AX[SC.y];
@@ -5042,14 +5041,22 @@ try {
   const FEAT = [
     { k: 'days', up: ['Many visit days', '접속일 많음'], dn: ['Few visit days', '접속일 적음'] },
     { k: 'eng', up: ['Mostly engaged days', '참여일 위주'], dn: ['Mostly visit-only days', '접속만 한 날 위주'] },
+    { k: 'trend', up: ['Played more at the end', '끝에 플레이 늘어남'], dn: ['Played much less at the end', '끝에 플레이 크게 줄어듦'] },
+    { k: 'tailvo', up: ['Visit-only at the end', '끝에 접속만'], dn: ['Engaged to the end', '끝까지 참여'] },
+    { k: 'gap', up: ['Long gaps between last visits', '최근 접속 간격 김'], dn: ['Visited back to back', '최근 연달아 접속'] },
     { k: 'play', up: ['Long play days', '하루 플레이가 김'], dn: ['Short play days', '하루 플레이가 짧음'] },
+    { k: 'weng', up: ['Mostly engaged days', '참여일 위주'], dn: ['Mostly visit-only days', '접속만 한 날 위주'] },
+    { k: 'wmpd', up: ['Long play days', '하루 플레이가 김'], dn: ['Short play days', '하루 플레이가 짧음'] },
+    { k: 'dens', up: ['Visited almost daily', '거의 매일 접속'], dn: ['Visits spread out', '띄엄띄엄 접속'] },
     { k: 'fight', up: ['Lots of combat & mining', '전투·채굴 많음'], dn: ['Little combat & mining', '전투·채굴 적음'] },
     { k: 'build', up: ['Lots of building & crafting', '건축·제작 많음'], dn: ['Little building & crafting', '건축·제작 적음'] },
     { k: 'quest', up: ['Quest & dungeon heavy', '퀘스트·던전 많음'], dn: ['Few quests & dungeons', '퀘스트·던전 적음'] },
     { k: 'kill', up: ['Many kills & deaths', '처치·사망 많음'], dn: ['Few kills & deaths', '처치·사망 적음'] },
     { k: 'menu', up: ['Lots of menus & NPCs', '메뉴·NPC 많음'], dn: ['Little menu & NPC use', '메뉴·NPC 적음'] },
+    { k: 'wlast', up: ['Played as usual on the last day', '마지막 날도 평소만큼'], dn: ['Sharp drop on the last day', '마지막 날 급감'] },
     { k: 'last', up: ['Played as usual on the last day', '마지막 날도 평소만큼'], dn: ['Sharp drop on the last day', '마지막 날 급감'] }
   ];
+  const FEATL = {}; FEAT.forEach(f => { FEATL[f.k] = f; });
   /* The team's nine features, in their order: 1 visit days, 2 engaged-day share, 3 play per visit day,
      4–8 per-hour counts (combat · mining, building · crafting, quests · dungeons, kills (deaths included, as in v3), menus · NPCs), 9 last day ÷ average day.
      4–8 follow v3: the last 7 visit days up to the player's last visit (or the period end), days with action records only,
@@ -5069,7 +5076,12 @@ try {
   function feats(p) {
     const v = p.v, n = v.length, avg = mean(v);
     const ar = actRates(p);
-    return { days: Math.log(n), eng: p.eng.filter(Boolean).length / n, play: Math.log1p(avg), fight: ar[0], build: ar[1], quest: ar[2], kill: ar[3], menu: ar[4], last: Math.log((v[n - 1] + 5) / (avg + 5)) };
+    const tl = Math.max(1, Math.min(3, n >> 1)), L3 = v.slice(-tl), PV = v.slice(0, n - tl);
+    const e3 = p.eng.slice(-3), i4 = p.ix.slice(-4), gaps = i4.slice(1).map((d, j) => d - i4[j]);
+    const wv = v.slice(-7), wi = p.ix.slice(-7), we = p.eng.slice(-7), wa = mean(wv);
+    return { days: Math.log(n), eng: p.eng.filter(Boolean).length / n, play: Math.log1p(avg), fight: ar[0], build: ar[1], quest: ar[2], kill: ar[3], menu: ar[4], last: Math.log((v[n - 1] + 5) / (avg + 5)),
+      trend: PV.length ? Math.log((mean(L3) + 1) / (mean(PV) + 1)) : 0, tailvo: e3.filter(x => !x).length / e3.length, gap: gaps.length ? Math.log(mean(gaps)) : 0,
+      weng: we.filter(Boolean).length / we.length, wmpd: Math.log1p(wa), dens: wv.length / (wi[wi.length - 1] - wi[0] + 1), wlast: Math.log((wv[wv.length - 1] + 5) / (wa + 5)) };
   }
   function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const d2 = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += (a[i] - b[i]) ** 2; return s; };
@@ -5114,53 +5126,71 @@ try {
   }
   const rand = (a, b) => { let ok = 0, tot = 0; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { tot++; if ((a[i] === a[j]) === (b[i] === b[j])) ok++; } return tot ? ok / tot : 1; };
 
-  function patterns(ps) {
-    const pop = ps.filter(p => p.gone && p.n >= MINV);
-    if (pop.length < 9) return { pop, few: true };
-    const raw = pop.map(feats), keys = FEAT.map(f => f.k);
+  /* Models, as in the team's v3 analysis.
+     main = every Churned player with 3+ visit days, 6 measures of how they left, 3 shapes (A · B · C).
+     F / B / X / G = Churned players of one play style (G = engaged share 30%+) with action records, 9 measures of their last 7 visit days. */
+  const MAINK = ['days', 'eng', 'trend', 'tailvo', 'gap', 'play'];
+  const TYPEK = ['weng', 'wmpd', 'dens', 'fight', 'build', 'quest', 'kill', 'menu', 'wlast'];
+  const MODELS = { main: { k: 3, keys: MAINK }, F: { k: 3, keys: TYPEK }, B: { k: 2, keys: TYPEK }, X: { k: 2, keys: TYPEK }, G: { k: 2, keys: TYPEK } };
+  const ABC = { A: ['Played long, dropped, then stopped', '오래 하다 줄어든 뒤 끊김'], B: ['Short and engaged, then stopped', '짧게 몰입하다 갑자기 멈춤'], C: ['Dropped in without engaging, then gone', '참여 없이 들르다 사라짐'] };
+  const inModel = (m, p) => m === 'main' ? p.n >= MINV : m === 'G' ? p.eng.filter(Boolean).length / p.n >= 0.3 && p.v.reduce((a, b) => a + b, 0) >= 120 && !!actData()[p.id] : p.sty === m && !!actData()[p.id];
+  const PCACHE = new Map();
+  function patterns(ps, model) {
+    const m = MODELS[model] ? model : 'main', M = MODELS[m];
+    const pop = ps.filter(p => p.gone && inModel(m, p));
+    if (pop.length < Math.max(9, M.k * 3)) return { pop, few: true, model: m };
+    const ck = m + '|' + ps.map(p => p.id + p.n + (p.gone ? 'g' : '') + p.ix[p.ix.length - 1]).join(',');
+    if (PCACHE.has(ck)) return PCACHE.get(ck);
+    const raw = pop.map(feats), keys = M.keys;
     const mu = keys.map(k => mean(raw.map(r => r[k]))), sd = keys.map((k, i) => Math.sqrt(mean(raw.map(r => (r[k] - mu[i]) ** 2))) || 1);
     const Z = r => keys.map((k, i) => (r[k] - mu[i]) / sd[i]);
     const X = raw.map(Z);
-    let best = null;
-    for (let k = 2; k <= Math.min(4, Math.floor(pop.length / 3)); k++) {
-      const res = kmeans(X, k, 25), sizes = Array.from({ length: k }, (_, j) => res.lab.filter(l => l === j).length);
-      if (Math.min(...sizes) < Math.max(3, Math.ceil(pop.length * 0.1))) continue;
-      const sil = silhouette(X, res.lab, k);
-      if (!best || sil > best.sil + 0.02) best = Object.assign(res, { k, sil });
+    const res = kmeans(X, M.k, 150);
+    const best = Object.assign(res, { k: M.k, sil: silhouette(X, res.lab, M.k) });
+    let order;
+    if (m === 'main') {
+      /* A = most visit days and the biggest late drop, C = most visit-only at the end with the least engagement, B = the rest */
+      const ix = k => keys.indexOf(k), js = [0, 1, 2];
+      const a = js.slice().sort((x, y) => (best.C[y][ix('days')] - best.C[y][ix('trend')]) - (best.C[x][ix('days')] - best.C[x][ix('trend')]))[0];
+      const c = js.filter(j => j !== a).sort((x, y) => (best.C[y][ix('tailvo')] - best.C[y][ix('eng')]) - (best.C[x][ix('tailvo')] - best.C[x][ix('eng')]))[0];
+      order = [a, js.find(j => j !== a && j !== c), c];
+    } else {
+      order = Array.from({ length: best.k }, (_, j) => j).sort((a, b) => best.lab.filter(l => l === b).length - best.lab.filter(l => l === a).length || a - b);
     }
-    if (!best) { const res = kmeans(X, 2, 25); best = Object.assign(res, { k: 2, sil: silhouette(X, res.lab, 2) }); }
-    /* biggest group first */
-    const order = Array.from({ length: best.k }, (_, j) => j).sort((a, b) => best.lab.filter(l => l === b).length - best.lab.filter(l => l === a).length || a - b);
     const remap = {}; order.forEach((j, i) => { remap[j] = i; });
     const lab = best.lab.map(l => remap[l]), C = order.map(j => best.C[j]);
     const agree = rand(lab, ward(X, best.k));
     const groups = C.map((c, j) => {
       const mem = pop.filter((_, i) => lab[i] === j), mx = X.filter((_, i) => lab[i] === j);
       const dist = mx.map(x => Math.sqrt(d2(x, c)));
-      return { j, c, mem, dist, raw: mem.map(feats) };
+      c.keys = keys;
+      const code = m === 'main' ? 'ABC'[j] : String(j + 1);
+      if (m === 'main') c.desc = ABC[code];
+      return { j, c, code, mem, dist, raw: mem.map(feats) };
     });
-    /* people still here (3+ visit days) matched to the nearest pattern */
-    const stay = ps.filter(p => !p.gone && p.n >= MINV).map(p => {
+    /* people still here matched to the nearest pattern */
+    const stay = ps.filter(p => !p.gone && inModel(m, p)).map(p => {
       const x = Z(feats(p)); let j = 0, bd = Infinity; C.forEach((c, i) => { const d = d2(x, c); if (d < bd) { bd = d; j = i; } });
       const d = Math.sqrt(bd), G = groups[j], sim = G.dist.filter(v => v >= d).length / G.dist.length;
       return { id: p.id, j, sim };
     });
     groups.forEach(G => { G.like = stay.filter(s => s.j === G.j && s.sim >= 0.5).sort((a, b) => b.sim - a.sim); });
-    return { pop, groups, sil: best.sil, k: best.k, agree, stayN: stay.length };
+    const out = { pop, groups, sil: best.sil, k: best.k, agree, stayN: stay.length, stay, keys, model: m, mu, sd };
+    if (PCACHE.size > 30) PCACHE.clear(); PCACHE.set(ck, out);
+    return out;
   }
   function nameOf(c, taken) {
+    if (c.desc) return L(c.desc[0], c.desc[1]);
+    const keys = c.keys || MAINK;
     const idx = c.map((z, i) => [i, z]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).filter(([, z], j) => Math.abs(z) >= (j ? 0.5 : 0.15));
-    const ph = ([i, z]) => { const f = FEAT[i], t = z > 0 ? f.up : f.dn; return L(t[0], t[1]); };
+    const ph = ([i, z]) => { const f = FEATL[keys[i]], t = z > 0 ? f.up : f.dn; return L(t[0], t[1]); };
     if (!idx.length) return L('Close to the average', '평균에 가까움');
-    /* the second trait comes from a different family, so names don't say the same thing twice */
-    const FAM = [0, 1, 2, 3, 4, 5, 6, 7, 8], rest = idx.slice(1).filter(e => FAM[e[0]] !== FAM[idx[0][0]]);
-    let n = ph(idx[0]); if (rest[0]) n += ' · ' + ph(rest[0]);
-    if (taken.includes(n) && rest[1]) n += ' · ' + ph(rest[1]);
+    let n = ph(idx[0]); if (idx[1]) n += ' · ' + ph(idx[1]);
+    if (taken.includes(n) && idx[2]) n += ' · ' + ph(idx[2]);
     return n;
   }
 
-  window.__mxCore = { load, km, logrank, patterns, feats, nameOf };
-  window.__mxCore = { load, km, logrank, patterns, feats, nameOf };
+  window.__mxCore = { load, km, logrank, patterns, feats, nameOf, MODELS, FEATL };
   /* ---------- views ---------- */
   const main = document.querySelector('main.views'); if (!main) return;
   const morph = (el, html) => { if (window.akMorph) window.akMorph(el, html); else el.innerHTML = html; };
@@ -7446,12 +7476,43 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#mxmap-card .mm-tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid #e0e4eb; border-radius: 10px; box-shadow: 0 6px 18px rgba(23,32,51,.08); padding: 7px 10px; font-size: 12px; color: #343d4d; white-space: nowrap; line-height: 1.6; z-index: 5; }',
       '#mxmap-card .mm-tip b { color: #172033; }',
     '#mxmap-card .mm-tr { display: grid; grid-template-columns: 58px 56px auto; align-items: center; gap: 8px; margin-top: 2px; }',
-    '#mxmap-card .mm-tl { color: #687183; }',
+    '#mxmap-card .mm-tl { color: #687183; white-space: nowrap; }',
+    'html[lang="en"] #mxmap-card .mm-tr { grid-template-columns: 124px 56px auto; }',
     '#mxmap-card .mm-tm { height: 6px; border-radius: 3px; background: #edf0f4; overflow: hidden; }',
     '#mxmap-card .mm-tm i { display: block; height: 100%; border-radius: 3px; background: #687183; }',
     '#mxmap-card .mm-tv { font-variant-numeric: tabular-nums; color: #343d4d; }',
     '#mxmap-card .mm-tn { margin-top: 4px; font-size: 10.5px; color: #939baa; }',
-      '#mxmap-card .mm-empty { font-size: 13px; color: #8a93a3; padding: 40px 0; text-align: center; }'
+      '#mxmap-card .mm-empty { font-size: 13px; color: #8a93a3; padding: 40px 0; text-align: center; }',
+      '#mxmap-card .mm-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; }',
+      '#mxmap-card .mm-md > button b { font-weight: 500; color: #939baa; margin-left: 2px; font-variant-numeric: tabular-nums; }',
+      '#mxmap-card .mm-md > button:disabled { opacity: .4; cursor: default; }',
+      '#mxmap-card .mm-pop { font-size: 12px; color: #8a93a3; }',
+      '#mxmap-card .mm-gs { display: none !important; }',
+      '#mxmap-card .mm-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 24px; align-items: start; }',
+      '@media (max-width: 1300px) { #mxmap-card .mm-body { grid-template-columns: minmax(0, 1fr); } }',
+      '#mxmap-card .mm-side { display: flex; flex-direction: column; gap: 10px; }',
+      '#mxmap-card .mm-g { border: 1px solid #e3e7ee; border-left: 4px solid var(--gc); border-radius: 12px; padding: 11px 14px; cursor: pointer; transition: border-color .15s, background .15s; }',
+      '#mxmap-card .mm-g:hover { border-color: #c5ccd6; border-left-color: var(--gc); }',
+      '#mxmap-card .mm-g.on { background: #f5fbfe; border-color: #9fd8ec; border-left-color: var(--gc); }',
+      '#mxmap-card .mm-gh { display: flex; align-items: baseline; gap: 7px; }',
+      '#mxmap-card .mm-gh i { width: 9px; height: 9px; border-radius: 50%; background: var(--gc); flex: none; transform: translateY(-1px); }',
+      '#mxmap-card .mm-gh b { font-size: 13px; font-weight: 700; color: #172033; }',
+      '#mxmap-card .mm-gh span { font-size: 12.5px; color: #343d4d; flex: 1; min-width: 0; }',
+      '#mxmap-card .mm-gh em { font-style: normal; font-size: 12px; color: #8a93a3; font-variant-numeric: tabular-nums; white-space: nowrap; }',
+      '#mxmap-card .mm-gst { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 8px 0 4px; }',
+      '#mxmap-card .mm-gst div { display: flex; flex-direction: column; gap: 1px; padding: 0 10px; border-left: 1px solid #edf0f4; }',
+      '#mxmap-card .mm-gst div:first-child { padding-left: 0; border-left: 0; }',
+      '#mxmap-card .mm-gst span { font-size: 11px; color: #8a93a3; }',
+      '#mxmap-card .mm-gst b { font-size: 14px; font-weight: 700; color: #172033; font-variant-numeric: tabular-nums; }',
+      '#mxmap-card .mm-spw { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; margin-top: 4px; }',
+      '#mxmap-card .mm-spl { font-size: 11px; color: #8a93a3; }',
+      '#mxmap-card svg.mm-sp { height: 46px; }',
+      '#mxmap-card svg.mm-sp path { fill: none; stroke-width: 2; stroke-linejoin: round; }',
+      '#mxmap-card svg.mm-sp .mm-sp1 { stroke: #c5ccd6; stroke-dasharray: 3 3; }',
+      '#mxmap-card .mm-lk { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 6px; font-size: 11.5px; color: #8a93a3; }',
+      '#mxmap-card .mm-lk > span:first-child { margin-right: 2px; }',
+      '#mxmap-card .mm-lk .mx-like { font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid #e0e4eb; background: #fff; color: #343d4d; }',
+      '#mxmap-card .mm-lk .mx-like:hover { border-color: #9fd8ec; }'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -7481,35 +7542,52 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     p.slice().reverse().forEach(q => { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); });
     return lo.slice(0, -1).concat(up.slice(0, -1));
   }
+  let model = 'main';
+  const MCOL = ['#4A2A86', '#9C7BC4', '#EDC93F'];
+  const MNAME = { main: ['All', '전체'], F: ['Fighter', 'Fighter'], B: ['Builder', 'Builder'], X: ['Explorer', 'Explorer'], G: ['Engaged', 'Engaged'] };
+  const pk = j => model === 'main' ? 'map:' + j : 'map:' + model + ':' + j;
+  function flow(mem) {
+    /* each player's visit days stretched to 0–100%, playtime ÷ their own average day, median of the group at 11 points */
+    const ps = mem.filter(p => p.v.length >= 2);
+    if (ps.length < 2) return null;
+    return Array.from({ length: 11 }, (_, i) => { const vs = ps.map(p => { const a = mean(p.v) || 1; return p.v[Math.round(i / 10 * (p.v.length - 1))] / a; }).sort((x, y) => x - y), h = vs.length >> 1; return vs.length % 2 ? vs[h] : (vs[h - 1] + vs[h]) / 2; });
+  }
   function data() {
     const C = window.__mxCore; if (!C) return null;
-    const R = C.load(true), P = C.patterns(R.ps);
-    if (!P || P.few || !P.groups || !P.groups.length) return { few: true };
-    const keys = Object.keys(C.feats(P.pop[0]));
+    const R = C.load(true);
+    const counts = {}; Object.keys(C.MODELS).forEach(m => { const Q = C.patterns(R.ps, m); counts[m] = Q.few ? 0 : Q.pop.length; });
+    if (!counts[model]) model = 'main';
+    const P = C.patterns(R.ps, model);
+    if (!P || P.few || !P.groups || !P.groups.length) return { few: true, counts };
+    const keys = P.keys, FL = C.FEATL;
     const raw = P.pop.map(p => C.feats(p));
     const mu = keys.map(k => mean(raw.map(r => r[k]))), sd = keys.map((k, i) => Math.sqrt(mean(raw.map(r => (r[k] - mu[i]) ** 2))) || 1);
     const Z = r => keys.map((k, i) => (r[k] - mu[i]) / sd[i]);
     const V = pca(raw.map(Z));
     const proj = z => [z.reduce((s, x, i) => s + x * V[0][i], 0), z.reduce((s, x, i) => s + x * V[1][i], 0)];
     const gOf = {}; P.groups.forEach((g, j) => g.mem.forEach(p => { gOf[p.id] = j; }));
+    const sOf = {}; (P.stay || []).forEach(x => { sOf[x.id] = x; });
+    const byP = {}; R.ps.forEach(p => { byP[p.id] = p; });
     const out = P.pop.map(p => ({ id: p.id, n: p.n, j: gOf[p.id], f: C.feats(p), xy: proj(Z(C.feats(p))), stay: false }));
-    const stay = R.ps.filter(p => !p.gone && p.n >= 3).map(p => ({ id: p.id, n: p.n, j: null, f: C.feats(p), xy: proj(Z(C.feats(p))), stay: true }));
-    /* where each player sits among the Churned players the shapes were made from (0 = least, 1 = most) */
+    const stay = (P.stay || []).map(x => { const p = byP[x.id]; return { id: p.id, n: p.n, j: x.j, sim: x.sim, f: C.feats(p), xy: proj(Z(C.feats(p))), stay: true }; });
+    /* where each player sits among the Churned players the groups were made from (0 = least, 1 = most) */
     const rank = k => { const vs = raw.map(r => r[k]); return v => (vs.filter(x => x < v).length + .5 * vs.filter(x => x === v).length) / vs.length; };
     const RK = { fight: rank('fight'), build: rank('build') };
     out.concat(stay).forEach(p => { p.rk = { fight: RK.fight(p.f.fight), build: RK.build(p.f.build) }; });
-    const word = (k, up) => RATIO[k] ? L(up ? 'higher ' : 'lower ', up ? ' 높음' : ' 낮음') : L(up ? 'more ' : 'less ', up ? ' 많음' : ' 적음');
-    const axis = v => v.map((x, i) => [x, keys[i]]).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 2).filter(t => FN[t[1]])
-      .map(([x, k]) => ko() ? FN[k][1] + word(k, x > 0) : word(k, x > 0) + FN[k][0]);
+    const axis = v => v.map((x, i) => [x, keys[i]]).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 2).map(([x, k]) => { const t = FL[k][x > 0 ? 'up' : 'dn']; return L(t[0], t[1]); });
     const taken = [];
-    const groups = P.groups.map((g, j) => { let nm = ''; try { nm = C.nameOf(g.c, taken); taken.push(nm); } catch (e) {} return { j, n: g.mem.length, col: akShape.col(j), name: nm, ids: g.mem.map(p => p.id) }; });
-    return { out, stay, groups, ax: [axis(V[0]), axis(V[1])] };
+    const groups = P.groups.map((g, j) => {
+      let nm = ''; try { nm = C.nameOf(g.c, taken); taken.push(nm); } catch (e) {}
+      const fs = g.mem.map(p => C.feats(p)), md = k => { const vs = fs.map(f => f[k]).sort((a, b) => a - b), h = vs.length >> 1; return vs.length % 2 ? vs[h] : (vs[h - 1] + vs[h]) / 2; };
+      return { j, code: g.code, n: g.mem.length, col: model === 'main' ? akShape.col(j) : MCOL[j] || '#8a93a3', name: nm, ids: g.mem.map(p => p.id), flow: flow(g.mem), md, like: (g.like || []).map(x => x.id) };
+    });
+    return { model, counts, out, stay, groups, ax: [axis(V[0]), axis(V[1])] };
   }
   function pick(D, j) {
     const g = D.groups[j]; if (!g || !window.akSelectSet) return;
-    window.akSelectSet('map:' + j, g.ids, 'Churned · ' + akShape.name(j));
+    window.akSelectSet(pk(j), g.ids, 'Churned · ' + (model === 'main' ? '' : L(MNAME[model][0], MNAME[model][1]) + ' ') + g.code);
     sig = ''; tick();
-    if (selKey() === 'map:' + j) setTimeout(() => { const dt = document.querySelector('#v-overview .dt-card'); if (dt) dt.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 200);
+    if (selKey() === pk(j)) setTimeout(() => { const dt = document.querySelector('#v-overview .dt-card'); if (dt) dt.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 200);
   }
   function host() {
     const sc = document.getElementById('ch-sc'), scCard = sc && sc.closest('.card');
@@ -7520,12 +7598,14 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       c.className = 'card chart';
       c.id = 'mxmap-card';
       c.setAttribute('data-notween', '');
-      c.innerHTML = '<div class="card-top"><h2 class="title"><span id="mm-t"></span><button class="info" type="button" id="mm-i" aria-label="About this chart">i</button></h2><div class="mm-sw" id="mm-sw"></div></div><p class="mm-cap" id="mm-cap"></p><div class="mm-gs" id="mm-gs"></div><div class="mm-wrap"><svg id="mm-svg"></svg><div class="mm-tip" id="mm-tip" hidden></div></div>';
-      scCard.after(c);
+      c.innerHTML = '<div class="card-top"><h2 class="title"><span id="mm-t"></span><button class="info" type="button" id="mm-i" aria-label="About this chart">i</button></h2><div class="mm-sw" id="mm-sw"></div></div><div class="mm-bar"><div class="dt-tabs mm-md" id="mm-md"></div><span class="mm-pop" id="mm-pop"></span></div><p class="mm-cap" id="mm-cap"></p><div class="mm-gs" id="mm-gs"></div><div class="mm-body"><div class="mm-wrap"><svg id="mm-svg"></svg><div class="mm-tip" id="mm-tip" hidden></div></div><div class="mm-side" id="mm-side"></div></div>';
+      scCard.before(c);
+      c.querySelector('#mm-md').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; model = b.dataset.m; sig = ''; tick(); });
+      c.querySelector('#mm-side').addEventListener('click', e => { if (e.target.closest('.mx-like')) return; const b = e.target.closest('[data-j]'); if (!b || !last || last.few) return; pick(last, +b.dataset.j); });
       if (typeof bindTip === 'function') bindTip(c.querySelector('#mm-i'), () => L('Churned players drawn on two axes.', '두 축으로 줄여 그렸어요.'));
       c.querySelector('#mm-sw').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; show[b.dataset.k] = !show[b.dataset.k]; applyShow(c); });
       c.querySelector('#mm-gs').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b || !last || last.few) return; pick(last, +b.dataset.j); });
-    } else if (c.previousElementSibling !== scCard) scCard.after(c);
+    } else if (c.nextElementSibling !== scCard) scCard.before(c);
     return c;
   }
   function sections(c) {
@@ -7547,8 +7627,11 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const svg = c.querySelector('#mm-svg'), W = Math.max(520, Math.round(svg.getBoundingClientRect().width) || 900);
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px';
     c.querySelector('#mm-t').textContent = L('Map of Churned and Remaining', 'Churned · Remaining 지도');
-    const sw = c.querySelector('#mm-sw'), gs = c.querySelector('#mm-gs');
-    if (D.few) { sw.innerHTML = ''; gs.innerHTML = ''; c.querySelector('#mm-cap').textContent = ''; svg.innerHTML = ''; svg.style.height = '0px'; if (!c.querySelector('.mm-empty')) c.querySelector('.mm-wrap').insertAdjacentHTML('beforeend', '<div class="mm-empty"></div>'); c.querySelector('.mm-empty').textContent = L('Too few Churned players with 3+ visit days in this period to draw the map', '이 기간에는 접속일 3일 이상인 Churned가 너무 적어 지도를 그릴 수 없어요'); return; }
+    const sw = c.querySelector('#mm-sw'), gs = c.querySelector('#mm-gs'), md = c.querySelector('#mm-md'), side = c.querySelector('#mm-side');
+    const mdH = Object.keys(MNAME).map(m => '<button type="button" data-m="' + m + '" aria-pressed="' + (m === model) + '"' + (D.counts && !D.counts[m] ? ' disabled' : '') + '>' + L(MNAME[m][0], MNAME[m][1]) + ' <b>' + (D.counts ? D.counts[m] : '') + '</b></button>').join('');
+    if (md.__h !== mdH) { md.__h = mdH; md.innerHTML = mdH; }
+    c.querySelector('#mm-pop').textContent = model === 'main' ? L('Churned with 3+ visit days · 6 measures of how they left', 'Churned 중 접속일 3일 이상 · 떠나는 모양 6가지 수치') : L('Churned ' + MNAME[model][0] + ' players · 9 measures of their last 7 visit days', 'Churned ' + MNAME[model][1] + ' · 마지막 7 접속일 9가지 수치');
+    if (D.few) { side.innerHTML = ''; sw.innerHTML = ''; gs.innerHTML = ''; c.querySelector('#mm-cap').textContent = ''; svg.innerHTML = ''; svg.style.height = '0px'; if (!c.querySelector('.mm-empty')) c.querySelector('.mm-wrap').insertAdjacentHTML('beforeend', '<div class="mm-empty"></div>'); c.querySelector('.mm-empty').textContent = L('Too few Churned players with 3+ visit days in this period to draw the map', '이 기간에는 접속일 3일 이상인 Churned가 너무 적어 지도를 그릴 수 없어요'); return; }
     const em = c.querySelector('.mm-empty'); if (em) em.remove();
     const key = selKey(), S = window.__AKSEL, has = S && S.ids && S.ids.size ? S.ids : null;
     c.querySelector('#mm-cap').textContent = L('Closer dots played more alike · shaded areas are groups of Churned players who played alike · click one to see it in Details below', '가까울수록 비슷하게 플레이 · 색 영역 = 비슷하게 플레이한 Churned 묶음 · 누르면 아래 상세 보기에 표시');
@@ -7556,7 +7639,21 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (sw.__h !== swH) { sw.__h = swH; sw.innerHTML = swH; }
     const gsH = D.groups.map(g => '<button type="button" data-j="' + g.j + '"><i style="background:' + g.col + '"></i><b>' + akShape.name(g.j) + '</b>' + (g.name ? '<span>' + esc(g.name) + '</span>' : '') + '<em>' + g.n + L('', '명') + '</em></button>').join('');
     if (gs.__h !== gsH) { gs.__h = gsH; gs.innerHTML = gsH; }
-    gs.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', String(key === 'map:' + b.dataset.j)));
+    gs.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', String(key === pk(b.dataset.j))));
+    side.innerHTML = D.groups.map(g => {
+      const f = g.flow, SW = 220, SH = 46;
+      let sp = '';
+      if (f) { const mx = Math.max(2, ...f), X = i => 4 + (SW - 8) * i / 10, Y = v => SH - 4 - (SH - 10) * Math.min(v, mx) / mx;
+        sp = '<svg class="mm-sp" viewBox="0 0 ' + SW + ' ' + SH + '"><line x1="4" x2="' + (SW - 4) + '" y1="' + Y(1).toFixed(1) + '" y2="' + Y(1).toFixed(1) + '" class="mm-sp1"></line><path d="' + f.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ') + '" stroke="' + g.col + '"></path><circle cx="' + X(10).toFixed(1) + '" cy="' + Y(f[10]).toFixed(1) + '" r="3" fill="' + g.col + '"></circle></svg>'; }
+      const st = model === 'main'
+        ? [[L('Visit days', '접속일'), Math.round(Math.exp(g.md('days'))) + L('', '일')], [L('Engaged share', '참여일 비율'), Math.round(g.md('eng') * 100) + '%'], [L('End vs before', '끝 플레이 변화'), (v => (v > 0 ? '+' : '') + v + '%')(Math.round((Math.exp(g.md('trend')) - 1) * 100))]]
+        : [[L('Engaged share', '참여일 비율'), Math.round(g.md('weng') * 100) + '%'], [L('Min / visit day', '접속일당'), Math.round(Math.expm1(g.md('wmpd'))) + L(' min', '분')], [L('Last day ÷ avg', '마지막 날 ÷ 평균'), Math.round(Math.exp(g.md('wlast')) * 100) + '%']];
+      const like = g.like.length ? g.like.slice(0, 4).map(id => '<button type="button" class="mx-like" data-id="' + id + '">' + id + '</button>').join('') + (g.like.length > 4 ? '<span class="mm-more">+' + (g.like.length - 4) + '</span>' : '') : '<span class="mm-none">' + L('None', '없음') + '</span>';
+      return '<div class="mm-g' + (key === pk(g.j) ? ' on' : '') + '" data-j="' + g.j + '" style="--gc:' + g.col + '" role="button" tabindex="0"><div class="mm-gh"><i></i><b>' + esc(g.code) + '</b><span>' + esc(g.name) + '</span><em>' + g.n + L('', '명') + '</em></div>'
+        + '<div class="mm-gst">' + st.map(x => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>'
+        + (sp ? '<div class="mm-spw"><span class="mm-spl">' + L('First → last visit', '첫 접속 → 마지막 접속') + '</span>' + sp + '</div>' : '')
+        + '<div class="mm-lk"><span>' + L('Remaining like this', '지금 닮은 사람') + '</span>' + like + '</div></div>';
+    }).join('');
     const all = D.out.concat(D.stay), xs = all.map(p => p.xy[0]), ys = all.map(p => p.xy[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const X = v => M.l + (W - M.l - M.r) * (v - x0) / ((x1 - x0) || 1), Y = v => H - M.b - (H - M.t - M.b) * (v - y0) / ((y1 - y0) || 1);
@@ -7571,7 +7668,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (x0 < 0 && x1 > 0 && y0 < 0 && y1 > 0) s += '<text class="mm-0t" x="' + (X(0) + 6).toFixed(1) + '" y="' + (M.t + 12) + '">' + L('Churned average', 'Churned 평균') + '</text>';
     D.groups.forEach(g => {
       const pts = D.out.filter(p => p.j === g.j).map(p => [X(p.xy[0]), Y(p.xy[1])]);
-      const h = hull(pts); if (h.length >= 3) s += '<polygon class="hull' + (key === 'map:' + g.j ? ' on' : '') + '" data-j="' + g.j + '" points="' + h.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" fill="' + g.col + '" fill-opacity=".09" stroke="' + g.col + '" stroke-opacity=".5" stroke-width="1.5"' + (g.j % 2 ? ' stroke-dasharray="6 4"' : '') + ' stroke-linejoin="round" style="opacity:' + (show.out ? 1 : 0) + ';pointer-events:' + (show.out ? 'auto' : 'none') + '"></polygon>';
+      const h = hull(pts); if (h.length >= 3) s += '<polygon class="hull' + (key === pk(g.j) ? ' on' : '') + '" data-j="' + g.j + '" points="' + h.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" fill="' + g.col + '" fill-opacity=".09" stroke="' + g.col + '" stroke-opacity=".5" stroke-width="1.5"' + (g.j % 2 ? ' stroke-dasharray="6 4"' : '') + ' stroke-linejoin="round" style="opacity:' + (show.out ? 1 : 0) + ';pointer-events:' + (show.out ? 'auto' : 'none') + '"></polygon>';
     });
     const op = id => has && !has.has(id) ? ' style="opacity:.18"' : '';
     D.stay.forEach(p => { s += '<circle class="pt s' + (show.stay ? '' : ' off') + '" data-id="' + p.id + '" cx="' + X(p.xy[0]).toFixed(1) + '" cy="' + Y(p.xy[1]).toFixed(1) + '" r="4.5" fill="' + STAY + '" stroke="#fff" stroke-width="1.5"' + op(p.id) + '></circle>'; });
@@ -7579,7 +7676,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     D.groups.forEach(g => {
       const ps = D.out.filter(p => p.j === g.j); if (!ps.length) return;
       const cx = mean(ps.map(p => X(p.xy[0]))), cy = mean(ps.map(p => Y(p.xy[1])));
-      s += '<text class="gl' + (show.out ? '' : ' off') + '" x="' + cx.toFixed(1) + '" y="' + (cy - 12).toFixed(1) + '" text-anchor="middle">' + akShape.name(g.j) + '</text>';
+      s += '<text class="gl' + (show.out ? '' : ' off') + '" x="' + cx.toFixed(1) + '" y="' + (cy - 12).toFixed(1) + '" text-anchor="middle">' + esc(g.code) + '</text>';
     });
     svg.innerHTML = s;
     const tip = c.querySelector('#mm-tip'), byId = {}; all.forEach(p => { byId[p.id] = p; });
@@ -7589,7 +7686,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       const lv = q => q >= .67 ? L('High', '많음') : q >= .34 ? L('Mid', '보통') : L('Low', '적음');
       const row = (k, en, kr) => { const q = p.rk ? p.rk[k] : 0, v = p.f ? Math.round(Math.expm1(p.f[k])) : 0;
         return '<div class="mm-tr"><span class="mm-tl">' + L(en, kr) + '</span><span class="mm-tm"><i style="width:' + Math.max(4, Math.round(q * 100)) + '%"></i></span><span class="mm-tv">' + lv(q) + ' · ' + L(v.toLocaleString('en-US') + '/h', '시간당 ' + v.toLocaleString('en-US') + '회') + '</span></div>'; };
-      tip.innerHTML = '<b>' + esc(p.id) + '</b> · ' + (p.stay ? 'Remaining' : 'Churned · ' + akShape.name(p.j)) + '<br>' + L('Visit days ', '접속일 ') + p.n
+      const gg = D.groups[p.j] || {};
+      tip.innerHTML = '<b>' + esc(p.id) + '</b> · ' + (p.stay ? 'Remaining' + ' · ' + L('closest group ' + gg.code + ' (' + Math.round(p.sim * 100) + '%)', '가장 닮은 묶음 ' + gg.code + ' (' + Math.round(p.sim * 100) + '%)') : 'Churned · ' + gg.code) + '<br>' + L('Visit days ', '접속일 ') + p.n
         + row('fight', 'Combat · mining', '전투·채굴') + row('build', 'Building · crafting', '건축·제작')
         + '<div class="mm-tn">' + L('Bar = rank among Churned', '막대 = Churned 안에서의 위치') + '</div>';
       tip.hidden = false;
@@ -7613,7 +7711,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     let D; try { D = data(); } catch (e) { return; }
     if (!D) return;
     const W = Math.round(c.getBoundingClientRect().width), S = window.__AKSEL;
-    const s = JSON.stringify([W, document.documentElement.lang, selKey(), S && S.ids ? S.ids.size + [...S.ids].slice(0, 8).join(',') : '', D.few ? 'few' : [D.out.map(p => p.id + p.j + p.xy.map(x => x.toFixed(2))).join(','), D.stay.map(p => p.id).join(',')]]);
+    const s = JSON.stringify([W, model, document.documentElement.lang, selKey(), S && S.ids ? S.ids.size + [...S.ids].slice(0, 8).join(',') : '', D.few ? 'few' : [D.out.map(p => p.id + p.j + p.xy.map(x => x.toFixed(2))).join(','), D.stay.map(p => p.id).join(',')]]);
     if (s === sig) return;
     sig = s; last = D;
     draw(c, D);
@@ -7859,7 +7957,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 
   /* ⓘ texts: rewritten ones, then every ⓘ shown as a bullet list */
   const REWRITE = [
-    [/줄여 그렸어요|drawn on two axes/, ['Churned players with 3+ visit days, grouped by 9 play measures', 'Shape = Churned players who played alike (same as in Leaving patterns)', 'Shapes use every Churned player in the period, so a selection or filter does not change them (a new period or criteria does)', 'Shape names = Light → Heavy, from least to most play (visit days, engaged share, minutes, actions)', 'Colour: Light = light lemon, Heavy = deep purple, sky blue = Remaining', 'Two axes = the 9 measures squeezed so the differences show best (no unit)', 'Thin grey lines = one step on the axis (no unit), dashed lines = the Churned average', 'Further along an arrow = more like the words at its end', 'Close dots = played in a similar way', 'Click a dot = open that player', 'Click a shape area or chip = show it in Details below; other views keep the same selection'], ['Churned 중 접속일 3일 이상을 9가지 플레이 수치로 묶은 결과', '묶음 = 비슷하게 플레이한 Churned끼리 모은 것 (Leaving patterns와 같음)', '묶음은 기간 내 Churned 전체로 정함 · 선택·필터로는 안 바뀌고, 기간·기준을 바꾸면 다시 나눔', '묶음 이름 = 플레이가 적은 쪽부터 Light → Heavy (접속일·참여일·플레이 시간·활동량)', '색: Light = 밝은 레몬색, Heavy = 진한 보라, 하늘색 = Remaining', '두 축 = 9가지 수치의 차이가 가장 잘 보이게 줄인 축 (단위 없음)', '가는 회색선 = 눈금 한 칸 (단위 없음), 점선 = Churned 평균 위치', '화살표 끝에 적힌 쪽으로 갈수록 그 특징이 강함', '가까운 점 = 비슷하게 플레이한 사람', '점을 누르면 그 사람 화면으로 이동', '묶음 영역이나 칩을 누르면 아래 상세 보기에 표시 · 다른 화면도 같은 선택 유지']],
+    [/줄여 그렸어요|drawn on two axes/, ['All = Churned players with 3+ visit days, grouped into A · B · C by 6 measures of how they left (same method as the team\'s v3)', '6 measures = visit days, engaged-day share, change at the end (last 1–3 visit days ÷ before), visit-only share of the last 3 visit days, gap between the last visits, minutes per visit day', 'Fighter · Builder · Explorer · Engaged = only that group\'s Churned players, grouped again by 9 measures of their last 7 visit days (Fighter 3 groups, the others 2)', 'Engaged = 120+ total minutes and 30%+ engaged days · players with action records only', 'Groups use every Churned player in the period, so a selection or filter does not change them (a new period or criteria does)', 'Colour: A deep purple · B light purple · C lemon, sky blue = Remaining (hover a dot for the closest group)', 'Two axes = the measures squeezed so the differences show best (no unit) · thin grey lines = one step, dashed lines = the Churned average', 'Right = medians of each group · line = playtime from first to last visit ÷ their own average day (dashed = a usual day)', 'Remaining like this = closer to the group centre than half of its Churned players', 'Click a dot = open that player · click an area or a card = show it in Details below'], ['전체 = Churned 중 접속일 3일 이상을 떠나는 모양 6가지 수치로 A·B·C 3개로 묶음 (팀 v3와 같은 방법)', '6가지 = 접속일 수, 참여일 비율, 끝 플레이 변화 (마지막 1~3 접속일 ÷ 그 전), 끝 3 접속일 중 접속만 한 비율, 최근 접속 간격, 접속일당 플레이', 'Fighter·Builder·Explorer·Engaged = 그 그룹 Churned만 마지막 7 접속일 9가지 수치로 다시 묶음 (Fighter 3개, 나머지 2개)', 'Engaged = 총 120분 이상 + 참여일 30% 이상 · 행동 기록 있는 사람만', '묶음은 기간 내 Churned 전체로 정함 · 선택·필터로는 안 바뀌고, 기간·기준을 바꾸면 다시 나눔', '색: A 진한 보라 · B 연보라 · C 레몬, 하늘색 = Remaining (점에 커서를 올리면 가장 닮은 묶음)', '두 축 = 수치 차이가 가장 잘 보이게 줄인 축 (단위 없음) · 가는 회색선 = 눈금 한 칸, 점선 = Churned 평균', '오른쪽 = 묶음별 중앙값 · 선 = 첫 접속부터 마지막 접속까지 플레이 ÷ 본인 평균 하루 (점선 = 평소)', '지금 닮은 사람 = 그 묶음 Churned 절반보다 묶음 중심에 가까운 Remaining', '점 클릭 = 그 사람 화면 · 영역·오른쪽 카드 클릭 = 아래 상세 보기에 표시']],
     [/같은 길이로 늘렸어요|stretched to the same length/, [
       'Churned players with 3+ visit days only', 'Across = each player\'s own period, first visit 0% → last visit 100%', 'Height = playtime at that point ÷ their own average day (1× = a usual day)', 'Line = median of the shape, number at the end = last visit', 'Pick a shape (map, sidebar) = its middle half shows as a band', 'Someone who left after 3 days and someone who left after 20 lie on the same scale'], [
       'Churned 중 접속일 3일 이상만', '가로축 = 사람마다 첫 접속 0%, 마지막 접속 100%로 맞춘 기간', '세로축 = 그 시점 플레이 시간 ÷ 본인 평균 하루 (1배 = 평소만큼)', '선 = 묶음 중앙값, 끝 숫자 = 마지막 접속 때 값', '묶음을 고르면 (지도·사이드바) 그 묶음의 가운데 절반이 띠로 표시', '3일 만에 떠난 사람과 20일 만에 떠난 사람을 같은 눈금으로 겹쳐 봄']],
@@ -7867,8 +7965,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       'Top = share of each group still playing after each visit day (Kaplan-Meier)', 'Away 7+ days by the end of the period = gone after their last visit', 'Still visiting = counted until the last day we saw them', 'Dot = visit day by which half are gone', 'Bottom = share whose last visit was that day, darker = more left', 'Cells with fewer than 3 people are left empty', 'Same column = same visit day, top and bottom', 'Buttons = highlight a group · top right = split by play style or day one'], [
       '위 칸 = 각 접속일 뒤에도 남은 비율 (Kaplan-Meier)', '기간 끝 기준 7일 이상 미접속 = 마지막 접속일에 떠난 것으로 셈', '아직 접속 중인 사람 = 마지막으로 본 날까지 남은 것으로 셈', '점 = 절반이 떠나는 접속일', '아래 칸 = 그 접속일이 마지막이었던 비율, 진할수록 많이 떠남', '3명 미만인 칸은 비움', '위아래 같은 세로줄 = 같은 접속일', '버튼 = 그룹 강조 · 오른쪽 위 = 플레이 유형 / 첫날 참여로 나눠 보기']],
     [/k-means 묶음|grouped by k-means/, [
-      'Churned players with 3+ visit days, grouped by k-means', '9 measures = visit days, engaged-day share, minutes per visit day, combat · mining, building · crafting, quests · dungeons, kills · deaths, menus · NPCs (per hour), last day ÷ average', 'Shape names = the measures that stand out most', 'Tag = how cleanly the shapes split', 'Looks like this now = Remaining players closer to the shape\'s centre than half of its Churned players'], [
-      'Churned 중 접속일 3일 이상을 k-means로 묶음', '9가지 수치 = 접속일 수, 참여일 비율, 접속일당 플레이, 전투·채굴, 건축·제작, 퀘스트·던전, 처치·사망, 메뉴·NPC (시간당), 마지막 날 ÷ 평균', '묶음 설명 = 가장 두드러진 수치에서 나옴', '태그 = 묶음끼리 얼마나 뚜렷하게 갈라지는지', '지금 닮은 사람 = Remaining 중, 그 묶음 Churned 절반 이상보다 묶음 중심에 가까운 사람']],
+      'Churned players with 3+ visit days, grouped into 3 by k-means (same as the team\'s v3)', '6 measures = visit days, engaged-day share, change at the end (last 1–3 visit days ÷ before), visit-only share of the last 3 visit days, gap between the last visits, minutes per visit day', 'A = most visit days and the biggest drop at the end · C = most visit-only days at the end · B = the rest', 'Tag = how cleanly the shapes split', 'Looks like this now = Remaining players closer to the shape\'s centre than half of its Churned players'], [
+      'Churned 중 접속일 3일 이상을 k-means로 3개로 묶음 (팀 v3와 같음)', '6가지 수치 = 접속일 수, 참여일 비율, 끝 플레이 변화 (마지막 1~3 접속일 ÷ 그 전), 끝 3 접속일 중 접속만 한 비율, 최근 접속 간격, 접속일당 플레이', 'A = 접속일 많고 끝에 가장 크게 줄어든 묶음 · C = 끝에 접속만 한 날이 가장 많은 묶음 · B = 나머지', '태그 = 묶음끼리 얼마나 뚜렷하게 갈라지는지', '지금 닮은 사람 = Remaining 중, 그 묶음 Churned 절반 이상보다 묶음 중심에 가까운 사람']],
     [/막대는 가운데 절반|the dot is the median and the bar/, [
       'Dot = median of the shape, bar = middle half (25%–75%)', 'Remaining row = for comparison (3+ visit days)', 'Visit days, minutes and the last-day ratio use a log scale', 'Dashed line on the last-day row = an average day', 'Biggest gaps first, top 4 shown, the rest under "Show all"'], [
       '점 = 묶음 중앙값, 막대 = 가운데 절반 (하위 25% ~ 상위 25%)', 'Remaining 줄 = 비교용 (접속일 3일 이상)', '접속일 수 · 플레이 시간 · 마지막 날 비율 = 로그 눈금', '마지막 날 ÷ 평균 줄의 점선 = 평균 하루 수준', '차이가 큰 항목부터 4개, 나머지는 \'모두 보기\'']]
@@ -8326,7 +8424,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   let scW = 0;
   function layout() {
     const sc = document.getElementById('ch-sc'), scCard = sc && sc.closest('.card');
-    pair('ak-p-ov', scCard, document.getElementById('mxmap-card'));
+    const ov = document.getElementById('ak-p-ov'); if (ov) { [...ov.children].forEach(ch => ov.before(ch)); ov.remove(); }
     if (sc) { const w = Math.round(sc.getBoundingClientRect().width); if (w && Math.abs(w - scW) > 4) { scW = w; try { window.__akScatter && window.__akScatter(); } catch (e) {} } }
     pair('ak-p-pat', document.getElementById('mxn-card'), document.getElementById('mxk-card'));
     const ew = document.getElementById('v-warning');
