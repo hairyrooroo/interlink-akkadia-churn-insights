@@ -7436,7 +7436,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#mxmap-card svg text { font-family: var(--font); font-size: 11.5px; fill: #8a93a3; }',
       '#mxmap-card svg .ax-t { font-size: 12px; font-weight: 600; fill: #5b6577; }',
       '#mxmap-card svg .gl { font-size: 12px; font-weight: 700; fill: #172033; paint-order: stroke; stroke: #fff; stroke-width: 4px; pointer-events: none; }',
-      '#mxmap-card svg .pt { cursor: pointer; transition: opacity .25s, r .15s; }',
+      '#mxmap-card svg .pt { cursor: pointer; transition: opacity .35s ease, r .15s; }', '#mxmap-card svg .gl { transition: opacity .35s ease; }', '#mxmap-card svg .hull { transition: opacity .35s ease !important; }', '#mxmap-card svg .mm-g { stroke: #eef1f5; stroke-width: 1; }', '#mxmap-card svg .mm-0 { stroke: #c5ccd6; stroke-width: 1; stroke-dasharray: 4 4; }', '#mxmap-card svg .mm-0t { font-size: 11px; fill: #8a93a3; }',
       '#mxmap-card svg .pt:hover { r: 7px; }',
       '#mxmap-card svg .off { opacity: 0; pointer-events: none; }',
       '#mxmap-card svg .hull { cursor: pointer; transition: opacity .25s, fill-opacity .2s, stroke-opacity .2s; }',
@@ -7512,7 +7512,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       c.innerHTML = '<div class="card-top"><h2 class="title"><span id="mm-t"></span><button class="info" type="button" id="mm-i" aria-label="About this chart">i</button></h2><div class="mm-sw" id="mm-sw"></div></div><p class="mm-cap" id="mm-cap"></p><div class="mm-gs" id="mm-gs"></div><div class="mm-wrap"><svg id="mm-svg"></svg><div class="mm-tip" id="mm-tip" hidden></div></div>';
       scCard.after(c);
       if (typeof bindTip === 'function') bindTip(c.querySelector('#mm-i'), () => L('Churned players drawn on two axes.', '두 축으로 줄여 그렸어요.'));
-      c.querySelector('#mm-sw').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; show[b.dataset.k] = !show[b.dataset.k]; sig = ''; tick(); });
+      c.querySelector('#mm-sw').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; show[b.dataset.k] = !show[b.dataset.k]; applyShow(c); });
       c.querySelector('#mm-gs').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b || !last || last.few) return; pick(last, +b.dataset.j); });
     } else if (c.previousElementSibling !== scCard) scCard.after(c);
     return c;
@@ -7524,6 +7524,13 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const mk = (id, before, en, kr, sen, skr) => { if (!before) return; let s = document.getElementById(id); if (!s) { s = document.createElement('div'); s.className = 'ov-sec'; s.id = id; s.setAttribute('data-notween', ''); } if (s.nextElementSibling !== before) before.before(s); s.innerHTML = '<b>' + L(en, kr) + '</b><span>' + L(sen, skr) + '</span>'; };
     mk('ov-sec-a', row, 'Explore', '살펴보기', 'Pick groups, players and areas to look at', '그룹·분포·지도에서 직접 골라 본다');
     mk('ov-sec-b', fd, 'Sum up', '정리', 'What Churned players had in common before they left', '떠나기 전 공통으로 보인 신호');
+  }
+  function applyShow(c) {
+    const svg = c.querySelector('#mm-svg'); if (!svg) return;
+    svg.querySelectorAll('.pt.o, .gl').forEach(e => e.classList.toggle('off', !show.out));
+    svg.querySelectorAll('.pt.s').forEach(e => e.classList.toggle('off', !show.stay));
+    svg.querySelectorAll('.hull').forEach(h => { h.style.opacity = show.out ? 1 : 0; h.style.pointerEvents = show.out ? 'auto' : 'none'; });
+    c.querySelectorAll('#mm-sw [data-k]').forEach(b => b.setAttribute('aria-pressed', String(show[b.dataset.k])));
   }
   function draw(c, D) {
     const svg = c.querySelector('#mm-svg'), W = Math.max(520, Math.round(svg.getBoundingClientRect().width) || 900);
@@ -7548,17 +7555,20 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     s += '<line x1="' + ox + '" x2="' + ox + '" y1="' + oy + '" y2="' + (M.t - 24) + '" stroke="#c5ccd6" stroke-width="1.2" marker-end="url(#mm-ar)"></line>';
     s += '<text class="ax-t" x="' + (W - M.r + 8) + '" y="' + (oy + 22) + '" text-anchor="end">' + esc(D.ax[0].join(', ')) + ' →</text>';
     s += '<text class="ax-t" x="' + (ox + 10) + '" y="' + (M.t - 20) + '">↑ ' + esc(D.ax[1].join(', ')) + '</text>';
+    for (let v = Math.ceil(x0); v <= Math.floor(x1); v++) s += '<line class="' + (v ? 'mm-g' : 'mm-0') + '" x1="' + X(v).toFixed(1) + '" x2="' + X(v).toFixed(1) + '" y1="' + M.t + '" y2="' + (H - M.b) + '"></line>';
+    for (let v = Math.ceil(y0); v <= Math.floor(y1); v++) s += '<line class="' + (v ? 'mm-g' : 'mm-0') + '" x1="' + M.l + '" x2="' + (W - M.r) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"></line>';
+    if (x0 < 0 && x1 > 0 && y0 < 0 && y1 > 0) s += '<text class="mm-0t" x="' + (X(0) + 6).toFixed(1) + '" y="' + (M.t + 12) + '">' + L('Churned average', 'Churned 평균') + '</text>';
     D.groups.forEach(g => {
       const pts = D.out.filter(p => p.j === g.j).map(p => [X(p.xy[0]), Y(p.xy[1])]);
       const h = hull(pts); if (h.length >= 3) s += '<polygon class="hull' + (key === 'map:' + g.j ? ' on' : '') + '" data-j="' + g.j + '" points="' + h.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" fill="' + g.col + '" fill-opacity=".09" stroke="' + g.col + '" stroke-opacity=".5" stroke-width="1.5"' + (g.j % 2 ? ' stroke-dasharray="6 4"' : '') + ' stroke-linejoin="round" style="opacity:' + (show.out ? 1 : 0) + ';pointer-events:' + (show.out ? 'auto' : 'none') + '"></polygon>';
     });
     const op = id => has && !has.has(id) ? ' style="opacity:.18"' : '';
-    D.stay.forEach(p => { s += '<circle class="pt' + (show.stay ? '' : ' off') + '" data-id="' + p.id + '" cx="' + X(p.xy[0]).toFixed(1) + '" cy="' + Y(p.xy[1]).toFixed(1) + '" r="4.5" fill="' + STAY + '" stroke="#fff" stroke-width="1.5"' + op(p.id) + '></circle>'; });
-    D.out.forEach(p => { const g = D.groups[p.j] || { col: '#8a93a3' }; s += '<circle class="pt' + (show.out ? '' : ' off') + '" data-id="' + p.id + '" cx="' + X(p.xy[0]).toFixed(1) + '" cy="' + Y(p.xy[1]).toFixed(1) + '" r="5" fill="' + g.col + '" stroke="#fff" stroke-width="1.5"' + op(p.id) + '></circle>'; });
+    D.stay.forEach(p => { s += '<circle class="pt s' + (show.stay ? '' : ' off') + '" data-id="' + p.id + '" cx="' + X(p.xy[0]).toFixed(1) + '" cy="' + Y(p.xy[1]).toFixed(1) + '" r="4.5" fill="' + STAY + '" stroke="#fff" stroke-width="1.5"' + op(p.id) + '></circle>'; });
+    D.out.forEach(p => { const g = D.groups[p.j] || { col: '#8a93a3' }; s += '<circle class="pt o' + (show.out ? '' : ' off') + '" data-id="' + p.id + '" cx="' + X(p.xy[0]).toFixed(1) + '" cy="' + Y(p.xy[1]).toFixed(1) + '" r="5" fill="' + g.col + '" stroke="#fff" stroke-width="1.5"' + op(p.id) + '></circle>'; });
     D.groups.forEach(g => {
-      const ps = D.out.filter(p => p.j === g.j); if (!ps.length || !show.out) return;
+      const ps = D.out.filter(p => p.j === g.j); if (!ps.length) return;
       const cx = mean(ps.map(p => X(p.xy[0]))), cy = mean(ps.map(p => Y(p.xy[1])));
-      s += '<text class="gl" x="' + cx.toFixed(1) + '" y="' + (cy - 12).toFixed(1) + '" text-anchor="middle">' + akShape.name(g.j) + '</text>';
+      s += '<text class="gl' + (show.out ? '' : ' off') + '" x="' + cx.toFixed(1) + '" y="' + (cy - 12).toFixed(1) + '" text-anchor="middle">' + akShape.name(g.j) + '</text>';
     });
     svg.innerHTML = s;
     const tip = c.querySelector('#mm-tip'), byId = {}; all.forEach(p => { byId[p.id] = p; });
@@ -7587,7 +7597,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     let D; try { D = data(); } catch (e) { return; }
     if (!D) return;
     const W = Math.round(c.getBoundingClientRect().width), S = window.__AKSEL;
-    const s = JSON.stringify([W, show, document.documentElement.lang, selKey(), S && S.ids ? S.ids.size + [...S.ids].slice(0, 8).join(',') : '', D.few ? 'few' : [D.out.map(p => p.id + p.j + p.xy.map(x => x.toFixed(2))).join(','), D.stay.map(p => p.id).join(',')]]);
+    const s = JSON.stringify([W, document.documentElement.lang, selKey(), S && S.ids ? S.ids.size + [...S.ids].slice(0, 8).join(',') : '', D.few ? 'few' : [D.out.map(p => p.id + p.j + p.xy.map(x => x.toFixed(2))).join(','), D.stay.map(p => p.id).join(',')]]);
     if (s === sig) return;
     sig = s; last = D;
     draw(c, D);
@@ -7644,7 +7654,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (s !== sig) {
       sig = s; G = g;
       const bh = '<div class="sb-h">' + L('SHAPE', '묶음') + '<span class="ff-note">' + L('Churned · 3+ visit days', 'Churned · 접속일 3일+') + '</span></div><div class="ff-r">' +
-        (g.length ? g.map(x => '<button type="button" class="ak-shc" data-j="' + x.j + '" aria-pressed="' + (key === 'map:' + x.j) + '" style="--dot:' + akShape.col(x.j) + '">' + akShape.name(x.j) + ' <b>' + x.n + '</b></button>').join('') : '<span class="ff-note">' + L('Too few to group', '너무 적어 묶을 수 없음') + '</span>') + '</div>';
+        (g.length ? g.map(x => '<button type="button" class="ak-shc" data-j="' + x.j + '" aria-pressed="' + (key === 'map:' + x.j) + '" style="--dot:' + akShape.col(x.j) + '">' + akShape.name(x.j) + '<b>' + x.n + '</b></button>').join('') : '<span class="ff-note">' + L('Too few to group', '너무 적어 묶을 수 없음') + '</span>') + '</div>';
       if (box.__h !== bh) { box.__h = bh; box.innerHTML = bh; } else box.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', String(key === 'map:' + b.dataset.j)));
     }
     document.querySelectorAll('#mxp-cards .mx-pc').forEach((el, i) => { el.classList.toggle('ak-on', key === 'map:' + i); el.style.setProperty('--pc', akShape.col(i)); });
@@ -7833,7 +7843,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 
   /* ⓘ texts: rewritten ones, then every ⓘ shown as a bullet list */
   const REWRITE = [
-    [/줄여 그렸어요|drawn on two axes/, ['Churned players with 3+ visit days, grouped by 9 play measures', 'Shape = Churned players who played alike (same as in Leaving patterns)', 'Shapes use every Churned player in the period, so a selection or filter does not change them (a new period or criteria does)', 'Shape names = Light → Heavy, from least to most play (visit days, engaged share, minutes, actions)', 'Colour: Light = light lemon, Heavy = deep purple, sky blue = Remaining', 'Two axes = the 9 measures squeezed so the differences show best (no unit)', 'Further along an arrow = more like the words at its end', 'Close dots = played in a similar way', 'Click a dot = open that player', 'Click a shape area or chip = show it in Details below; other views keep the same selection'], ['Churned 중 접속일 3일 이상을 9가지 플레이 수치로 묶은 결과', '묶음 = 비슷하게 플레이한 Churned끼리 모은 것 (Leaving patterns와 같음)', '묶음은 기간 내 Churned 전체로 정함 · 선택·필터로는 안 바뀌고, 기간·기준을 바꾸면 다시 나눔', '묶음 이름 = 플레이가 적은 쪽부터 Light → Heavy (접속일·참여일·플레이 시간·활동량)', '색: Light = 밝은 레몬색, Heavy = 진한 보라, 하늘색 = Remaining', '두 축 = 9가지 수치의 차이가 가장 잘 보이게 줄인 축 (단위 없음)', '화살표 끝에 적힌 쪽으로 갈수록 그 특징이 강함', '가까운 점 = 비슷하게 플레이한 사람', '점을 누르면 그 사람 화면으로 이동', '묶음 영역이나 칩을 누르면 아래 상세 보기에 표시 · 다른 화면도 같은 선택 유지']],
+    [/줄여 그렸어요|drawn on two axes/, ['Churned players with 3+ visit days, grouped by 9 play measures', 'Shape = Churned players who played alike (same as in Leaving patterns)', 'Shapes use every Churned player in the period, so a selection or filter does not change them (a new period or criteria does)', 'Shape names = Light → Heavy, from least to most play (visit days, engaged share, minutes, actions)', 'Colour: Light = light lemon, Heavy = deep purple, sky blue = Remaining', 'Two axes = the 9 measures squeezed so the differences show best (no unit)', 'Thin grey lines = one step on the axis (no unit), dashed lines = the Churned average', 'Further along an arrow = more like the words at its end', 'Close dots = played in a similar way', 'Click a dot = open that player', 'Click a shape area or chip = show it in Details below; other views keep the same selection'], ['Churned 중 접속일 3일 이상을 9가지 플레이 수치로 묶은 결과', '묶음 = 비슷하게 플레이한 Churned끼리 모은 것 (Leaving patterns와 같음)', '묶음은 기간 내 Churned 전체로 정함 · 선택·필터로는 안 바뀌고, 기간·기준을 바꾸면 다시 나눔', '묶음 이름 = 플레이가 적은 쪽부터 Light → Heavy (접속일·참여일·플레이 시간·활동량)', '색: Light = 밝은 레몬색, Heavy = 진한 보라, 하늘색 = Remaining', '두 축 = 9가지 수치의 차이가 가장 잘 보이게 줄인 축 (단위 없음)', '가는 회색선 = 눈금 한 칸 (단위 없음), 점선 = Churned 평균 위치', '화살표 끝에 적힌 쪽으로 갈수록 그 특징이 강함', '가까운 점 = 비슷하게 플레이한 사람', '점을 누르면 그 사람 화면으로 이동', '묶음 영역이나 칩을 누르면 아래 상세 보기에 표시 · 다른 화면도 같은 선택 유지']],
     [/같은 길이로 늘렸어요|stretched to the same length/, [
       'Churned players with 3+ visit days only', 'Across = each player\'s own period, first visit 0% → last visit 100%', 'Height = playtime at that point ÷ their own average day (1× = a usual day)', 'Line = median of the shape, number at the end = last visit', 'Pick a shape (map, sidebar) = its middle half shows as a band', 'Someone who left after 3 days and someone who left after 20 lie on the same scale'], [
       'Churned 중 접속일 3일 이상만', '가로축 = 사람마다 첫 접속 0%, 마지막 접속 100%로 맞춘 기간', '세로축 = 그 시점 플레이 시간 ÷ 본인 평균 하루 (1배 = 평소만큼)', '선 = 묶음 중앙값, 끝 숫자 = 마지막 접속 때 값', '묶음을 고르면 (지도·사이드바) 그 묶음의 가운데 절반이 띠로 표시', '3일 만에 떠난 사람과 20일 만에 떠난 사람을 같은 눈금으로 겹쳐 봄']],
