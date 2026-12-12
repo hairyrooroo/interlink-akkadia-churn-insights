@@ -4731,7 +4731,7 @@ const TN = { F: 'Left early', B: 'Stopped suddenly', A: 'Faded out', C: 'Churned
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const KEYS = ['F', 'B', 'A', 'C', 'R'];
 window.__plDetail = () => { listMode = false; try { tick(); } catch (e) {} };
-window.__plList = () => { listMode = true; try { tick(); } catch (e) {} };
+window.__plList = () => { listMode = true; const sec = document.getElementById('v-player'); if (sec) sec.classList.add('pl-listmode'); setTimeout(() => { try { tick(); } catch (e) {} }, 0); };
 let listMode = true, filt = 'all', plSort = 'last', dataSig = '', langSig = null, built = false;
 const rows = new Map();
 document.addEventListener('click', e => {
