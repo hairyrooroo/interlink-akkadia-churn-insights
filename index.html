@@ -2576,7 +2576,7 @@ if (oldEx) { oldEx.style.display = 'none'; oldEx.after(scCard); }
 info(scCard.querySelector('.title'), 'Every dot is one player. Pick any two measures for the axes. Dashed lines mark the mid-core rules (120 and 2,412 min, 30% true play), so the box they form is the mid-core group. The selected segment is highlighted. Click a colored dot to open that player.');
 ['sc-x', 'sc-y'].forEach(id => { $(id).innerHTML = Object.entries(AX).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join(''); $(id).value = SC[id === 'sc-x' ? 'x' : 'y']; $(id).onchange = e => { SC[id === 'sc-x' ? 'x' : 'y'] = e.target.value; scatter(); }; });
 function scatter() {
-  const W = akW('ch-sc', 1000), H = 320, l = 52, r = 20, t = 14, b = 40;
+  const W = akW('ch-sc', 600), H = (document.getElementById('ak-p-ov') && innerWidth >= 1500) ? 430 : 320, l = 52, r = 20, t = 14, b = 40;
   if (!SC.svg) { SC.svg = svg(W, H); SC.g = el(SC.svg, 'g', {}); SC.d = el(SC.svg, 'g', {}); $('ch-sc').replaceChildren(SC.svg); }
   SC.svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   const sx = AX[SC.x], sy = AX[SC.y];
@@ -4732,6 +4732,7 @@ const TN = { F: 'Left early', B: 'Stopped suddenly', A: 'Faded out', C: 'Churned
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const KEYS = ['F', 'B', 'A', 'C', 'R'];
 window.__plDetail = () => { listMode = false; try { tick(); } catch (e) {} };
+window.__plList = () => { listMode = true; try { tick(); } catch (e) {} };
 let listMode = true, filt = 'all', plSort = 'last', dataSig = '', langSig = null, built = false;
 const rows = new Map();
 document.addEventListener('click', e => {
@@ -7100,7 +7101,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 </script>
 <script>
 /* Opening one player from another view (Early warning dots, watch-list rows) shows that player, not the player list, so its Back bar shows too. */
-(function () { try { if (typeof go !== 'function') return; const _go = go; go = function (v) { try { if (v === 'player' && typeof view !== 'undefined' && view !== 'player' && window.__plDetail) window.__plDetail(); } catch (e) {} return _go.apply(this, arguments); }; } catch (e) {} })();
+(function () { try { if (typeof go !== 'function') return; const _go = go; go = function (v) { try { if (v === 'player' && window.__akWantDetail) { window.__akWantDetail = false; if (window.__plDetail) window.__plDetail(); } } catch (e) {} return _go.apply(this, arguments); }; } catch (e) {} })();
 </script>
 <script>
 /* Survival curves, one card: share still playing (top) and where they leave (bottom) on one shared visit-day axis */
@@ -8355,7 +8356,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
             : '<div class="pk-note2">' + L('No detailed record (sessions, deaths, quests) for this player, so there is no detail page.', '세션·사망·퀘스트 같은 상세 기록이 없는 사람이라 상세 화면은 없어요.') + '</div>');
     const go = body.querySelector('.pk-go2');
     if (go) go.onclick = () => { pk.classList.remove('on'); try { current = id; } catch (e) {} try { renderPlayer(); } catch (e) {} try { go2(); } catch (e) {} };
-    function go2() { if (typeof window.go === 'function') window.go('player'); try { window.__plDetail && window.__plDetail(); } catch (e) {} setTimeout(() => { try { current = id; renderPlayer(); } catch (e) {} }, 40); }
+    function go2() { window.__akWantDetail = true; if (typeof window.go === 'function') window.go('player'); try { window.__plDetail && window.__plDetail(); } catch (e) {} setTimeout(() => { try { current = id; renderPlayer(); } catch (e) {} }, 40); }
     pk.classList.add('on');
     return true;
   }
@@ -8367,6 +8368,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   };
   window.addEventListener('click', e => {
     const t = e.target; if (!(t instanceof Element)) return;
+    if (t.closest('[data-view="player"]') && !t.closest('#pk')) { window.__akWantDetail = false; try { window.__plList && window.__plList(); } catch (er) {} return; }
     if (t.closest('#pk') || !t.closest('main.views')) return;
     const vp = document.getElementById('v-player');
     if (vp && vp.contains(t)) {
