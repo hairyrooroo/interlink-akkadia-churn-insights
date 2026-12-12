@@ -7445,6 +7445,12 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#mxmap-card svg .hull.on { fill-opacity: .2; stroke-opacity: 1; }',
       '#mxmap-card .mm-tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid #e0e4eb; border-radius: 10px; box-shadow: 0 6px 18px rgba(23,32,51,.08); padding: 7px 10px; font-size: 12px; color: #343d4d; white-space: nowrap; line-height: 1.6; z-index: 5; }',
       '#mxmap-card .mm-tip b { color: #172033; }',
+    '#mxmap-card .mm-tr { display: grid; grid-template-columns: 58px 56px auto; align-items: center; gap: 8px; margin-top: 2px; }',
+    '#mxmap-card .mm-tl { color: #687183; }',
+    '#mxmap-card .mm-tm { height: 6px; border-radius: 3px; background: #edf0f4; overflow: hidden; }',
+    '#mxmap-card .mm-tm i { display: block; height: 100%; border-radius: 3px; background: #687183; }',
+    '#mxmap-card .mm-tv { font-variant-numeric: tabular-nums; color: #343d4d; }',
+    '#mxmap-card .mm-tn { margin-top: 4px; font-size: 10.5px; color: #939baa; }',
       '#mxmap-card .mm-empty { font-size: 13px; color: #8a93a3; padding: 40px 0; text-align: center; }'
     ].join('\n');
     document.head.appendChild(s);
@@ -7486,8 +7492,12 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const V = pca(raw.map(Z));
     const proj = z => [z.reduce((s, x, i) => s + x * V[0][i], 0), z.reduce((s, x, i) => s + x * V[1][i], 0)];
     const gOf = {}; P.groups.forEach((g, j) => g.mem.forEach(p => { gOf[p.id] = j; }));
-    const out = P.pop.map(p => ({ id: p.id, n: p.n, j: gOf[p.id], xy: proj(Z(C.feats(p))), stay: false }));
-    const stay = R.ps.filter(p => !p.gone && p.n >= 3).map(p => ({ id: p.id, n: p.n, j: null, xy: proj(Z(C.feats(p))), stay: true }));
+    const out = P.pop.map(p => ({ id: p.id, n: p.n, j: gOf[p.id], f: C.feats(p), xy: proj(Z(C.feats(p))), stay: false }));
+    const stay = R.ps.filter(p => !p.gone && p.n >= 3).map(p => ({ id: p.id, n: p.n, j: null, f: C.feats(p), xy: proj(Z(C.feats(p))), stay: true }));
+    /* where each player sits among the Churned players the shapes were made from (0 = least, 1 = most) */
+    const rank = k => { const vs = raw.map(r => r[k]); return v => (vs.filter(x => x < v).length + .5 * vs.filter(x => x === v).length) / vs.length; };
+    const RK = { fight: rank('fight'), build: rank('build') };
+    out.concat(stay).forEach(p => { p.rk = { fight: RK.fight(p.f.fight), build: RK.build(p.f.build) }; });
     const word = (k, up) => RATIO[k] ? L(up ? 'higher ' : 'lower ', up ? ' 높음' : ' 낮음') : L(up ? 'more ' : 'less ', up ? ' 많음' : ' 적음');
     const axis = v => v.map((x, i) => [x, keys[i]]).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 2).filter(t => FN[t[1]])
       .map(([x, k]) => ko() ? FN[k][1] + word(k, x > 0) : word(k, x > 0) + FN[k][0]);
@@ -7576,7 +7586,12 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     svg.onmousemove = e => {
       const t = e.target.closest('.pt'); if (!t) { tip.hidden = true; return; }
       const p = byId[t.dataset.id]; if (!p) return;
-      tip.innerHTML = '<b>' + esc(p.id) + '</b> · ' + (p.stay ? 'Remaining' : 'Churned · ' + akShape.name(p.j)) + '<br>' + L('Visit days ', '접속일 ') + p.n;
+      const lv = q => q >= .67 ? L('High', '많음') : q >= .34 ? L('Mid', '보통') : L('Low', '적음');
+      const row = (k, en, kr) => { const q = p.rk ? p.rk[k] : 0, v = p.f ? Math.round(Math.expm1(p.f[k])) : 0;
+        return '<div class="mm-tr"><span class="mm-tl">' + L(en, kr) + '</span><span class="mm-tm"><i style="width:' + Math.max(4, Math.round(q * 100)) + '%"></i></span><span class="mm-tv">' + lv(q) + ' · ' + L(v.toLocaleString('en-US') + '/h', '시간당 ' + v.toLocaleString('en-US') + '회') + '</span></div>'; };
+      tip.innerHTML = '<b>' + esc(p.id) + '</b> · ' + (p.stay ? 'Remaining' : 'Churned · ' + akShape.name(p.j)) + '<br>' + L('Visit days ', '접속일 ') + p.n
+        + row('fight', 'Combat · mining', '전투·채굴') + row('build', 'Building · crafting', '건축·제작')
+        + '<div class="mm-tn">' + L('Bar = rank among Churned', '막대 = Churned 안에서의 위치') + '</div>';
       tip.hidden = false;
       const r = c.querySelector('.mm-wrap').getBoundingClientRect();
       let lx = e.clientX - r.left + 12; if (lx + tip.offsetWidth > r.width) lx = e.clientX - r.left - tip.offsetWidth - 12;
@@ -8333,7 +8348,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     for (let i = a; i <= b; i++) {
       const t = (p.t || [])[i], v = (p.m || [])[i] || 0; if (!t) continue;
       const h = Math.max(3, v / mx * (H - 6)), x = (i - a) * bw + 1, w = Math.max(1, bw - 2);
-      s += t === 2 ? '<rect x="' + x + '" y="' + (H - h) + '" width="' + w + '" height="' + h + '" rx="2" fill="' + col + '"/>' : '<rect x="' + (x + .75) + '" y="' + (H - h + .75) + '" width="' + Math.max(1, w - 1.5) + '" height="' + Math.max(1, h - 1.5) + '" rx="2" fill="' + col + '38" stroke="' + col + '" stroke-width="1.5"/>';
+      const top = (bx, by, bw2, bh, r) => { r = Math.min(r, bw2 / 2, bh); return 'M' + bx + ' ' + (by + bh) + 'V' + (by + r) + 'Q' + bx + ' ' + by + ' ' + (bx + r) + ' ' + by + 'H' + (bx + bw2 - r) + 'Q' + (bx + bw2) + ' ' + by + ' ' + (bx + bw2) + ' ' + (by + r) + 'V' + (by + bh) + 'Z'; };
+      s += t === 2 ? '<path d="' + top(x, H - h, w, h, 2) + '" fill="' + col + '"/>' : '<path d="' + top(x + .75, H - h + .75, Math.max(1, w - 1.5), Math.max(1, h - .75), 2) + '" fill="' + col + '38" stroke="' + col + '" stroke-width="1.5"/>';
     }
     s += '<text x="0" y="' + (H + 14) + '" font-size="10" fill="#9aa3b2">' + md(a) + '</text><text x="' + W + '" y="' + (H + 14) + '" font-size="10" fill="#9aa3b2" text-anchor="end">' + md(b) + '</text></svg>';
     return s;
