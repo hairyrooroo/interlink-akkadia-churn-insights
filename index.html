@@ -7574,7 +7574,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#mxmap-card .mm-gh span { font-size: 12.5px; color: #343d4d; flex: 1; min-width: 0; }',
       '#mxmap-card .mm-gh em { font-style: normal; font-size: 12px; color: #8a93a3; font-variant-numeric: tabular-nums; white-space: nowrap; }',
       '#mxmap-card .mm-gst { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 8px 0 4px; }',
-      '#mxmap-card .mm-gst div { display: flex; flex-direction: column; gap: 1px; padding: 0 10px; border-left: 1px solid #edf0f4; }',
+      '#mxmap-card .mm-gst div { display: flex; flex-direction: column; gap: 1px; align-items: center; text-align: center; padding: 0 4px; border-left: 1px solid #edf0f4; } #mxmap-card .mm-gst div:first-child { padding-right: 0; } #mxmap-card .mm-gst span { margin-block: auto; }',
       '#mxmap-card .mm-gst div:first-child { padding-left: 0; border-left: 0; }',
       '#mxmap-card .mm-gst span { font-size: 11px; color: #8a93a3; }',
       '#mxmap-card .mm-gst b { font-size: 14px; font-weight: 700; color: #172033; font-variant-numeric: tabular-nums; }',
@@ -7724,7 +7724,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const svg = c.querySelector('#mm-svg'), W = Math.max(520, Math.round(svg.getBoundingClientRect().width) || 900);
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px';
     c.querySelector('#mm-t').textContent = L('Map of Churned and Remaining', 'Churned · Remaining 지도');
-    const sw = c.querySelector('#mm-sw'), gs = c.querySelector('#mm-gs'), md = c.querySelector('#mm-md'), side = c.querySelector('#mm-side');
+    const sw = c.querySelector('#mm-sw'), gs = c.querySelector('#mm-gs'), md = c.querySelector('#mm-md'), side = c.querySelector('#mm-side'); const mapFields = () => [...c.querySelectorAll('#mm-md b, #mm-sw button, .mm-gh em, .mm-gst b')].map(e => e.matches('#mm-sw button') ? e.lastChild : e), mapLabels = () => [...c.querySelectorAll('#mm-pop, #mm-cap, .mm-gh b, .mm-gh span, .mm-gst span, .mm-lk, .mm-spl, .mm-spu')], oldLabels = mapLabels().map(e => e.textContent), oldValues = mapFields().map(e => e.textContent); cancelAnimationFrame(c.mmCountFrame);
     const mdH = Object.keys(MNAME).map(m => '<button type="button" data-m="' + m + '" aria-pressed="' + (m === model) + '"' + (D.counts && !D.counts[m] ? ' disabled' : '') + '>' + L(MNAME[m][0], MNAME[m][1]) + ' <b>' + (D.counts ? D.counts[m] : '') + '</b></button>').join('');
     if (md.__h !== mdH) { md.__h = mdH; md.innerHTML = mdH; }
     c.querySelector('#mm-pop').textContent = model === 'main' ? L('Churned with 3+ visit days · 6 measures of how they left', 'Churned 중 접속일 3일 이상 · 떠나는 모양 6가지 수치') : L('Churned ' + MNAME[model][0] + ' players · 9 measures of their last 7 visit days', 'Churned ' + MNAME[model][1] + ' · 마지막 7 접속일 9가지 수치');
@@ -7755,7 +7755,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
         + '<div class="mm-lk"><span>' + L('Remaining like this', '지금 닮은 사람') + '</span>' + like + '</div></div>';
     }).join('');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const cards = [...side.querySelectorAll('.mm-g')], todo = [];
+      const cards = [...side.querySelectorAll('.mm-g')], todo = []; mapLabels().forEach((el,i) => { if (oldLabels[i] !== el.textContent && el.textContent) el.animate([{opacity:0},{opacity:1}], {duration:360,easing:'ease-out'}); }); const changes = []; mapFields().forEach((el,i) => { const target = el.mmTarget && el.mmShown === el.textContent ? el.mmTarget : el.textContent, re = /[+-]?[0-9]+/, a = (oldValues[i] || '').match(re), b = target.match(re); if (!b) return; const from = a ? Number(a[0]) : 0, to = Number(b[0]); el.mmTarget = target; if (from === to) { el.textContent = el.mmShown = target; return; } changes.push(t => { const n = Math.round(from + (to - from) * t); const s = t === 1 ? target : target.replace(re, (n > 0 && b[0].startsWith('+') ? '+' : '') + n); if (el.textContent !== s) el.textContent = s; el.mmShown = s; }); }); if (changes.length) { const start = performance.now(); const count = now => { const t = Math.max(0, Math.min(1, (now - start) / 650)); changes.forEach(update => update(t*t*(3-2*t))); if (t < 1) c.mmCountFrame = requestAnimationFrame(count); }; count(start); }
       cards.forEach((e, i) => {
         const o = oldSp[i], p = e.querySelector('.mm-spp');
         if (!o || !p) { if (oldSp.length && i >= oldSp.length) { e.style.opacity = '0'; todo.push(() => { e.style.transition = 'opacity .4s ease .2s'; e.style.opacity = ''; }); } return; }
