@@ -7037,7 +7037,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const L = (en, k) => (ko() ? k : en);
   const PCOL = ['#A82E3E', '#E9727E', '#6E1A27', '#F4AEB4'];
   const NS = 'http://www.w3.org/2000/svg';
-  const H = 252, ML = 54, MR = 18, T0 = 26, TH = 200, B0 = 226, BH = 0;
+  const H = 326, ML = 54, MR = 18, T0 = 26, TH = 160, B0 = 214, BH = 84;
   let pick = 0, sig = '', last = null, built = '';
   const med = xs => { const s = [...xs].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
   const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
@@ -7073,7 +7073,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       c.id = 'mxk-card';
       c.innerHTML = '<div class="card-top"><h2 class="title"><span id="mxk-t"></span><button class="info" type="button" id="mxk-i" aria-label="About this chart">i</button></h2><div class="mxk-sw" id="mxk-sw"></div></div><div class="mxk-wrap"><svg id="mxk-svg" class="mxk-svg"></svg><div class="mxk-tip" id="mxk-tip" hidden></div></div>';
       cards.after(c);
-      if (typeof bindTip === 'function') bindTip(c.querySelector('#mxk-i'), () => L('Share of each shape\'s Churned players not yet gone after each visit day (Kaplan-Meier)<br>Everyone here is Churned, so nobody drops out early<br>Solid line = the shape picked above, dashed = the other<br>Hover a column = shares and head counts for that visit day', '묶음별 Churned 중 각 접속일 뒤에도 아직 안 떠난 비율 (Kaplan-Meier)<br>모두 Churned라 중간에 빠지는 사람 없음<br>실선 = 위에서 고른 묶음, 점선 = 다른 묶음<br>세로줄에 마우스를 올리면 그 접속일의 비율과 인원'));
+      if (typeof bindTip === 'function') bindTip(c.querySelector('#mxk-i'), () => L('Top = share of each shape\'s Churned players not yet gone after each visit day (Kaplan-Meier)<br>Everyone here is Churned, so nobody drops out early<br>Solid line = the shape picked above, dashed = the others<br>Bottom = for the picked shape, that visit day\'s playtime ÷ each player\'s own average day (median, 1× = a usual day)<br>Only players who reached that visit day · under 3 people = left empty<br>Same column = the same real visit day, top and bottom<br>Hover a column = shares, head counts and the bar value', '위 칸 = 묶음별 Churned 중 각 접속일 뒤에도 아직 안 떠난 비율 (Kaplan-Meier)<br>모두 Churned라 중간에 빠지는 사람 없음<br>실선 = 위에서 고른 묶음, 점선 = 다른 묶음<br>아래 칸 = 고른 묶음의 그 접속일 플레이 시간 ÷ 본인 평균 하루 (중앙값, 1배 = 평소)<br>그 접속일까지 온 사람만 · 3명 미만이면 비움<br>위아래 같은 세로줄 = 실제 같은 접속일<br>세로줄에 마우스 = 비율·인원·막대 값'));
       c.querySelector('#mxk-sw').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b) return; pick = +b.dataset.j; sig = ''; tick(); });
     }
     return c;
@@ -7086,7 +7086,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const g = D.groups[Math.min(pick, D.groups.length - 1)];
     const top = Math.max(2, Math.ceil(Math.max(0, ...g.bars.filter(Boolean).map(b => b.r)) * 2) / 2);
     const vmax = Math.min(top, 4), yB = r => B0 + BH - Math.min(r, vmax) / vmax * BH;
-    const key = W + '|' + cap + '|' + D.groups.length + '|' + vmax + '|' + document.documentElement.lang;
+    const key = W + '|' + cap + '|' + D.groups.length + '|' + document.documentElement.lang;
     if (built !== key) {
       built = key;
       svg.innerHTML = '';
@@ -7094,8 +7094,17 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       [1, .5, 0].forEach(s => { el('line', { x1: ML, x2: W - MR, y1: yT(s), y2: yT(s), stroke: s ? '#eef1f5' : '#d5dbe4' }, ax); el('text', { x: ML - 8, y: yT(s) + 4, 'text-anchor': 'end' }, ax).textContent = Math.round(s * 100) + '%'; });
       el('text', { x: ML, y: T0 - 10, class: 'pl' }, ax).textContent = L('Not yet gone (leavers only)', '아직 안 떠난 비율 (이탈자 기준)');
       const step = cap > 14 ? 5 : cap > 7 ? 2 : 1;
-      for (let k = 1; k <= cap; k++) if ((k === 1 || k % step === 0) && X(k) + cw / 2 < W - MR - 78) { el('line', { x1: X(k) + cw / 2, x2: X(k) + cw / 2, y1: T0, y2: T0 + TH, class: 'ak-vg' }, ax); el('text', { x: X(k) + cw / 2, y: T0 + TH + 18, 'text-anchor': 'middle' }, ax).textContent = k; }
-      el('text', { x: W - MR, y: T0 + TH + 18, 'text-anchor': 'end' }, ax).textContent = L('visit day →', '번째 접속일 →');
+      for (let k = 1; k <= cap; k++) if ((k === 1 || k % step === 0) && X(k) + cw / 2 < W - MR - 78) { el('line', { x1: X(k) + cw / 2, x2: X(k) + cw / 2, y1: T0, y2: B0 + BH, class: 'ak-vg' }, ax); el('text', { x: X(k) + cw / 2, y: B0 + BH + 18, 'text-anchor': 'middle' }, ax).textContent = k; }
+      el('text', { x: W - MR, y: B0 + BH + 18, 'text-anchor': 'end' }, ax).textContent = L('visit day →', '번째 접속일 →');
+      /* bottom panel: that visit day's playtime ÷ the player's own average day, same visit days as the lines above */
+      el('text', { x: ML, y: B0 - 10, class: 'pl', id: 'mxk-bl' }, ax);
+      el('line', { x1: ML, x2: W - MR, y1: B0 + BH, y2: B0 + BH, stroke: '#d5dbe4' }, ax);
+      el('text', { x: ML - 8, y: B0 + BH + 4, 'text-anchor': 'end' }, ax).textContent = '0';
+      el('line', { id: 'mxk-one', x1: ML, x2: W - MR, y1: B0, y2: B0, stroke: '#c5ccd6', 'stroke-dasharray': '3 3' }, ax);
+      el('text', { id: 'mxk-onet', x: ML - 8, y: B0, 'text-anchor': 'end' }, ax).textContent = L('1×', '1배');
+      el('text', { id: 'mxk-top', x: ML - 8, y: B0 + 4, 'text-anchor': 'end' }, ax);
+      const bg = el('g', { id: 'mxk-bars' }, svg);
+      for (let k = 1; k <= cap; k++) el('rect', { class: 'bar', x: X(k) + 3, y: B0 + BH, width: Math.max(1, cw - 6), height: 0 }, bg);
       el('rect', { class: 'band', id: 'mxk-band', x: 0, y: T0 - 4, width: cw, height: B0 + BH - T0 + 8 }, svg);
       const lg = el('g', { id: 'mxk-lines' }, svg);
       D.groups.forEach(gr => el('path', { class: 'ln', 'data-j': gr.j, stroke: gr.col }, lg));
@@ -7136,7 +7145,12 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       r.style.y = (b ? yB(b.r) : yB(0)) + 'px';
       r.style.height = (b ? yB(0) - yB(b.r) : 0) + 'px';
       r.style.fill = g.col;
+      r.style.transition = 'y .45s cubic-bezier(.2,.7,.2,1), height .45s cubic-bezier(.2,.7,.2,1), fill .35s ease';
     });
+    const one = svg.querySelector('#mxk-one'), onet = svg.querySelector('#mxk-onet'), tp = svg.querySelector('#mxk-top');
+    if (one) { one.style.transition = 'transform .45s cubic-bezier(.2,.7,.2,1)'; one.style.transform = 'translateY(' + (yB(1) - B0) + 'px)'; }
+    if (onet) { onet.style.transition = 'transform .45s cubic-bezier(.2,.7,.2,1)'; onet.style.transform = 'translateY(' + (yB(1) - B0 + 4) + 'px)'; }
+    if (tp) tp.textContent = vmax > 1.2 ? (Math.round(vmax * 10) / 10) + L('×', '배') : '';
     const bl = svg.querySelector('#mxk-bl');
     if (bl) bl.textContent = L("That day's playtime ÷ own average · ", '그날 플레이 시간 ÷ 본인 평균 · ') + g.name;
     const sw = c.querySelector('#mxk-sw');
@@ -7161,6 +7175,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const g = last.groups[Math.min(pick, last.groups.length - 1)], b = g.bars[k - 1];
     let h = '<b>' + k + L(' · visit day', '번째 접속일') + '</b><br>';
     last.groups.forEach(gr => { const r = gr.reach[k - 1]; h += '<i style="background:' + gr.col + '"></i>' + esc(gr.name) + ' ' + Math.round(r.s * 100) + '% (' + r.n + L('', '명') + ')<br>'; });
+    h += '<span style="color:#8a93a3">' + esc(g.name) + L(' · that day ÷ own average: ', ' · 그날 ÷ 본인 평균: ') + '</span>' + (b ? '<b>' + b.r.toFixed(1) + L('×', '배') + '</b> (' + b.n + L('', '명') + ')' : L('under 3 people', '3명 미만이라 비움'));
     tip.innerHTML = h;
     tip.hidden = false;
     const sr = svg.getBoundingClientRect(), sx = sr.width / W, left = (x + cw) * sx + 10;
