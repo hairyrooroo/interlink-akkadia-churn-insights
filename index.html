@@ -7949,7 +7949,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     svg.onmousemove = e => {
       const r = e.target.closest('.hit'); if (!r) { band.style.opacity = '0'; tip.hidden = true; return; }
       const b = +r.dataset.b; { const bx0 = Math.max(ML, X(b) - cw / 2), bx1 = Math.min(W - MR, X(b) + cw / 2); band.setAttribute('x', bx0); band.setAttribute('width', Math.max(0, bx1 - bx0)); } band.style.opacity = '1';
-      tip.innerHTML = '<b>' + (b === 0 ? L('First visit', '첫 접속') : b === NB - 1 ? L('Last visit', '마지막 접속') : L(b * 10 + '% through', '기간의 ' + b * 10 + '% 지점')) + '</b><br>' + D.groups.map(g => '<i style="background:' + g.col + '"></i>' + esc(g.name) + ' ' + (g.med[b] === null ? '–' : g.med[b].toFixed(1) + L('× own average', '배 (본인 평균 대비)'))).join('<br>');
+      tip.innerHTML = '<b>' + (b === 0 ? L('First visit', '첫 접속') : b === NB - 1 ? L('Last visit', '마지막 접속') : L(b * 10 + '% through', '기간의 ' + b * 10 + '% 지점')) + '</b><div style="display:grid;grid-template-columns:max-content max-content max-content;column-gap:6px;font-variant-numeric:tabular-nums">' + D.groups.map(g => '<span><i style="background:' + g.col + '"></i>' + esc(g.name) + '</span><span style="text-align:right">' + (g.med[b] === null ? '–' : g.med[b].toFixed(1) + L('×', '배')) + '</span><span>' + (g.med[b] === null ? '' : L('own average', '(본인 평균 대비)')) + '</span>').join('') + '</div>';
       tip.hidden = false;
       const sr = svg.getBoundingClientRect(), sx = sr.width / W; let left = (X(b) + cw / 2) * sx + 10; if (left + tip.offsetWidth > sr.width) left = (X(b) - cw / 2) * sx - tip.offsetWidth - 10;
       tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '16px';
