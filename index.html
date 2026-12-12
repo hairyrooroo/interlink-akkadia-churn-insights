@@ -7068,9 +7068,12 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       let d = 'M' + ML + ' ' + yT(gr.reach[0].s);
       for (let k = 1; k <= cap; k++) { d += ' H' + (X(k) + cw).toFixed(1); if (k < cap) d += ' V' + yT(gr.reach[k].s).toFixed(1); }
       p.style.d = 'path("' + d + '")';
-      p.style.strokeWidth = gr.j === g.j ? '3px' : '2px';
-      p.style.opacity = gr.j === g.j ? '1' : '.6';
-      p.style.strokeDasharray = gr.j === g.j ? 'none' : '6 5';
+      /* picked line eases from dashed to solid; the memory carries it across a rebuild of the chart */
+      const on = gr.j === g.j, was = p.__on !== undefined ? p.__on : (window.__mxkOn || {})[gr.j];
+      const look = v => { p.style.strokeWidth = v ? '3px' : '2px'; p.style.opacity = v ? '1' : '.6'; p.style.strokeDasharray = v ? '6 0' : '6 5'; };
+      if (p.__on === undefined && was !== undefined) { p.style.transition = 'none'; look(was); p.getBoundingClientRect(); }
+      p.style.transition = was === undefined ? 'none' : 'stroke-width .4s ease, opacity .4s ease, stroke-dasharray .4s ease';
+      look(on); p.__on = on; (window.__mxkOn = window.__mxkOn || {})[gr.j] = on;
     });
     let hf = svg.querySelector('#mxk-half'); if (!hf) hf = el('g', { id: 'mxk-half', style: 'pointer-events:none' }, svg);
     hf.innerHTML = '';
@@ -7093,7 +7096,16 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const bl = svg.querySelector('#mxk-bl');
     if (bl) bl.textContent = L("That day's playtime ÷ own average · ", '그날 플레이 시간 ÷ 본인 평균 · ') + g.name;
     const sw = c.querySelector('#mxk-sw');
-    sw.innerHTML = D.groups.map(gr => '<button type="button" data-j="' + gr.j + '" aria-pressed="' + (gr.j === g.j) + '"><svg width="18" height="8" aria-hidden="true"><line x1="1" x2="17" y1="4" y2="4" stroke="' + gr.col + '" stroke-width="' + (gr.j === g.j ? 3 : 2) + '" stroke-dasharray="' + (gr.j === g.j ? '' : '4 3') + '"></line></svg>' + esc(gr.name) + ' · ' + gr.n + L('', '명') + '</button>').join('');
+    const swB = [...sw.querySelectorAll('button[data-j]')];
+    if (swB.length === D.groups.length && D.groups.every((gr, i) => +swB[i].dataset.j === gr.j)) {
+      /* same chips: change them in place so the line can ease from dashed to solid */
+      D.groups.forEach((gr, i) => { const b = swB[i], ln = b.querySelector('line'), on = gr.j === g.j;
+        b.setAttribute('aria-pressed', String(on)); ln.setAttribute('stroke', gr.col);
+        ln.style.transition = 'stroke-width .4s ease, stroke-dasharray .4s ease'; ln.style.strokeWidth = on ? '3px' : '2px'; ln.style.strokeDasharray = on ? '4 0' : '4 3';
+        const t = esc(gr.name) + ' · ' + gr.n + L('', '명'); if (b.__t !== t) { b.__t = t; b.lastChild.nodeType === 3 ? (b.lastChild.nodeValue = gr.name + ' · ' + gr.n + L('', '명')) : b.append(t); } });
+    } else {
+      sw.innerHTML = D.groups.map(gr => '<button type="button" data-j="' + gr.j + '" aria-pressed="' + (gr.j === g.j) + '"><svg width="18" height="8" aria-hidden="true"><line x1="1" x2="17" y1="4" y2="4" stroke="' + gr.col + '" style="stroke-width:' + (gr.j === g.j ? 3 : 2) + 'px;stroke-dasharray:' + (gr.j === g.j ? '4 0' : '4 3') + '"></line></svg>' + esc(gr.name) + ' · ' + gr.n + L('', '명') + '</button>').join('');
+    }
     c.querySelector('#mxk-t').textContent = L('When they left', '언제 떠났나');
   }
   function hover(c, k) {
