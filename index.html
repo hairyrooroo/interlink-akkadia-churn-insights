@@ -3508,7 +3508,7 @@ function draw() {
   el(s, 'text', { x: xp - 6, y: t - 6, 'text-anchor': 'end', class: 'pt-note' }, 'Battle royale added');
   [[35, 42, before], [42, 48, after]].forEach(([a, z, v]) => { el(s, 'line', { x1: X(a), x2: X(z) - 3, y1: Y(v), y2: Y(v), stroke: '#42526d', 'stroke-width': 1.5 }); el(s, 'text', { x: (X(a) + X(z)) / 2, y: Y(v) - 6, 'text-anchor': 'middle', class: 'pt-avg' }, v.toLocaleString('en-US')); });
   /* Patch-note dates from beta.akkadia.land/patch-notes (day index from Oct 12). */
-  const PN = [[1, 'Oct 13', 'Beta opens. Hub guide, crafting, party finder', '베타 시작. 허브 안내자, 제작, 파티 모집'], [2, 'Oct 14', 'Travel and mining tools', '이동 편의, 채굴 도구'], [3, 'Oct 15', 'Cross-world chat, crafting', '월드 간 채팅, 제작'], [4, 'Oct 16', 'New gear, titles, boss challenge', '신규 장비, 칭호, 보스 도전'], [7, 'Oct 19', 'Gear growth, titles, 10 languages', '장비 성장, 칭호, 10개 언어'], [8, 'Oct 20', 'Event, Nether rewards, recipes', '이벤트, 네더 보상, 제작법'], [10, 'Oct 22', 'Friend invites, collection book, guide', '친구 초대, 도감, 모험 가이드'], [32, 'Nov 13', 'Wings, treasure chests, potions, trading', '날개, 보물 상자, 물약, 거래소'], [35, 'Nov 16', 'Doors, windows, two workshops', '문·창문, 제작 시설 두 곳'], [36, 'Nov 17', 'Level 500, firearms, bosses', '500레벨, 총기, 보스'], [44, 'Nov 25', 'Battle royale. It opened on Nov 23. The note came out two days later', '배틀로얄. 11/23에 열렸고 패치 노트는 이틀 늦게 올라옴'], [46, 'Nov 27', 'Open exploration worlds, sky sentinel', '공개 탐험 월드, 유적 파수등']];
+  const PN = [[1, 'Oct 13', 'Beta opens. Hub guide, crafting, party finder', '베타 시작. 허브 안내자, 제작, 파티 모집'], [2, 'Oct 14', 'Travel and mining tools', '이동 편의, 채굴 도구'], [3, 'Oct 15', 'Cross-world chat, crafting', '월드 간 채팅, 제작'], [4, 'Oct 16', 'New gear, titles, boss challenge', '신규 장비, 칭호, 보스 도전'], [7, 'Oct 19', 'Gear growth, titles, 10 languages', '장비 성장, 칭호, 10개 언어'], [8, 'Oct 20', 'Event, Nether rewards, recipes', '이벤트, 네더 보상, 제작법'], [10, 'Oct 22', 'Friend invites, collection book, guide', '친구 초대, 도감, 모험 가이드'], [32, 'Nov 13', 'Wings, treasure chests, potions, trading. In the logs the bazaar and chests start Nov 13 17:00, wings only Nov 16 13:00', '날개, 보물 상자, 물약, 거래소. 로그상 바자·보물상자는 11/13 17시, 날개는 11/16 13시부터'], [35, 'Nov 16', 'Doors, windows, two workshops. In the logs from Nov 16 13:00 (build 0.1.170)', '문·창문, 제작 시설 두 곳. 로그상 11/16 13시 (빌드 0.1.170)'], [36, 'Nov 17', 'Level 500, firearms, bosses. In the logs from Nov 17 19:00 (build 0.1.171)', '500레벨, 총기, 보스. 로그상 11/17 19시 (빌드 0.1.171)'], [44, 'Nov 25', 'Battle royale. It opened on Nov 23 19:00 in the logs (build 0.1.175); the note came out two days later. Bow, firearm and crafting changes on Nov 25 16:00 (0.1.178)', '배틀로얄. 로그상 11/23 19시에 열렸고 (빌드 0.1.175) 노트는 이틀 늦게 올라옴. 활·화기 밸런스·제작 변경은 11/25 16시 (0.1.178)'], [46, 'Nov 27', 'Open exploration worlds, sky sentinel. In the logs from Nov 27 20:00 (build 0.1.180), 111 portal trips', '공개 탐험 월드, 유적 파수등. 로그상 11/27 20시 (빌드 0.1.180), 포털 이동 111건']];
   PN.filter(p => p[0] < n).forEach(([i, dl, txt, ko]) => {
     const cx = X(i) + bw / 2, cy = Y(0) + 7, g = el(s, 'g', { class: 'pt-pn' });
     el(g, 'circle', { cx, cy, r: 3, fill: '#8ea0b8' });
@@ -5509,7 +5509,7 @@ try {
       /* text edited in place is left alone: that is how other scripts run their own count-ups and translations */
       if (r.type === 'childList' && r.removedNodes.length && r.addedNodes.length) pair(r.removedNodes, r.addedNodes);
     }
-    if (!quiet) { const tg = new Set(); cards.forEach(c => tg.add(rowOf(c))); tg.forEach(t => t.__akRow ? growRow(t) : grow(t)); }
+    if (!quiet) { const tg = new Set(); cards.forEach(c => tg.add(rowOf(c))); tg.forEach(t => { if (t.classList && t.classList.contains('ak-pair2')) return; t.__akRow ? growRow(t) : grow(t); }); }
   });
   mo.observe(document.body, { childList: true, subtree: true, characterData: true, characterDataOldValue: true });
 
@@ -8428,7 +8428,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (sc) { const w = Math.round(sc.getBoundingClientRect().width); if (w && Math.abs(w - scW) > 4) { scW = w; try { window.__akScatter && window.__akScatter(); } catch (e) {} } }
     pair('ak-p-pat', document.getElementById('mxn-card'), document.getElementById('mxk-card'));
     const ew = document.getElementById('v-warning');
-    if (ew) pair('ak-p-ew', document.getElementById('wn-card'), ew.querySelector('.dt-card'), null, 'start');
+    if (ew) { pair('ak-p-ew', document.getElementById('wn-card'), ew.querySelector('.dt-card')); const pw = document.getElementById('ak-p-ew'); if (pw) pw.style.removeProperty('--align'); }
   }
 
   /* ---------- players: one rule ---------- */
@@ -8516,6 +8516,144 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   function tick() { try { layout(); } catch (e) {} try { mark(); } catch (e) {} }
   setInterval(tick, 600); (window.__akFast = window.__akFast || []).push(tick);
   tick();
+})();
+</script>
+<script>
+/* Patch tab: before and after each patch (the team's patch analysis, 12/12). Fixed numbers for the whole beta: 72 hours before vs after each patch,
+   a player counts as visiting in an hour with 300+ movement records, ratios are per active hour (after ÷ before). */
+(function () {
+  const ko = () => document.documentElement.lang === 'ko';
+  const L = (en, k) => (ko() ? k : en);
+  /* id, KO name, EN name, note date, log time (null = assumed 00:00), visitors before/after, minutes per player a day before/after,
+     attack, mining, crafting, deaths, quest changes (after ÷ before), share of earlier players who came back (null = none yet), KO note, EN note */
+  const R = [
+    ['P03', '이동 및 채굴', 'Travel and mining', '10/14', null, 36, 38.3, 97, 133, 1.59, 1.58, 2.07, 1.44, 0.90, null, '신규 유입이 많던 때라 패치 효과를 따로 볼 수 없음', 'Many new players were arriving, so the patch cannot be separated out'],
+    ['P04', '채팅·제작 비용', 'Chat and crafting cost', '10/15', null, 36.7, 29, 109, 147, 1.76, 1.80, 1.83, 1.42, 1.37, null, '파티 명령·가방 확장 기록이 이때 처음 나옴 · 신규 유입이 줄던 때와 겹침', 'Party commands and bag expansion first show up here · overlaps with new arrivals dropping'],
+    ['P05', '장비·칭호·보스', 'Gear, titles, boss', '10/16', null, 45, 18, 116, 206, 1.79, 1.83, 1.54, 1.69, 2.12, 0.75, '접속자 45 → 18명 · 신규 유입이 하루 20명대에서 2~3명으로 꺾인 때 · 남은 사람의 활동은 늘어남', 'Visitors 45 → 18 · new arrivals fell from 20+ to 2–3 a day · those who stayed did more'],
+    ['P06', '성장·10개 언어', 'Growth, 10 languages', '10/19', null, 18, 23.3, 206, 219, 0.75, 0.71, 0.90, 1.09, 0.76, 0.71, '접속자 회복 시작', 'Visitors start to recover'],
+    ['P07', '동료·네더', 'Companions, Nether', '10/20', null, 17.3, 25.7, 209, 197, 0.79, 0.74, 0.91, 1.03, 0.76, 0.68, '직후 접속자 17 → 26명', 'Visitors 17 → 26 right after'],
+    ['P08', '친구·도감', 'Friends, collection book', '10/22', null, 23.3, 20.3, 219, 201, 0.97, 0.91, 1.09, 1.22, 1.04, 0.61, '10/21 신규 13명 대부분이 한 번만 오고 끝난 때와 겹쳐 유지가 낮음', 'Overlaps with most of 13 new players on 10/21 visiting once, so fewer stayed'],
+    ['P09', '날개·보물·바자', 'Wings, chests, bazaar', '11/13', '11/13 17시', 10.3, 11.7, 146, 215, 0.87, 0.90, 0.95, 0.69, 1.07, 0.71, '접속 시간 146 → 215분, 채팅 시간당 0.6 → 3.0건 · 바자·보물상자는 11/13부터, 날개는 11/16 13시부터 로그에 나옴', 'Minutes 146 → 215, chat 0.6 → 3.0 an hour · bazaar and chests from 11/13, wings only from 11/16 13:00 in the logs'],
+    ['P10', '문·창문·작업대', 'Doors, windows, workshops', '11/16', '11/16 13시', 11, 15.3, 213, 157, 0.76, 0.75, 0.79, 0.67, 0.57, 0.87, '기존 유저 유지 87%로 가장 높음 · 퀘스트 ×0.57 · 다음 날 패치와 겹침', 'Highest share of earlier players coming back (87%) · quests ×0.57 · overlaps with the next day\'s patch'],
+    ['P11', '레벨 500·화기', 'Level 500, firearms', '11/17', '11/17 19시', 11.7, 13.7, 186, 171, 0.73, 0.78, 0.75, 0.61, 0.59, 0.86, '활동 강도는 계속 내려가는 추세', 'Activity per hour keeps falling'],
+    ['P12', '배틀로얄', 'Battle royale', '11/25', '11/23 19시', 9.7, 13, 173, 144, 0.46, 0.44, 0.38, 0.45, 0.41, 0.79, '노트보다 이틀 먼저 열림 · 접속 시간의 42%가 배틀로얄 · 사람 참여자 하루 4~9명, 나머지는 봇 · 배틀로얄 시간을 빼도 공격이 절반대라 11/13부터 이어진 하락에 한 단계 더해진 모양', 'Opened two days before its note · 42% of play time was battle royale · 4–9 people a day, bots fill the rest · attacks were about half even outside it, so it adds a step to a drop that began on 11/13'],
+    ['P12b', '활·화기 밸런스·제작', 'Bow and firearm balance, crafting', '11/25', '11/25 16시', 12.7, 9.7, 119, 190, 0.72, 0.73, 0.54, 0.52, 0.54, 0.67, '접속자는 줄고 한 사람이 오래 함 · 배틀로얄과 같은 주라 분리 안 됨', 'Fewer visitors, each staying longer · same week as the battle royale, so not separable'],
+    ['P13', '월드 탐험', 'World exploration', '11/27', '11/27 20시', 10, 11, 173, 138, 1.13, 1.20, 1.02, 1.03, 1.31, 0.85, '뒤 48시간뿐 · 포털 이동 111건으로 아직 거의 안 쓰임', 'Only 48 hours after · 111 portal trips, barely used yet']
+  ];
+  const css = () => {
+    if (document.getElementById('pc-css')) return;
+    const s = document.createElement('style'); s.id = 'pc-css';
+    s.textContent = [
+      '#pc-card { margin-top: 16px; }',
+      '#pc-card .pc-wrap { overflow-x: auto; }',
+      '#pc-card table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; min-width: 980px; }',
+      '#pc-card th { font-size: 11.5px; font-weight: 500; color: #8a93a3; text-align: right; padding: 0 10px 8px; white-space: nowrap; border-bottom: 1px solid #e3e7ee; }',
+      '#pc-card th:first-child, #pc-card td:first-child, #pc-card th:nth-child(2), #pc-card td:nth-child(2) { text-align: left; }',
+      '#pc-card th.c, #pc-card td.c { text-align: center; }',
+      '#pc-card td { padding: 7px 10px; color: #343d4d; border-bottom: 1px solid #f0f2f6; text-align: right; white-space: nowrap; }',
+      '#pc-card tbody tr { transition: background .15s; cursor: default; }',
+      '#pc-card tbody tr:hover td { background: #f7f9fb; }',
+      '#pc-card tr.pc-grp td { font-size: 11.5px; color: #8a93a3; padding: 12px 10px 6px; border-bottom: 0; background: none !important; }',
+      '#pc-card tr.pc-grp td b { color: #343d4d; font-weight: 600; margin-right: 6px; }',
+      '#pc-card tr.pc-early td:not(.pc-r) { color: #8a93a3; }',
+      '#pc-card td .pc-id { display: inline-block; min-width: 44px; font-weight: 700; color: #172033; }',
+      '#pc-card tr.pc-early td .pc-id { color: #8a93a3; }',
+      '#pc-card td .pc-sub { color: #939baa; }',
+      '#pc-card td.pc-r { padding: 4px 6px; }',
+      '#pc-card td.pc-r span { display: inline-block; min-width: 52px; padding: 4px 0; border-radius: 6px; text-align: center; color: #172033; }',
+      '#pc-card .pc-up { color: #1b7fa6; } #pc-card .pc-dn { color: #d6404d; }',
+      '#pc-card .pc-lg { display: flex; align-items: center; gap: 12px; font-size: 11.5px; color: #687183; }',
+      '#pc-card .pc-lg i { display: inline-block; width: 28px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }'
+    ].join('\n');
+    document.head.appendChild(s);
+  };
+  const tint = v => { const t = Math.min(1, Math.abs(Math.log(v)) / Math.log(2.2)); return v < 1 ? 'rgba(239,89,101,' + (0.08 + 0.42 * t).toFixed(2) + ')' : 'rgba(37,181,223,' + (0.08 + 0.42 * t).toFixed(2) + ')'; };
+  const n1 = v => (Math.round(v * 10) / 10).toString();
+  const arrow = (a, b) => '<span class="' + (b > a ? 'pc-up' : b < a ? 'pc-dn' : '') + '">' + n1(a) + ' → ' + n1(b) + '</span>';
+  function html() {
+    const head = '<tr><th>' + L('Patch', '패치') + '</th><th>' + L('Note · in the logs', '노트 · 로그 적용') + '</th><th>' + L('Visitors a day', '하루 접속자') + '</th><th>' + L('Min per player a day', '1인 하루 접속 분') + '</th>'
+      + ['Attacks|공격', 'Mining|채굴', 'Crafting|제작', 'Deaths|사망', 'Quests|퀘스트'].map(x => '<th class="c">' + L(x.split('|')[0], x.split('|')[1]) + '</th>').join('') + '<th>' + L('Earlier players back', '기존 유저 유지') + '</th></tr>';
+    const grp = (en, kr, sen, skr) => '<tr class="pc-grp"><td colspan="10"><b>' + L(en, kr) + '</b>' + L(sen, skr) + '</td></tr>';
+    const row = r => {
+      const early = !r[4];
+      return '<tr class="' + (early ? 'pc-early' : '') + '" data-id="' + r[0] + '"><td><span class="pc-id">' + r[0] + '</span>' + (ko() ? r[1] : r[2]) + '</td>'
+        + '<td>' + r[3] + ' <span class="pc-sub">· ' + (r[4] ? (ko() ? r[4] : r[4].replace('시', ':00')) : L('00:00 assumed', '00시 가정')) + '</span></td>'
+        + '<td>' + arrow(r[5], r[6]) + '</td><td>' + Math.round(r[7]) + ' → ' + Math.round(r[8]) + '</td>'
+        + r.slice(9, 14).map(v => '<td class="pc-r c"><span style="background:' + tint(v) + '">×' + v.toFixed(2) + '</span></td>').join('')
+        + '<td>' + (r[14] == null ? '–' : Math.round(r[14] * 100) + '%') + '</td></tr>';
+    };
+    return '<div class="pc-wrap"><table><thead>' + head + '</thead><tbody>'
+      + grp('Oct 14 – Oct 22', '10/14 ~ 10/22', 'New arrivals changed a lot, so these rows cannot show what a patch did', '신규 유입 변화가 커서 패치 효과를 따로 볼 수 없음') + R.filter(r => !r[4]).map(row).join('')
+      + grp('Nov 13 – Nov 27', '11/13 ~ 11/27', 'Times taken from the build change in the logs', '로그의 빌드 교체 시각 기준') + R.filter(r => r[4]).map(row).join('')
+      + '</tbody></table></div>';
+  }
+  let sig = '';
+  function tick() {
+    const v = document.getElementById('v-patch'), pt = document.getElementById('pt-card');
+    if (!v || !pt || v.hidden) return;
+    css();
+    let c = document.getElementById('pc-card');
+    if (!c) {
+      c = document.createElement('div'); c.className = 'card'; c.id = 'pc-card';
+      c.innerHTML = '<div class="card-top"><h2 class="title"><span id="pc-t"></span><button class="info" type="button" id="pc-i" aria-label="About this table">i</button></h2><div class="pc-lg" id="pc-lg"></div></div><div class="ty-head ov-find" id="pc-f"></div><div id="pc-b"></div>';
+      if (typeof bindTip === 'function') {
+        bindTip(c.querySelector('#pc-i'), () => (ko() ? [
+          '패치 시각 앞뒤 72시간 비교 · 베타 전체 기준 (기간 선택과 무관)',
+          '접속자 = 한 시간에 이동 기록 300건 이상인 플레이어 · 위 그래프(하루 기록, 7일 전후)와 기준이 달라 숫자가 다를 수 있음',
+          '× = 활동 1시간당 횟수의 후 ÷ 전 · 빨강 = 줄어듦, 파랑 = 늘어남',
+          '기존 유저 유지 = 패치 72시간 전부터 있던 사람 중 패치 뒤에도 접속한 비율',
+          '11/13 이후 = 로그의 빌드 교체 시각 · 10/14~10/22 = 노트 날짜 00시로 가정',
+          '같은 때 겹친 패치 (11/16·11/17, 11/23·11/25)는 분리 안 됨 · 11/27은 뒤 48시간만',
+          '하루 접속자 7~25명이라 방향만 보는 용도',
+          '행에 커서 = 그 패치 메모'
+        ] : [
+          '72 hours before vs after each patch · whole beta (the period picker does not change it)',
+          'Visitor = a player with 300+ movement records in an hour · the chart above counts daily records over 7 days, so its numbers can differ',
+          '× = per active hour, after ÷ before · red = fewer, blue = more',
+          'Earlier players back = of players already around 72 hours before, the share who visited after',
+          'From Nov 13 = build change time in the logs · Oct 14 – 22 = 00:00 on the note date, assumed',
+          'Patches close together (Nov 16 · 17, Nov 23 · 25) cannot be separated · Nov 27 has only 48 hours after',
+          '7–25 visitors a day, so read only the direction',
+          'Hover a row for notes on that patch'
+        ]).join('<br>'));
+      }
+      c.addEventListener('mouseover', e => { const tr = e.target.closest('tbody tr[data-id]'); if (!tr || tr.__t) return; tr.__t = 1; if (typeof bindTip === 'function') bindTip(tr, () => { const r = R.find(x => x[0] === tr.dataset.id); return '<b>' + r[0] + ' · ' + (ko() ? r[1] : r[2]) + '</b><br>' + (ko() ? r[15] : r[16]); }); tr.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: e.clientX, clientY: e.clientY })); tr.dispatchEvent(new MouseEvent('mouseenter', { clientX: e.clientX, clientY: e.clientY })); });
+      pt.after(c);
+    } else if (c.previousElementSibling !== pt) pt.after(c);
+    const s = document.documentElement.lang;
+    if (s === sig) return; sig = s;
+    c.querySelector('#pc-t').textContent = L('Before and after each patch', '패치별 전후 변화');
+    c.querySelector('#pc-lg').innerHTML = '<span><i style="background:linear-gradient(90deg,rgba(239,89,101,.5),rgba(239,89,101,.08))"></i>' + L('Fewer', '줄어듦') + '</span><span><i style="background:linear-gradient(90deg,rgba(37,181,223,.08),rgba(37,181,223,.5))"></i>' + L('More', '늘어남') + '</span>';
+    c.querySelector('#pc-f').innerHTML = '<b>' + L('Attacks, mining and crafting per hour fell after every patch from Nov 13 to Nov 25', '11/13 ~ 11/25 패치 뒤 공격·채굴·제작이 매번 줄어듦') + '</b> · ' + L('after the battle royale, attacks ×0.46 and crafting ×0.38 · visitors 9.7 → 13 a day', '배틀로얄 뒤 공격 ×0.46, 제작 ×0.38 · 하루 접속자 9.7 → 13명');
+    c.querySelector('#pc-b').innerHTML = html();
+  }
+  setInterval(tick, 600); (window.__akFast = window.__akFast || []).push(tick);
+  tick();
+})();
+</script>
+<script>
+/* Cards side by side keep one height, and a sudden change in that height (a tab switch, a longer list) grows or shrinks smoothly.
+   The row is measured right after layout and before paint, so the old height never flashes. Small frame-by-frame changes from other animations are left alone. */
+(function () {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const cardsOf = w => [...w.children].filter(c => c.classList.contains('card'));
+  const ro = new ResizeObserver(es => {
+    es.forEach(e => {
+      const w = e.target; if (w.__pAnim) return;
+      const h = w.getBoundingClientRect().height, old = w.__pH; w.__pH = h;
+      if (!old || !h || !w.offsetParent || reduce.matches || Math.abs(h - old) < 24) return;
+      const cs = cardsOf(w); if (!cs.length) return;
+      w.__pAnim = true; clearTimeout(w.__pTm);
+      const single = getComputedStyle(w).gridTemplateColumns.trim().split(/\s+/).length < 2;
+      const to = cs.map(c => c.getBoundingClientRect().height), from = single ? null : old;
+      cs.forEach((c, i) => { c.style.boxSizing = 'border-box'; c.style.overflow = 'hidden'; c.style.transition = 'none'; c.style.height = (single ? (c.__pH || to[i]) : from) + 'px'; });
+      void w.offsetHeight;
+      cs.forEach((c, i) => { c.style.transition = 'height .38s cubic-bezier(.2,.7,.2,1)'; c.style.height = to[i] + 'px'; });
+      w.__pTm = setTimeout(() => { cs.forEach(c => { c.style.transition = ''; c.style.height = ''; c.style.overflow = ''; c.style.boxSizing = ''; c.__pH = c.getBoundingClientRect().height; }); w.__pAnim = false; w.__pH = w.getBoundingClientRect().height; }, 420);
+    });
+  });
+  const watch = () => document.querySelectorAll('.ak-pair2').forEach(w => { if (!w.__pObs) { w.__pObs = 1; ro.observe(w); } cardsOf(w).forEach(c => { if (!w.__pAnim) c.__pH = c.getBoundingClientRect().height; }); });
+  setInterval(watch, 700); watch();
 })();
 </script>
 </body>
