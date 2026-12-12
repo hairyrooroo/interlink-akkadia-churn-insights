@@ -7862,7 +7862,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const ko = () => document.documentElement.lang === 'ko';
   const L = (en, k) => (ko() ? k : en);
   const PCOL = ['#A82E3E', '#E9727E', '#6E1A27', '#F4AEB4'], LET = 'ABCDEF', NB = 11;
-  const H = 268, ML = 54, MR = 128, T0 = 20, B0 = 220;
+  let H = 268, B0 = 220; const ML = 54, MR = 128, T0 = 20;
+  /* the zero line sits level with the bars' baseline in When they left, next to it */
+  const fit = c => { const k = document.getElementById('mxk-svg'), me = c.querySelector('#mxn-svg'); if (!k || !me || !k.getBoundingClientRect().height || Math.abs(k.getBoundingClientRect().top - me.getBoundingClientRect().top) > 200) { B0 = 220; H = 268; return; } const base = k.getBoundingClientRect().top + 298 - me.getBoundingClientRect().top; B0 = Math.max(200, Math.min(320, Math.round(base))); H = B0 + 48; };
   let sig = '', last = null;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const q = (xs, p) => { const s = [...xs].sort((a, b) => a - b); if (!s.length) return null; const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
@@ -7963,7 +7965,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (!D) { c.hidden = true; return; }
     c.hidden = false;
     const W = Math.round(c.getBoundingClientRect().width);
-    const s = JSON.stringify([W, document.documentElement.lang, String((window.__AKSEL || {}).key || ''), D.groups.map(g => [g.n, g.med.map(v => v === null ? '-' : v.toFixed(3)).join(',')])]);
+    fit(c);
+    const s = JSON.stringify([W, B0, document.documentElement.lang, String((window.__AKSEL || {}).key || ''), D.groups.map(g => [g.n, g.med.map(v => v === null ? '-' : v.toFixed(3)).join(',')])]);
     if (s === sig) return;
     sig = s; last = D;
     draw(c, D);
