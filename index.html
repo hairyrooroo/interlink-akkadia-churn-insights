@@ -850,7 +850,10 @@ body .dt-tabs:not(.pl-chips) > button:hover { border-color: #c5ccd6 !important; 
 body .dt-tabs:not(.pl-chips) > button[aria-pressed="true"] { background: #eaf7fc !important; border-color: #9fd8ec !important; color: #172033 !important; font-weight: 600 !important; }
 body .dt-tabs > .ak-ind { display: none !important; }
 body .dt-s .m > * { border-top: 0 !important; }
-#pl-list .pl-lcard > .pl-key { display: flex; justify-content: flex-end; gap: 14px; margin: 2px 0 6px; }
+#pl-list .pl-lcard > .pl-key { display: flex; justify-content: flex-end; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 2px 0 6px; }
+#pl-list .pl-lcard > .pl-key > span:first-child, #pl-list .ak-actkey .ak-actnote { margin-right: auto; column-gap: 6px; color: #8a93a3; }
+#pl-list .pl-key i.s { margin-right: 0; flex: none; }
+#pl-list .ak-actkey .ak-actnote::before { content: ''; flex: 0 0 12px; height: 10px; border-radius: 2px; background: #9aa3b2; }
 /* round 3: view switches look like Patch's, tip text as short bullet lines */
 html body .dt-tabs:not(.pl-chips), html body #mxs-g { display: inline-flex; background: #f1f4f8 !important; border-radius: 10px !important; padding: 3px !important; gap: 2px !important; border: 0 !important; box-shadow: none !important; }
 html body .dt-tabs:not(.pl-chips) > button, html body #mxs-g > button { font: inherit; font-size: 12px !important; font-weight: 600 !important; padding: 6px 10px !important; border-radius: 8px !important; border: 0 !important; background: transparent !important; color: #687183 !important; box-shadow: none !important; transition: color .15s, background-color .15s; }
