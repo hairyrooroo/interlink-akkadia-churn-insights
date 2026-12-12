@@ -8825,6 +8825,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   /* 7 days before vs after (the dashboard's daily data, 203 players): a visitor = any record that day; Nov 29 left out (the data ends at 18:33).
      [visitors before, after, minutes per visitor a day before, after, share of the before-week visitors who came in the after-week, days before, days after, patches inside the 14 days] */
   const W = {"P03": [37.5, 28.4, 133, 222, 0.56, 2, 7, ["P04", "P05", "P06", "P07"]], "P04": [41.0, 26.9, 146, 229, 0.45, 3, 7, ["P03", "P05", "P06", "P07"]], "P05": [43.0, 25.1, 157, 237, 0.37, 4, 7, ["P03", "P04", "P06", "P07", "P08"]], "P06": [33.7, 25.1, 177, 263, 0.29, 7, 7, ["P03", "P04", "P05", "P07", "P08"]], "P07": [32.3, 25.4, 200, 271, 0.3, 7, 7, ["P03", "P04", "P05", "P06", "P08"]], "P08": [26.9, 25.0, 229, 284, 0.41, 7, 7, ["P04", "P05", "P06", "P07"]], "P09": [15.0, 14.1, 226, 270, 0.46, 7, 7, ["P10", "P11"]], "P10": [13.1, 13.3, 235, 283, 0.56, 7, 7, ["P09", "P11"]], "P11": [13.1, 13.1, 256, 253, 0.53, 7, 7, ["P09", "P10", "P12"]], "P12": [13.3, 12.3, 283, 219, 0.43, 7, 6, ["P10", "P11", "P12b", "P13"]], "P12b": [13.1, 11.0, 240, 279, 0.41, 7, 4, ["P12", "P13"]], "P13": [11.7, 10.0, 242, 256, 0.39, 7, 2, ["P12", "P12b"]]};
+  window.__akPatchData = { R, W };
   const css = () => {
     if (document.getElementById('pc-css')) return;
     const s = document.createElement('style'); s.id = 'pc-css';
@@ -9047,6 +9048,124 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   new MutationObserver(() => { sig = ''; place(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   setInterval(place, 700);
   redirect(); place();
+})();
+</script>
+<script>
+/* Patch tab follows the picked patch (team request 12/12): pick one (chips at the top or a row of the table) and the headline, both daily charts and the card under them switch to that patch.
+   Numbers come from the patch table (7 days before vs after, beta-wide); the new/returning lists are worked out from the daily data. Battle royale keeps its own card. */
+(function () {
+  const ko = () => document.documentElement.lang === 'ko';
+  const L = (en, k) => (ko() ? k : en);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let sel = 'P12', sig = '';
+  const st = document.createElement('style');
+  st.textContent = [
+    '#ps-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 2px; }',
+    '#ps-pick button { font: inherit; font-size: 12px; display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 11px; border-radius: 999px; border: 1px solid #e3e7ee; background: #fff; color: #5b6577; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }',
+    '#ps-pick button b { font-weight: 700; color: #172033; }',
+    '#ps-pick button span { color: #939baa; font-size: 11px; }',
+    '#ps-pick button:hover { border-color: #c5ccd6; }',
+    '#ps-pick button[aria-pressed="true"] { background: #eaf7fc; border-color: #9fd8ec; color: #172033; }',
+    '#pc-card tbody tr[data-id] { cursor: pointer !important; }',
+    '#pc-card tbody tr.pc-on td { background: #eef8fc !important; }',
+    '#pc-card tbody tr.pc-on td:first-child { box-shadow: inset 3px 0 0 #25B5DF; }',
+    '.ps-ov { pointer-events: none; }',
+    '.ps-ov .ps-wk { fill: #25B5DF; fill-opacity: .06; }',
+    '.ps-ov .ps-wk.b { fill: #8ea0b8; fill-opacity: .08; }',
+    '.ps-ov text { font-size: 11px; font-weight: 600; fill: #343d4d; paint-order: stroke; stroke: #fff; stroke-width: 4px; }',
+    '.ps-hideBR .ps-br { display: none; }',
+    '#pn-card .pn-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 12px; }',
+    '#pn-card .pn-h { font-size: 12px; font-weight: 600; color: #172033; margin-bottom: 8px; }',
+    '#pn-card .pn-h em { font-style: normal; color: #8a93a3; font-weight: 500; margin-left: 4px; }',
+    '#pn-card .pn-c { display: flex; flex-wrap: wrap; gap: 5px; }',
+    '#pn-card .pn-c .mx-like { font: inherit; font-size: 11.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid #e0e4eb; background: #fff; color: #343d4d; cursor: pointer; }',
+    '#pn-card .pn-c .mx-like:hover { border-color: #9fd8ec; }',
+    '#pn-card .pn-none { font-size: 12px; color: #8a93a3; }',
+    '#pn-card .pn-n { font-size: 12px; color: #8a93a3; margin: 12px 0 0; }'
+  ].join('\n');
+  document.head.appendChild(st);
+  const dayOf = r => { const ds = (window.AKK && AKK.DATES) || []; const md = String(r[4] || r[3]).split(' ')[0].split('/').map(Number), key = String(md[0]).padStart(2, '0') + '/' + String(md[1]).padStart(2, '0'); return ds.findIndex(d => d.md === key); };
+  const nm = r => ko() ? r[1] : r[2];
+  function totals(a, z) { const PD = window.__akPD || {}; let s = 0, k = 0; for (let i = a; i <= z; i++) { let t = 0; Object.values(PD).forEach(p => { t += p.m[i] || 0; }); s += t; k++; } return k ? s / k : 0; }
+  /* overlay on a daily chart drawn with left 44 / right 12 and n days */
+  function overlay(svgEl, d, b, a, opt) {
+    if (!svgEl) return;
+    let g = svgEl.querySelector('g.ps-ov'); if (g) g.remove();
+    svgEl.classList.toggle('ps-hideBR', sel !== 'P12');
+    if (sel === 'P12' || d < 0) return;
+    const vb = svgEl.viewBox.baseVal, W = vb.width, H = vb.height, n = opt.n, l = 44, r = 12, step = (W - l - r) / n, X = i => l + i * step;
+    g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'ps-ov');
+    const T = opt.t, B = H - opt.b;
+    let s = '<rect class="ps-wk b" x="' + X(d - b).toFixed(1) + '" y="' + T + '" width="' + (b * step).toFixed(1) + '" height="' + (B - T) + '"></rect>'
+      + '<rect class="ps-wk" x="' + X(d).toFixed(1) + '" y="' + T + '" width="' + (a * step).toFixed(1) + '" height="' + (B - T) + '"></rect>'
+      + '<line x1="' + (X(d) - 1.5).toFixed(1) + '" x2="' + (X(d) - 1.5).toFixed(1) + '" y1="' + (T - 14) + '" y2="' + B + '" stroke="#25B5DF" stroke-width="1.25" stroke-dasharray="4 4"></line>';
+    if (opt.label) s += '<text x="' + (X(d) + 4).toFixed(1) + '" y="' + (T - 6) + '">' + esc(opt.label) + '</text>';
+    (opt.avgs || []).forEach(([i0, i1, v]) => { const y = opt.Y(v); s += '<line x1="' + X(i0).toFixed(1) + '" x2="' + (X(i1) - 3).toFixed(1) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#42526d" stroke-width="1.5"></line><text x="' + ((X(i0) + X(i1)) / 2).toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle">' + Math.round(v).toLocaleString('en-US') + '</text>'; });
+    g.innerHTML = s; svgEl.appendChild(g);
+  }
+  /* mark the battle-royale-only parts of the two charts so they can step aside */
+  function markBR(svgEl) {
+    if (!svgEl || svgEl.__psBR) return; svgEl.__psBR = 1;
+    svgEl.querySelectorAll('line[stroke="#25B5DF"][stroke-dasharray], line[stroke="#42526d"], text.pt-note, text.pt-avg').forEach(e => e.classList.add('ps-br'));
+  }
+  function lists(d, a) {
+    const PD = window.__akPD || {}, z = d + a - 1, fresh = [], back = [];
+    Object.keys(PD).sort().forEach(id => { const t = PD[id].t; const firstI = t.findIndex(v => v > 0); if (firstI < 0) return;
+      const inAfter = t.slice(d, z + 1).some(v => v > 0); if (!inAfter) return;
+      if (firstI >= d) { fresh.push(id); return; }
+      const wk = t.slice(Math.max(0, d - 7), d).some(v => v > 0); if (!wk) back.push(id); });
+    return { fresh, back };
+  }
+  function tick() {
+    const v = document.getElementById('v-patch'), PDt = window.__akPatchData; if (!v || v.hidden || !PDt) return;
+    const R = PDt.R, W = PDt.W, r = R.find(x => x[0] === sel) || R.find(x => x[0] === 'P12'), w = W[r[0]]; if (!r || !w) return;
+    const d = dayOf(r), b = w[5], a = w[6];
+    /* chips */
+    let pick = document.getElementById('ps-pick');
+    if (!pick) { pick = document.createElement('div'); pick.id = 'ps-pick'; pick.addEventListener('click', e => { const bt = e.target.closest('[data-p]'); if (!bt) return; sel = bt.dataset.p; sig = ''; tick(); }); }
+    const vh = v.querySelector('.vhead'); if (vh && vh.nextElementSibling !== pick) vh.after(pick);
+    const pc = document.getElementById('pc-card');
+    if (pc && !pc.__ps) { pc.__ps = 1; pc.addEventListener('click', e => { const tr = e.target.closest('tbody tr[data-id]'); if (!tr) return; sel = tr.dataset.id; sig = ''; tick(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (er) {} }); }
+    if (pc) pc.querySelectorAll('tbody tr[data-id]').forEach(tr => tr.classList.toggle('pc-on', tr.dataset.id === sel));
+    const s = JSON.stringify([sel, document.documentElement.lang, !!document.querySelector('#pt-chart svg g.ps-ov'), !!document.querySelector('#pt-chart2 svg g.ps-ov'), (document.querySelector('#pt-chart svg') || {}).__psBR]);
+    if (s === sig) return; sig = s;
+    pick.innerHTML = R.filter(x => W[x[0]]).map(x => '<button type="button" data-p="' + x[0] + '" aria-pressed="' + (x[0] === sel) + '"><b>' + esc(nm(x)) + '</b><span>' + esc(String(x[4] || x[3]).split(' ')[0]) + '</span></button>').join('');
+    /* headline */
+    const tb = totals(d - b, d - 1), ta = totals(d, d + a - 1), chg = Math.round((ta / (tb || 1) - 1) * 100), ov = (w[7] || []).length, br = r[0] === 'P12';
+    const h1 = document.getElementById('pt-title'), q = v.querySelector('.vhead .q');
+    if (h1) h1.innerHTML = '<em>' + Math.abs(chg) + '%</em> ' + (ko()
+      ? (chg < 0 ? '감소한' : '늘어난') + ' 하루 이용 시간 · ' + esc(nm(r)) + (br ? ' 추가' : '') + ' 전후 1주' + (br ? ' · 하락은 그 전부터' : ov ? ' · 다른 패치 ' + ov + '개와 겹침' : '')
+      : (chg < 0 ? 'less' : 'more') + ' playtime a day, the week before vs after ' + esc(nm(r)) + (br ? ' · already falling before' : ov ? ' · overlaps ' + ov + ' other patch' + (ov > 1 ? 'es' : '') : ''));
+    if (q) q.textContent = L('What changed after ' + nm(r) + ' (' + String(r[4] || r[3]).split(' ')[0] + ')?', nm(r) + ' (' + String(r[4] || r[3]).split(' ')[0] + ') 뒤 무엇이 바뀌었나?');
+    /* daily playtime chart */
+    const s1 = document.querySelector('#pt-chart svg'), s2 = document.querySelector('#pt-chart2 svg');
+    markBR(s1); markBR(s2);
+    const Y1 = vv => 26 + (1 - vv / 10000) * (230 - 26 - 30);
+    overlay(s1, d, b, a, { n: 49, t: 26, b: 30, label: nm(r), Y: Y1, avgs: [[d - b, d, tb], [d, d + a, ta]] });
+    overlay(s2, d, b, a, { n: 49, t: 14, b: 30, Y: vv => 14 + (1 - vv / 50) * (170 - 14 - 30) });
+    /* the find line under each chart */
+    const pt = document.getElementById('pt-card');
+    if (pt) { const f = pt.querySelector(':scope > .ty-head'); if (f) { if (f.__orig == null) f.__orig = f.innerHTML; if (br) { if (f.__mine) { f.innerHTML = f.__orig; f.__mine = 0; } } else { f.__mine = 1; const bm = tb, am = ta; f.innerHTML = '<b>' + L(am < bm ? 'Less playtime after ' + nm(r) : 'More playtime after ' + nm(r), nm(r) + ' 뒤 이용 시간 ' + (am < bm ? '감소' : '증가')) + '</b> · ' + Math.round(bm).toLocaleString('en-US') + ' → ' + Math.round(am).toLocaleString('en-US') + L(' min a day', '분/일') + ' (' + (chg > 0 ? '+' : '') + chg + '%) · ' + L('visitors ', '접속자 ') + w[0] + ' → ' + w[1] + L(' a day', '명/일'); } }
+      const f2 = pt.querySelectorAll('.ty-head')[1]; if (f2) { if (f2.__orig == null) f2.__orig = f2.innerHTML; if (br) { if (f2.__mine) { f2.innerHTML = f2.__orig; f2.__mine = 0; } } else { f2.__mine = 1; f2.innerHTML = '<b>' + L(w[1] < w[0] ? 'Fewer players after ' + nm(r) : 'More players after ' + nm(r), nm(r) + ' 뒤 접속자 ' + (w[1] < w[0] ? '감소' : '증가')) + '</b> · ' + w[0] + ' → ' + w[1] + L(' a day', '명/일') + ' · ' + L('came back ', '앞 7일 접속자 중 다시 옴 ') + Math.round(w[4] * 100) + '%'; } } }
+    /* card under the charts: battle royale players, or who arrived after this patch */
+    const brc = document.getElementById('br-card');
+    if (brc) brc.style.display = br ? '' : 'none';
+    let pn = document.getElementById('pn-card');
+    if (!br) {
+      if (!pn) { pn = document.createElement('div'); pn.className = 'card'; pn.id = 'pn-card'; }
+      if (brc && brc.nextElementSibling !== pn) brc.after(pn);
+      pn.style.display = '';
+      const lsx = lists(d, a), chips = ids => ids.length ? ids.map(id => '<button type="button" class="mx-like" data-id="' + id + '">' + id + '</button>').join('') : '<span class="pn-none">' + L('None', '없음') + '</span>';
+      pn.innerHTML = '<div class="card-top"><h2 class="title">' + L('Who came in the ' + a + ' days after ' + nm(r), nm(r) + ' 뒤 ' + a + '일 동안 온 사람') + '</h2></div>'
+        + '<div class="pn-g"><div><div class="pn-h">' + L('First visit', '처음 온 사람') + '<em>' + lsx.fresh.length + L('', '명') + '</em></div><div class="pn-c">' + chips(lsx.fresh) + '</div></div>'
+        + '<div><div class="pn-h">' + L('Came back after 7+ days away', '7일 이상 쉬다 다시 온 사람') + '<em>' + lsx.back.length + L('', '명') + '</em></div><div class="pn-c">' + chips(lsx.back) + '</div></div></div>'
+        + '<p class="pn-n">' + L('From the daily data · people only, no proof the patch brought them' + (ov ? ' · ' + ov + ' other patch' + (ov > 1 ? 'es' : '') + ' in the same 2 weeks' : ''), '일별 데이터 기준 · 패치 때문에 왔다는 뜻은 아님' + (ov ? ' · 같은 2주에 다른 패치 ' + ov + '개' : '')) + '</p>';
+    } else if (pn) pn.style.display = 'none';
+  }
+  new MutationObserver(() => { sig = ''; }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  addEventListener('akk:data', () => { sig = ''; });
+  setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
+  addEventListener('hashchange', () => setTimeout(tick, 80));
 })();
 </script>
 </body>
