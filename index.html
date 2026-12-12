@@ -8533,7 +8533,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 })();
 </script>
 <script>
-/* Patch tab: before and after each patch (the team's patch analysis, 12/12). Fixed numbers for the whole beta: 72 hours before vs after each patch,
+/* Patch tab: before and after each patch (the team's patch analysis, 12/12). Fixed numbers for the whole beta: activity ratios are 7 days before vs after each patch (raw logs),
    a player counts as visiting in an hour with 300+ movement records, ratios are per active hour (after ÷ before). */
 (function () {
   const ko = () => document.documentElement.lang === 'ko';
@@ -8541,18 +8541,18 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   /* id, KO name, EN name, note date, log time (null = assumed 00:00), visitors before/after, minutes per player a day before/after,
      attack, mining, crafting, deaths, quest changes (after ÷ before), share of earlier players who came back (null = none yet), KO note, EN note */
   const R = [
-    ['P03', '이동 및 채굴', 'Travel and mining', '10/14', null, 36, 38.3, 97, 133, 1.59, 1.58, 2.07, 1.44, 0.90, null, '신규 유입이 많던 때라 패치 효과를 따로 볼 수 없음', 'Many new players were arriving, so the patch cannot be separated out'],
-    ['P04', '채팅·제작 비용', 'Chat and crafting cost', '10/15', null, 36.7, 29, 109, 147, 1.76, 1.80, 1.83, 1.42, 1.37, null, '파티 명령·가방 확장 기록이 이때 처음 나옴 · 신규 유입이 줄던 때와 겹침', 'Party commands and bag expansion first show up here · overlaps with new arrivals dropping'],
-    ['P05', '장비·칭호·보스', 'Gear, titles, boss', '10/16', null, 45, 18, 116, 206, 1.79, 1.83, 1.54, 1.69, 2.12, 0.75, '신규 유입이 하루 20명대에서 2~3명으로 꺾인 때 · 남은 사람의 시간당 활동은 늘어남', 'New arrivals fell from 20+ to 2–3 a day · those who stayed did more per hour'],
-    ['P06', '성장·10개 언어', 'Growth, 10 languages', '10/19', null, 18, 23.3, 206, 219, 0.75, 0.71, 0.90, 1.09, 0.76, 0.71, '접속자 회복 시작', 'Visitors start to recover'],
-    ['P07', '동료·네더', 'Companions, Nether', '10/20', null, 17.3, 25.7, 209, 197, 0.79, 0.74, 0.91, 1.03, 0.76, 0.68, '접속자가 잠깐 회복한 때', 'Visitors picked up for a while'],
-    ['P08', '친구·도감', 'Friends, collection book', '10/22', null, 23.3, 20.3, 219, 201, 0.97, 0.91, 1.09, 1.22, 1.04, 0.61, '10/21 신규 13명 대부분이 한 번만 오고 끝난 때와 겹쳐 유지가 낮음', 'Overlaps with most of 13 new players on 10/21 visiting once, so fewer stayed'],
-    ['P09', '날개·보물·바자', 'Wings, chests, bazaar', '11/13', '11/13 17시', 10.3, 11.7, 146, 215, 0.87, 0.90, 0.95, 0.69, 1.07, 0.71, '채팅 시간당 0.6 → 3.0건 (72시간) · 바자·보물상자는 11/13부터, 날개는 11/16 13시부터 로그에 나옴', 'Chat 0.6 → 3.0 an hour (72 hours) · bazaar and chests from 11/13, wings only from 11/16 13:00 in the logs'],
-    ['P10', '문·창문·작업대', 'Doors, windows, workshops', '11/16', '11/16 13시', 11, 15.3, 213, 157, 0.76, 0.75, 0.79, 0.67, 0.57, 0.87, '퀘스트 ×0.57 · 다음 날 패치와 겹쳐 따로 볼 수 없음', 'Quests ×0.57 · the next day\'s patch overlaps, so they cannot be told apart'],
-    ['P11', '레벨 500·화기', 'Level 500, firearms', '11/17', '11/17 19시', 11.7, 13.7, 186, 171, 0.73, 0.78, 0.75, 0.61, 0.59, 0.86, '활동 강도는 계속 내려가는 추세', 'Activity per hour keeps falling'],
-    ['P12', '배틀로얄', 'Battle royale', '11/25', '11/23 19시', 9.7, 13, 173, 144, 0.46, 0.44, 0.38, 0.45, 0.41, 0.79, '노트보다 이틀 먼저 열림 · 접속 시간의 42%가 배틀로얄 · 사람 참여자 하루 4~9명, 나머지는 봇 · 배틀로얄 시간을 빼도 공격이 절반대라 11/13부터 이어진 하락에 한 단계 더해진 모양', 'Opened two days before its note · 42% of play time was battle royale · 4–9 people a day, bots fill the rest · attacks were about half even outside it, so it adds a step to a drop that began on 11/13'],
-    ['P12b', '활·화기 밸런스·제작', 'Bow and firearm balance, crafting', '11/25', '11/25 16시', 12.7, 9.7, 119, 190, 0.72, 0.73, 0.54, 0.52, 0.54, 0.67, '접속자는 줄고 한 사람이 오래 함 · 배틀로얄과 같은 주라 분리 안 됨', 'Fewer visitors, each staying longer · same week as the battle royale, so not separable'],
-    ['P13', '월드 탐험', 'World exploration', '11/27', '11/27 20시', 10, 11, 173, 138, 1.13, 1.20, 1.02, 1.03, 1.31, 0.85, '뒤 48시간뿐 · 포털 이동 111건으로 아직 거의 안 쓰임', 'Only 48 hours after · 111 portal trips, barely used yet']
+    ['P03', '이동 및 채굴', 'Travel and mining', '10/14', null, 36, 38.3, 97, 133, 1.78, 1.77, 2.29, 1.79, 1.19, null, '신규 유입이 많던 때라 패치 효과를 따로 볼 수 없음', 'Many new players were arriving, so the patch cannot be separated out'],
+    ['P04', '채팅·제작 비용', 'Chat and crafting cost', '10/15', null, 36.7, 29, 109, 147, 1.72, 1.71, 1.86, 1.80, 1.44, null, '파티 명령·가방 확장 기록이 이때 처음 나옴 · 신규 유입이 줄던 때와 겹침', 'Party commands and bag expansion first show up here · overlaps with new arrivals dropping'],
+    ['P05', '장비·칭호·보스', 'Gear, titles, boss', '10/16', null, 45, 18, 116, 206, 1.50, 1.47, 1.53, 1.80, 1.57, 0.75, '신규 유입이 하루 20명대에서 2~3명으로 꺾인 때 · 남은 사람의 시간당 활동은 늘어남', 'New arrivals fell from 20+ to 2–3 a day · those who stayed did more per hour'],
+    ['P06', '성장·10개 언어', 'Growth, 10 languages', '10/19', null, 18, 23.3, 206, 219, 1.05, 0.97, 1.23, 1.65, 1.11, 0.71, '신규 유입기에서 정착기로 넘어가는 때 · 사망 배율이 높음', 'New arrivals giving way to settled players · deaths per hour up'],
+    ['P07', '동료·네더', 'Companions, Nether', '10/20', null, 17.3, 25.7, 209, 197, 1.06, 0.96, 1.15, 1.68, 1.16, 0.68, '10/21 신규 유입이 잠깐 늘었던 때와 겹침', 'Overlaps with a short burst of new players on 10/21'],
+    ['P08', '친구·도감', 'Friends, collection book', '10/22', null, 23.3, 20.3, 219, 201, 0.90, 0.79, 0.94, 1.37, 0.96, 0.61, '10/21 신규 13명 대부분이 한 번만 오고 끝난 때와 겹쳐 유지가 낮음', 'Overlaps with most of 13 new players on 10/21 visiting once, so fewer stayed'],
+    ['P09', '날개·보물·바자', 'Wings, chests, bazaar', '11/13', '11/13 17시', 10.3, 11.7, 146, 215, 0.78, 0.77, 0.67, 0.62, 0.68, 0.71, '채팅 시간당 0.6 → 3.0건 (앞뒤 72시간) · 바자·보물상자는 11/13부터, 날개는 11/16 13시부터 로그에 나옴', 'Chat 0.6 → 3.0 an hour (72 hours) · bazaar and chests from 11/13, wings only from 11/16 13:00 in the logs'],
+    ['P10', '문·창문·작업대', 'Doors, windows, workshops', '11/16', '11/16 13시', 11, 15.3, 213, 157, 0.83, 0.87, 1.09, 0.64, 0.87, 0.87, '다음 날 패치와 겹쳐 따로 볼 수 없음 · 제작만 조금 늘어남', 'The next day\'s patch overlaps, so they cannot be told apart · only crafting went up a little'],
+    ['P11', '레벨 500·화기', 'Level 500, firearms', '11/17', '11/17 19시', 11.7, 13.7, 186, 171, 0.81, 0.86, 1.07, 0.64, 0.85, 0.86, '활동 강도는 계속 내려가는 추세', 'Activity per hour keeps falling'],
+    ['P12', '배틀로얄', 'Battle royale', '11/25', '11/23 19시', 9.7, 13, 173, 144, 0.65, 0.65, 0.62, 0.64, 0.73, 0.79, '노트보다 이틀 먼저 열림 · 접속 시간의 42%가 배틀로얄 · 사람 참여자 하루 4~9명, 나머지는 봇 · 활동 감소는 11/13부터 이어진 하락 위에 얹힌 모양', 'Opened two days before its note · 42% of play time was battle royale · 4–9 people a day, bots fill the rest · the drop sits on top of a fall that began on 11/13'],
+    ['P12b', '활·화기 밸런스·제작', 'Bow and firearm balance, crafting', '11/25', '11/25 16시', 12.7, 9.7, 119, 190, 0.67, 0.66, 0.59, 0.59, 0.65, 0.67, '접속자는 줄고 한 사람이 오래 함 · 배틀로얄과 같은 주라 분리 안 됨', 'Fewer visitors, each staying longer · same week as the battle royale, so not separable'],
+    ['P13', '월드 탐험', 'World exploration', '11/27', '11/27 20시', 10, 11, 173, 138, 0.72, 0.74, 0.41, 0.51, 0.57, 0.85, '뒤 48시간뿐 · 포털 이동 111건으로 아직 거의 안 쓰임', 'Only 48 hours after · 111 portal trips, barely used yet']
   ];
   /* 7 days before vs after (the dashboard's daily data, 203 players): a visitor = any record that day; Nov 29 left out (the data ends at 18:33).
      [visitors before, after, minutes per visitor a day before, after, share of the before-week visitors who came in the after-week, days before, days after, patches inside the 14 days] */
@@ -8594,7 +8594,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const n1 = v => v.toFixed(1);
   const arrow = (a, b) => '<span class="' + (b > a ? 'pc-up' : b < a ? 'pc-dn' : '') + '">' + n1(a) + ' → ' + n1(b) + '</span>';
   function html() {
-    const head = '<tr class="pc-top"><th colspan="2"></th><th colspan="4" class="pc-span">' + L('7 days before → after · a visitor = any record that day', '앞뒤 7일 · 그날 기록 1건 이상 = 접속') + '</th><th colspan="5" class="pc-span c">' + L('72 hours before → after · per active hour', '앞뒤 72시간 · 활동 1시간당') + '</th></tr>'
+    const head = '<tr class="pc-top"><th colspan="2"></th><th colspan="4" class="pc-span">' + L('7 days before → after · a visitor = any record that day', '앞뒤 7일 · 그날 기록 1건 이상 = 접속') + '</th><th colspan="5" class="pc-span c">' + L('7 days before → after · per active hour', '앞뒤 7일 · 활동 1시간당') + '</th></tr>'
       + '<tr><th>' + L('Patch', '패치') + '</th><th>' + L('Note · in the logs', '노트 · 로그 적용') + '</th><th>' + L('Visitors a day', '하루 접속자') + '</th><th>' + L('Min per visitor a day', '1인 하루 이용 분') + '</th><th>' + L('Came back', '앞 7일 접속자 중 다시 옴') + '</th><th>' + L('Other patches inside', '겹친 패치') + '</th>'
       + ['Attacks|공격', 'Mining|채굴', 'Crafting|제작', 'Deaths|사망', 'Quests|퀘스트'].map(x => '<th class="c">' + L(x.split('|')[0], x.split('|')[1]) + '</th>').join('') + '</tr>';
     const grp = (en, kr, sen, skr) => '<tr class="pc-grp"><td colspan="11"><b>' + L(en, kr) + '</b>' + L(sen, skr) + '</td></tr>';
@@ -8625,7 +8625,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
           '접속자·이용 분·다시 옴 = 패치 날짜 앞뒤 7일 · 그날 기록 1건 이상이면 접속 (위 그래프와 같은 기준) · 11/29는 18시까지만 있어 뺌',
           '앞 7일 접속자 중 다시 옴 = 앞 7일에 한 번이라도 온 사람 중 뒤 7일에도 온 비율',
           '겹친 패치 = 앞뒤 7일 안에 들어온 다른 패치 · 이 경우 효과를 나눠 볼 수 없음',
-          '공격~퀘스트 = 앞뒤 72시간, 활동 1시간당 횟수의 후 ÷ 전 (원본 로그) · 빨강 = 줄어듦, 파랑 = 늘어남',
+          '공격~퀘스트 = 앞뒤 7일, 활동 1시간당 횟수의 후 ÷ 전 · 활동 시간 = 한 시간에 이동 기록 300건 이상 · 원본 로그의 모든 플레이어 · 빨강 = 줄어듦, 파랑 = 늘어남',
+          '사망은 초반 ×1.4~1.8, 11/13 이후 ×0.5~0.6 · 패치보다 신규 유입기와 정착기의 차이일 수 있음',
           '11/13 이후 = 로그의 빌드 교체 시각 · 10/14~10/22 = 노트 날짜 00시로 가정',
           '11/27은 뒤 이틀뿐',
           '하루 접속자 7~25명이라 방향만 보는 용도',
@@ -8635,7 +8636,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
           'Visitors, minutes and came back = 7 days before vs after the patch date · any record that day counts (same as the chart above) · Nov 29 left out (ends at 18:33)',
           'Came back = of players who visited in the 7 days before, the share who also visited in the 7 days after',
           'Other patches inside = patches within those 14 days · their effects cannot be told apart',
-          'Attacks to quests = 72 hours before vs after, per active hour, after ÷ before (raw logs) · red = fewer, blue = more',
+          'Attacks to quests = 7 days before vs after, per active hour, after ÷ before · active hour = 300+ movement records · every player in the raw logs · red = fewer, blue = more',
+          'Deaths ×1.4–1.8 early and ×0.5–0.6 from Nov 13 · may reflect new vs settled players more than the patches',
           'From Nov 13 = build change time in the logs · Oct 14 – 22 = 00:00 on the note date, assumed',
           'Nov 27 has only two days after',
           '7–25 visitors a day, so read only the direction',
@@ -8649,7 +8651,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (s === sig) return; sig = s;
     c.querySelector('#pc-t').textContent = L('Before and after each patch', '패치별 전후 변화');
     c.querySelector('#pc-lg').innerHTML = '<span><i style="background:linear-gradient(90deg,rgba(239,89,101,.5),rgba(239,89,101,.08))"></i>' + L('Fewer', '줄어듦') + '</span><span><i style="background:linear-gradient(90deg,rgba(37,181,223,.08),rgba(37,181,223,.5))"></i>' + L('More', '늘어남') + '</span>';
-    c.querySelector('#pc-f').innerHTML = '<b>' + L('Attacks, mining and crafting per hour fell after every patch from Nov 13 to Nov 25', '11/13 ~ 11/25 패치 뒤 공격·채굴·제작이 매번 줄어듦') + '</b> · ' + L('after the battle royale, attacks ×0.46 and crafting ×0.38 · visitors 13.3 → 12.3 a day (7 days each side)', '배틀로얄 뒤 공격 ×0.46, 제작 ×0.38 · 앞뒤 7일 하루 접속자 13.3 → 12.3명');
+    c.querySelector('#pc-f').innerHTML = '<b>' + L('Attacks, mining, deaths and quests per hour fell after every patch from Nov 13', '11/13 이후 모든 패치 뒤 공격·채굴·사망·퀘스트 감소') + '</b> · ' + L('battle royale ×0.65, on top of a drop already under way · visitors 13.3 → 12.3 a day', '배틀로얄 ×0.65 안팎은 이미 이어지던 하락 위 · 하루 접속자 13.3 → 12.3명');
     c.querySelector('#pc-b').innerHTML = html();
   }
   setInterval(tick, 600); (window.__akFast = window.__akFast || []).push(tick);
