@@ -7638,6 +7638,22 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const mu = keys.map(k => mean(raw.map(r => r[k]))), sd = keys.map((k, i) => Math.sqrt(mean(raw.map(r => (r[k] - mu[i]) ** 2))) || 1);
     const Z = r => keys.map((k, i) => (r[k] - mu[i]) / sd[i]);
     const V = pca(raw.map(Z));
+    /* PCA signs are arbitrary: flip this model's axes so the players it shares with the 전체 map stay on the same side (stable, whatever order the buttons are pressed) */
+    if (model !== 'main') try {
+      const PM = C.patterns(R.ps, 'main');
+      if (PM && !PM.few && PM.pop && PM.pop.length) {
+        const mk = PM.keys, mr = PM.pop.map(p => C.feats(p));
+        const mmu = mk.map(k => mean(mr.map(r => r[k]))), msd = mk.map((k, i) => Math.sqrt(mean(mr.map(r => (r[k] - mmu[i]) ** 2))) || 1);
+        const MV = pca(mr.map(r => mk.map((k, i) => (r[k] - mmu[i]) / msd[i])));
+        const nrm = a => { const lo = Math.min(...a), hi = Math.max(...a); return a.map(v => (v - lo) / ((hi - lo) || 1)); };
+        const mpos = {}; { const xy = mr.map(r => { const z = mk.map((k, i) => (r[k] - mmu[i]) / msd[i]); return [0, 1].map(c => z.reduce((s, x, i) => s + x * MV[c][i], 0)); }); const nx = nrm(xy.map(q => q[0])), ny = nrm(xy.map(q => q[1])); PM.pop.forEach((p, i) => { mpos[p.id] = [nx[i], ny[i]]; }); }
+        const zs = raw.map(Z), base = [0, 1].map(c => zs.map(z => z.reduce((s, x, i) => s + x * V[c][i], 0)));
+        let best = [1, 1], bd = Infinity;
+        [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([a, b]) => { const nx = nrm(base[0].map(v => v * a)), ny = nrm(base[1].map(v => v * b)); let d = 0; P.pop.forEach((p, i) => { const q = mpos[p.id]; if (q) d += (nx[i] - q[0]) ** 2 + (ny[i] - q[1]) ** 2; }); if (d < bd - 1e-9) { bd = d; best = [a, b]; } });
+        if (best[0] < 0) V[0] = V[0].map(x => -x);
+        if (best[1] < 0) V[1] = V[1].map(x => -x);
+      }
+    } catch (e) {}
     const proj = z => [z.reduce((s, x, i) => s + x * V[0][i], 0), z.reduce((s, x, i) => s + x * V[1][i], 0)];
     const gOf = {}; P.groups.forEach((g, j) => g.mem.forEach(p => { gOf[p.id] = j; }));
     const sOf = {}; (P.stay || []).forEach(x => { sOf[x.id] = x; });
@@ -7749,29 +7765,94 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     });
     const op = id => has && !has.has(id) ? ' style="opacity:.18"' : '';
     D.stay.forEach(p => { s += '<circle class="pt s' + (show.stay ? '' : ' off') + '" data-id="' + p.id + '" cx="' + X(p.xy[0]).toFixed(1) + '" cy="' + Y(p.xy[1]).toFixed(1) + '" r="4.5" fill="' + STAY + '" stroke="#fff" stroke-width="1.5"' + op(p.id) + '></circle>'; });
-    D.out.forEach(p => { const g = D.groups[p.j] || { col: '#8a93a3' }; s += '<circle class="pt o' + (show.out ? '' : ' off') + '" data-id="' + p.id + '" cx="' + X(p.xy[0]).toFixed(1) + '" cy="' + Y(p.xy[1]).toFixed(1) + '" r="5" fill="' + g.col + '" stroke="#fff" stroke-width="1.5"' + op(p.id) + '></circle>'; });
+    D.out.forEach(p => { const g = D.groups[p.j] || { col: '#8a93a3' }; s += '<circle class="pt o' + (show.out ? '' : ' off') + '" data-id="' + p.id + '" data-j="' + p.j + '" cx="' + X(p.xy[0]).toFixed(1) + '" cy="' + Y(p.xy[1]).toFixed(1) + '" r="5" fill="' + g.col + '" stroke="#fff" stroke-width="1.5"' + op(p.id) + '></circle>'; });
     D.groups.forEach(g => {
       const ps = D.out.filter(p => p.j === g.j); if (!ps.length) return;
       const cx = mean(ps.map(p => X(p.xy[0]))), cy = mean(ps.map(p => Y(p.xy[1])));
       s += '<text class="gl' + (show.out ? '' : ' off') + '" x="' + cx.toFixed(1) + '" y="' + (cy - 12).toFixed(1) + '" text-anchor="middle">' + esc(g.code) + '</text>';
     });
-    /* switching model or redrawing: each player's dot glides from where it was, others fade in or out */
-    const old = new Map(); svg.querySelectorAll('circle.pt').forEach(e => { const b = e.getBBox(); old.set(e.dataset.id, [b.x + b.width / 2, b.y + b.height / 2, getComputedStyle(e).fill, e.getAttribute('r')]); });
+    /* switching model: every player's dot moves from where it was; each new area is redrawn around its moving dots every frame; old grid and areas fade out underneath */
+    const old = new Map(); svg.querySelectorAll('circle.pt').forEach(e => { old.set(e.dataset.id, [+e.getAttribute('cx'), +e.getAttribute('cy'), e.getAttribute('fill'), +e.getAttribute('r') || 5, e.classList.contains('s')]); });
     const glide = old.size && !matchMedia('(prefers-reduced-motion: reduce)').matches && svg.__mdl !== undefined && svg.__mdl !== model;
     svg.__mdl = model;
+    let ghostG = null;
+    if (glide) { ghostG = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svg.querySelectorAll('.hull, .mm-g, .mm-0, .mm-0t, .ax-t').forEach(e => { const k = e.cloneNode(true); k.removeAttribute('data-j'); k.classList.remove('hull'); k.style.transition = 'none'; k.style.pointerEvents = 'none'; ghostG.appendChild(k); }); }
     svg.innerHTML = s;
-    if (glide) {
-      const EZ = 'cubic-bezier(.2,.7,.2,1)', pts = [...svg.querySelectorAll('circle.pt')], want = pts.map(e => e.style.opacity);
-      pts.forEach(e => { const o = old.get(e.dataset.id); e.style.transition = 'none'; if (o) { e.style.cx = o[0] + 'px'; e.style.cy = o[1] + 'px'; e.style.fill = o[2]; } else { e.style.opacity = '0'; e.style.r = '0px'; } });
-      const ghosts = []; old.forEach((o, id) => { if (svg.querySelector('circle.pt[data-id="' + id + '"]')) return; const g = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); g.setAttribute('cx', o[0]); g.setAttribute('cy', o[1]); g.setAttribute('r', o[3]); g.setAttribute('fill', o[2]); g.setAttribute('stroke', '#fff'); g.setAttribute('stroke-width', '1.5'); g.style.pointerEvents = 'none'; svg.appendChild(g); ghosts.push(g); });
-      const late = [...svg.querySelectorAll('.hull, .gl, .mm-g, .mm-0, .mm-0t, .ax-t')]; late.forEach(e => { e.__op = e.style.opacity; e.style.transition = 'none'; e.style.opacity = '0'; });
-      svg.getBoundingClientRect();
-      requestAnimationFrame(() => {
-        pts.forEach((e, i) => { e.style.transition = 'cx .65s ' + EZ + ', cy .65s ' + EZ + ', fill .45s ease, opacity .45s ease, r .45s ' + EZ; e.style.cx = e.getAttribute('cx') + 'px'; e.style.cy = e.getAttribute('cy') + 'px'; e.style.fill = e.getAttribute('fill'); e.style.opacity = want[i]; e.style.r = ''; });
-        ghosts.forEach(g => { g.style.transition = 'opacity .35s ease, r .35s ease'; g.style.opacity = '0'; g.style.r = '0px'; });
-        late.forEach(e => { e.style.transition = 'opacity .45s ease .3s'; e.style.opacity = e.__op || ''; });
-        setTimeout(() => { ghosts.forEach(g => g.remove()); pts.forEach(e => { e.style.transition = ''; e.style.cx = ''; e.style.cy = ''; e.style.fill = ''; }); late.forEach(e => { e.style.transition = ''; }); }, 800);
+    /* group names: put each where it covers no dot, close to its group */
+    (function placeLabels() {
+      const dots = [...svg.querySelectorAll('circle.pt:not(.off)')].map(e => [+e.getAttribute('cx'), +e.getAttribute('cy'), (+e.getAttribute('r') || 5) + 2]);
+      const taken = [], xL = M.l - 10, xR = W - M.r + 10, yT = M.t - 6, yB = H - M.b + 6;
+      svg.querySelectorAll('text.gl').forEach((t, gi) => {
+        const g = D.groups[gi]; if (!g) return;
+        const mem = D.out.filter(p => p.j === g.j).map(p => [X(p.xy[0]), Y(p.xy[1])]); if (!mem.length) return;
+        const cx = mean(mem.map(q => q[0])), cy = mean(mem.map(q => q[1]));
+        let w = 60; try { w = t.getComputedTextLength() + 8; } catch (e) {}
+        const hh = 17, hl = hull(mem);
+        const inside = (x, y) => { if (hl.length < 3) return false; let o = false; for (let i = 0, k = hl.length - 1; i < hl.length; k = i++) { const [xi, yi] = hl[i], [xk, yk] = hl[k]; if ((yi > y) !== (yk > y) && x < (xk - xi) * (y - yi) / (yk - yi) + xi) o = !o; } return o; };
+        let best = null, bs = Infinity;
+        for (let dy = -90; dy <= 90; dy += 6) for (let dx = -150; dx <= 150; dx += 6) {
+          const x = cx + dx, y = cy + dy, bx0 = x - w / 2, bx1 = x + w / 2, by0 = y - hh / 2, by1 = y + hh / 2;
+          let sc = Math.hypot(dx, dy * 1.3);
+          if (bx0 < xL || bx1 > xR || by0 < yT || by1 > yB) sc += 1e5;
+          dots.forEach(([px, py, r]) => { const nx = Math.max(bx0, Math.min(px, bx1)), ny = Math.max(by0, Math.min(py, by1)); if ((nx - px) ** 2 + (ny - py) ** 2 < r * r) sc += 1e4; });
+          taken.forEach(([a0, b0, a1, b1]) => { if (bx0 < a1 + 4 && bx1 > a0 - 4 && by0 < b1 + 2 && by1 > b0 - 2) sc += 5e4; });
+          if (!inside(x, y)) sc += 30;
+          if (sc < bs) { bs = sc; best = [x, y, bx0, by0, bx1, by1]; }
+        }
+        if (!best) return;
+        taken.push(best.slice(2));
+        t.setAttribute('x', best[0].toFixed(1)); t.setAttribute('y', (best[1] + 4.5).toFixed(1));
       });
+      /* the "Churned average" note sits beside the dashed 0 line, at the first height where it covers no dot or name */
+      const z = svg.querySelector('text.mm-0t');
+      if (z) {
+        let w = 70; try { w = z.getComputedTextLength(); } catch (e) {}
+        const x0 = +z.getAttribute('x'), hit = (bx0, by0, bx1, by1) => dots.some(([px, py, r]) => { const nx = Math.max(bx0, Math.min(px, bx1)), ny = Math.max(by0, Math.min(py, by1)); return (nx - px) ** 2 + (ny - py) ** 2 < r * r; }) || taken.some(([a0, b0, a1, b1]) => bx0 < a1 + 2 && bx1 > a0 - 2 && by0 < b1 && by1 > b0);
+        let done = false;
+        for (let y = M.t + 12; y <= H - M.b - 4 && !done; y += 6) for (const side of [1, -1]) {
+          const bx0 = side > 0 ? x0 - 2 : x0 - 12 - w - 2, bx1 = bx0 + w + 4;
+          if (bx0 < M.l - 10 || bx1 > W - M.r + 10 || hit(bx0, y - 11, bx1, y + 3)) continue;
+          z.setAttribute('y', y); if (side < 0) { z.setAttribute('x', (x0 - 12).toFixed(1)); z.setAttribute('text-anchor', 'end'); }
+          done = true; break;
+        }
+      }
+    })();
+    if (svg.__tw) { cancelAnimationFrame(svg.__tw); svg.__tw = 0; }
+    if (glide) {
+      svg.insertBefore(ghostG, svg.firstChild.nextSibling);
+      const pts = [...svg.querySelectorAll('circle.pt')], hulls = [...svg.querySelectorAll('polygon.hull')], late = [...svg.querySelectorAll('.gl, .mm-g, .mm-0, .mm-0t, .ax-t')];
+      const ctr = {}; /* where a newcomer appears: the old spot of its new group's shared players */
+      pts.forEach(e => { const o = old.get(e.dataset.id), j = e.dataset.j; if (o && j != null) { (ctr[j] = ctr[j] || [0, 0, 0]); ctr[j][0] += o[0]; ctr[j][1] += o[1]; ctr[j][2]++; } });
+      /* players only in the old map hand their dot to the nearest player only in the new map (Fighter, Builder and Explorer share nobody), so every dot travels instead of popping */
+      const leave = []; old.forEach((o, id) => { if (!svg.querySelector('circle.pt[data-id="' + id + '"]')) leave.push(o); });
+      const arrive = pts.filter(e => !old.has(e.dataset.id)), hand = new Map(), used = new Set();
+      const pairs = []; arrive.forEach(e => { const x = +e.getAttribute('cx'), y = +e.getAttribute('cy'), s = e.classList.contains('s'); leave.forEach((o, i) => { if (o[4] === s) pairs.push([(o[0] - x) ** 2 + (o[1] - y) ** 2, e, i]); }); });
+      pairs.sort((a, b) => a[0] - b[0]).forEach(([, e, i]) => { if (hand.has(e) || used.has(i)) return; hand.set(e, leave[i]); used.add(i); });
+      const A = pts.map(e => { const o = old.get(e.dataset.id) || hand.get(e), to = [+e.getAttribute('cx'), +e.getAttribute('cy'), +e.getAttribute('r')], c = ctr[e.dataset.j];
+        const from = o ? [o[0], o[1], o[3]] : c && c[2] ? [c[0] / c[2], c[1] / c[2], 0] : [to[0], to[1], 0];
+        const op = e.style.opacity; e.style.transition = 'none'; if (o) { e.style.fill = o[2]; } else e.style.opacity = '0';
+        return { e, from, to, op, fill: e.getAttribute('fill'), isNew: !o }; });
+      const gone = []; leave.forEach((o, i) => { if (used.has(i)) return; const g = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); g.setAttribute('cx', o[0]); g.setAttribute('cy', o[1]); g.setAttribute('r', o[3]); g.setAttribute('fill', o[2]); g.setAttribute('stroke', '#fff'); g.setAttribute('stroke-width', '1.5'); g.style.pointerEvents = 'none'; ghostG.appendChild(g); gone.push(g); });
+      const hOp = hulls.map(e => e.style.opacity); hulls.forEach(e => { e.style.transition = 'none'; e.style.opacity = '0'; });
+      late.forEach(e => { e.__op = e.style.opacity; e.style.transition = 'none'; e.style.opacity = '0'; });
+      ghostG.style.transition = 'none'; ghostG.style.opacity = '1';
+      svg.getBoundingClientRect();
+      ghostG.style.transition = 'opacity .35s ease'; ghostG.style.opacity = '0';
+      gone.forEach(g => { g.style.transition = 'r .35s ease'; g.style.r = '0px'; });
+      A.forEach(a => { a.e.style.transition = 'fill .5s ease, opacity .4s ease .25s'; a.e.style.fill = a.fill; if (a.isNew) a.e.style.opacity = a.op || ''; });
+      hulls.forEach((e, i) => { e.style.transition = 'opacity .45s ease .15s'; e.style.opacity = hOp[i]; });
+      late.forEach(e => { e.style.transition = 'opacity .35s ease .55s'; e.style.opacity = e.__op || ''; });
+      const T = 750, t0 = performance.now(), ez = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const step = now => {
+        const k = ez(Math.min(1, (now - t0) / T)), at = {};
+        A.forEach(a => { const x = a.from[0] + (a.to[0] - a.from[0]) * k, y = a.from[1] + (a.to[1] - a.from[1]) * k, r = a.from[2] + (a.to[2] - a.from[2]) * k; a.e.setAttribute('cx', x.toFixed(1)); a.e.setAttribute('cy', y.toFixed(1)); a.e.setAttribute('r', r.toFixed(2)); const j = a.e.dataset.j; if (j != null) (at[j] = at[j] || []).push([x, y]); });
+        hulls.forEach(e => { const q = hull(at[e.dataset.j] || []); if (q.length >= 3) e.setAttribute('points', q.map(v => v[0].toFixed(1) + ',' + v[1].toFixed(1)).join(' ')); });
+        if (k < 1) { svg.__tw = requestAnimationFrame(step); return; }
+        svg.__tw = 0;
+        A.forEach(a => { a.e.setAttribute('cx', a.to[0].toFixed(1)); a.e.setAttribute('cy', a.to[1].toFixed(1)); a.e.setAttribute('r', a.to[2]); });
+        setTimeout(() => { if (ghostG.isConnected) ghostG.remove(); A.forEach(a => { a.e.style.transition = ''; a.e.style.fill = ''; }); hulls.forEach(e => { e.style.transition = ''; }); late.forEach(e => { e.style.transition = ''; }); }, 500);
+      };
+      svg.__tw = requestAnimationFrame(step);
     }
     const tip = c.querySelector('#mm-tip'), byId = {}; all.forEach(p => { byId[p.id] = p; });
     svg.onmousemove = e => {
@@ -7807,6 +7888,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const W = Math.round(c.getBoundingClientRect().width), S = window.__AKSEL;
     const s = JSON.stringify([W, model, document.documentElement.lang, selKey(), S && S.ids ? S.ids.size + [...S.ids].slice(0, 8).join(',') : '', D.few ? 'few' : [D.out.map(p => p.id + p.j + p.xy.map(x => x.toFixed(2))).join(','), D.stay.map(p => p.id).join(',')]]);
     if (s === sig) return;
+    const sv = c.querySelector('#mm-svg'); if (sv && sv.__tw && sv.__mdl === model) return;
     sig = s; last = D;
     draw(c, D);
   }
