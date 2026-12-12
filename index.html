@@ -7678,13 +7678,17 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       if (typeof bindTip === 'function') bindTip(c.querySelector('#mm-i'), () => L('Churned players drawn on two axes.', '두 축으로 줄여 그렸어요.'));
       c.querySelector('#mm-sw').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; show[b.dataset.k] = !show[b.dataset.k]; applyShow(c); });
       c.querySelector('#mm-gs').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b || !last || last.few) return; pick(last, +b.dataset.j); });
-    } else if (c.nextElementSibling !== scCard) scCard.before(c);
+    }
     return c;
   }
   function sections(c) {
     const v = document.getElementById('v-overview'); if (!v) return;
     const row = v.querySelector('.ak-cohort-row'), fd = document.getElementById('fd-card'), dt = v.querySelector('.dt-card');
-    if (dt && c && fd && dt.compareDocumentPosition(fd) & Node.DOCUMENT_POSITION_FOLLOWING) { /* already above the summary */ } else if (dt && c) c.after(dt);
+    /* order: groups → map (how they left) → Details (who, for whatever was picked above) → all-player scatter */
+    const scC = (document.getElementById('ch-sc') || {}).closest ? document.getElementById('ch-sc').closest('.card') : null;
+    if (row && c && c.previousElementSibling !== row) row.after(c);
+    if (dt && c && c.nextElementSibling !== dt) c.after(dt);
+    if (dt && scC && dt.nextElementSibling !== scC) dt.after(scC);
     const mk = (id, before, en, kr, sen, skr) => { if (!before) return; let s = document.getElementById(id); if (!s) { s = document.createElement('div'); s.className = 'ov-sec'; s.id = id; s.setAttribute('data-notween', ''); } if (s.nextElementSibling !== before) before.before(s); s.innerHTML = '<b>' + L(en, kr) + '</b><span>' + L(sen, skr) + '</span>'; };
     mk('ov-sec-b', fd, 'Sum up', '정리', 'What Churned players had in common before they left', '떠나기 전 공통으로 보인 신호');
   }
@@ -7750,7 +7754,24 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       const cx = mean(ps.map(p => X(p.xy[0]))), cy = mean(ps.map(p => Y(p.xy[1])));
       s += '<text class="gl' + (show.out ? '' : ' off') + '" x="' + cx.toFixed(1) + '" y="' + (cy - 12).toFixed(1) + '" text-anchor="middle">' + esc(g.code) + '</text>';
     });
+    /* switching model or redrawing: each player's dot glides from where it was, others fade in or out */
+    const old = new Map(); svg.querySelectorAll('circle.pt').forEach(e => { const b = e.getBBox(); old.set(e.dataset.id, [b.x + b.width / 2, b.y + b.height / 2, getComputedStyle(e).fill, e.getAttribute('r')]); });
+    const glide = old.size && !matchMedia('(prefers-reduced-motion: reduce)').matches && svg.__mdl !== undefined && svg.__mdl !== model;
+    svg.__mdl = model;
     svg.innerHTML = s;
+    if (glide) {
+      const EZ = 'cubic-bezier(.2,.7,.2,1)', pts = [...svg.querySelectorAll('circle.pt')], want = pts.map(e => e.style.opacity);
+      pts.forEach(e => { const o = old.get(e.dataset.id); e.style.transition = 'none'; if (o) { e.style.cx = o[0] + 'px'; e.style.cy = o[1] + 'px'; e.style.fill = o[2]; } else { e.style.opacity = '0'; e.style.r = '0px'; } });
+      const ghosts = []; old.forEach((o, id) => { if (svg.querySelector('circle.pt[data-id="' + id + '"]')) return; const g = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); g.setAttribute('cx', o[0]); g.setAttribute('cy', o[1]); g.setAttribute('r', o[3]); g.setAttribute('fill', o[2]); g.setAttribute('stroke', '#fff'); g.setAttribute('stroke-width', '1.5'); g.style.pointerEvents = 'none'; svg.appendChild(g); ghosts.push(g); });
+      const late = [...svg.querySelectorAll('.hull, .gl, .mm-g, .mm-0, .mm-0t, .ax-t')]; late.forEach(e => { e.__op = e.style.opacity; e.style.transition = 'none'; e.style.opacity = '0'; });
+      svg.getBoundingClientRect();
+      requestAnimationFrame(() => {
+        pts.forEach((e, i) => { e.style.transition = 'cx .65s ' + EZ + ', cy .65s ' + EZ + ', fill .45s ease, opacity .45s ease, r .45s ' + EZ; e.style.cx = e.getAttribute('cx') + 'px'; e.style.cy = e.getAttribute('cy') + 'px'; e.style.fill = e.getAttribute('fill'); e.style.opacity = want[i]; e.style.r = ''; });
+        ghosts.forEach(g => { g.style.transition = 'opacity .35s ease, r .35s ease'; g.style.opacity = '0'; g.style.r = '0px'; });
+        late.forEach(e => { e.style.transition = 'opacity .45s ease .3s'; e.style.opacity = e.__op || ''; });
+        setTimeout(() => { ghosts.forEach(g => g.remove()); pts.forEach(e => { e.style.transition = ''; e.style.cx = ''; e.style.cy = ''; e.style.fill = ''; }); late.forEach(e => { e.style.transition = ''; }); }, 800);
+      });
+    }
     const tip = c.querySelector('#mm-tip'), byId = {}; all.forEach(p => { byId[p.id] = p; });
     svg.onmousemove = e => {
       const t = e.target.closest('.pt'); if (!t) { tip.hidden = true; return; }
