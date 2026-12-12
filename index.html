@@ -7724,7 +7724,12 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const svg = c.querySelector('#mm-svg'), W = Math.max(520, Math.round(svg.getBoundingClientRect().width) || 900);
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px';
     c.querySelector('#mm-t').textContent = L('Map of Churned and Remaining', 'Churned · Remaining 지도');
-    const sw = c.querySelector('#mm-sw'), gs = c.querySelector('#mm-gs'), md = c.querySelector('#mm-md'), side = c.querySelector('#mm-side'); const mapFields = () => [...c.querySelectorAll('#mm-md b, #mm-sw button, .mm-gh em, .mm-gst b')].map(e => e.matches('#mm-sw button') ? e.lastChild : e), mapLabels = () => [...c.querySelectorAll('#mm-pop, #mm-cap, .mm-gh b, .mm-gh span, .mm-gst span, .mm-lk, .mm-spl, .mm-spu')], oldLabels = mapLabels().map(e => e.textContent), oldValues = mapFields().map(e => e.textContent); cancelAnimationFrame(c.mmCountFrame);
+    const sw = c.querySelector('#mm-sw'), gs = c.querySelector('#mm-gs'), md = c.querySelector('#mm-md'), side = c.querySelector('#mm-side');
+    const previousCards = [...side.children].map(node => ({node, height: node.getBoundingClientRect().height, top: node.getBoundingClientRect().top - side.getBoundingClientRect().top, names: [...node.querySelectorAll('.mm-gst span:first-child')].map(s => s.textContent)}));
+    const previousHeight = side.getBoundingClientRect().height;
+    side.mmResize?.cancel();
+    c.querySelectorAll('.mm-leaving').forEach(el => el.remove());
+    const mapFields = () => [...c.querySelectorAll('#mm-md b, #mm-sw button, .mm-gh em, .mm-gst b')].map(e => e.matches('#mm-sw button') ? e.lastChild : e), mapLabels = () => [...c.querySelectorAll('#mm-pop, #mm-cap, .mm-gh b, .mm-gh span, .mm-lk, .mm-spl, .mm-spu')], oldLabels = mapLabels().map(e => e.textContent), oldValues = mapFields().map(e => e.textContent); cancelAnimationFrame(c.mmCountFrame);
     const mdH = Object.keys(MNAME).map(m => '<button type="button" data-m="' + m + '" aria-pressed="' + (m === model) + '"' + (D.counts && !D.counts[m] ? ' disabled' : '') + '>' + L(MNAME[m][0], MNAME[m][1]) + ' <b>' + (D.counts ? D.counts[m] : '') + '</b></button>').join('');
     if (md.__h !== mdH) { md.__h = mdH; md.innerHTML = mdH; }
     c.querySelector('#mm-pop').textContent = model === 'main' ? L('Churned with 3+ visit days · 6 measures of how they left', 'Churned 중 접속일 3일 이상 · 떠나는 모양 6가지 수치') : L('Churned ' + MNAME[model][0] + ' players · 9 measures of their last 7 visit days', 'Churned ' + MNAME[model][1] + ' · 마지막 7 접속일 9가지 수치');
@@ -7755,7 +7760,44 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
         + '<div class="mm-lk"><span>' + L('Remaining like this', '지금 닮은 사람') + '</span>' + like + '</div></div>';
     }).join('');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const cards = [...side.querySelectorAll('.mm-g')], todo = []; mapLabels().forEach((el,i) => { if (oldLabels[i] !== el.textContent && el.textContent) el.animate([{opacity:0},{opacity:1}], {duration:360,easing:'ease-out'}); }); const changes = []; mapFields().forEach((el,i) => { const target = el.mmTarget && el.mmShown === el.textContent ? el.mmTarget : el.textContent, re = /[+-]?[0-9]+/, a = (oldValues[i] || '').match(re), b = target.match(re); if (!b) return; const from = a ? Number(a[0]) : 0, to = Number(b[0]); el.mmTarget = target; if (from === to) { el.textContent = el.mmShown = target; return; } changes.push(t => { const n = Math.round(from + (to - from) * t); const s = t === 1 ? target : target.replace(re, (n > 0 && b[0].startsWith('+') ? '+' : '') + n); if (el.textContent !== s) el.textContent = s; el.mmShown = s; }); }); if (changes.length) { const start = performance.now(); const count = now => { const t = Math.max(0, Math.min(1, (now - start) / 650)); changes.forEach(update => update(t*t*(3-2*t))); if (t < 1) c.mmCountFrame = requestAnimationFrame(count); }; count(start); }
+      const cards = [...side.querySelectorAll('.mm-g')], todo = [];
+      const motion = {duration:650, easing:'cubic-bezier(.45,0,.2,1)'};
+      const nextHeight = side.getBoundingClientRect().height;
+      const heights = cards.map(el => el.getBoundingClientRect().height);
+      if (previousHeight && nextHeight && previousHeight !== nextHeight) {
+        side.mmResize = side.animate([{height:previousHeight+'px',overflow:'clip'}, {height:nextHeight+'px',overflow:'clip'}], motion);
+        const host = side.parentElement;
+        host.style.position = 'relative';
+        previousCards.slice(cards.length).forEach(({node,top}) => {
+          node.classList.add('mm-leaving');
+          node.inert = true;
+          Object.assign(node.style, {position:'absolute',left:side.offsetLeft+'px',top:(side.offsetTop+top)+'px',width:side.offsetWidth+'px',pointerEvents:'none',transformOrigin:'top'});
+          host.append(node);
+          const exit = node.animate([{opacity:1, transform:'scaleY(1)'},{opacity:0,transform:'scaleY(.15)'}], {duration:410,easing:'ease-in',fill:'forwards'});
+          exit.onfinish = () => node.remove();
+        });
+      }
+      cards.forEach((card,i) => {
+        card.style.flex = 'none';
+        const prev = previousCards[i];
+        if (!prev) return;
+        if (prev.height !== heights[i]) card.animate([{height:prev.height+'px',overflow:'clip'},{height:heights[i]+'px',overflow:'clip'}], motion);
+        card.querySelectorAll('.mm-gst span').forEach((label,j) => {
+          const old = prev.names[j];
+          if (!old || old === label.textContent) return;
+          const parent = label.parentElement;
+          parent.style.position = 'relative';
+          const copy = label.cloneNode(false);
+          copy.textContent = old;
+          copy.setAttribute('aria-hidden','true');
+          Object.assign(copy.style,{position:'absolute',top:label.offsetTop+'px',left:'50%',width:'max-content',maxWidth:'100%',translate:'-50% 0',pointerEvents:'none'});
+          parent.append(copy);
+          const out = copy.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:195,easing:'ease-in',fill:'forwards'});
+          out.onfinish = () => copy.remove();
+          label.animate([{transform:'scaleX(0)'},{transform:'scaleX(1.035)',offset:.78},{transform:'scaleX(1)'}],{delay:195,duration:375,easing:'cubic-bezier(.22,.8,.3,1)',fill:'backwards'});
+        });
+      });
+      mapLabels().forEach((el,i) => { if (oldLabels[i] !== el.textContent && el.textContent) el.animate([{opacity:0},{opacity:1}], {duration:360,easing:'ease-out'}); }); const changes = []; mapFields().forEach((el,i) => { const target = el.mmTarget && el.mmShown === el.textContent ? el.mmTarget : el.textContent, re = /[+-]?[0-9]+/, a = (oldValues[i] || '').match(re), b = target.match(re); if (!b) return; const from = a ? Number(a[0]) : 0, to = Number(b[0]); el.mmTarget = target; if (from === to) { el.textContent = el.mmShown = target; return; } changes.push(t => { const n = Math.round(from + (to - from) * t); const s = t === 1 ? target : target.replace(re, (n > 0 && b[0].startsWith('+') ? '+' : '') + n); if (el.textContent !== s) el.textContent = s; el.mmShown = s; }); }); if (changes.length) { const start = performance.now(); const count = now => { const t = Math.max(0, Math.min(1, (now - start) / 650)); changes.forEach(update => update(t*t*(3-2*t))); if (t < 1) c.mmCountFrame = requestAnimationFrame(count); }; count(start); }
       cards.forEach((e, i) => {
         const o = oldSp[i], p = e.querySelector('.mm-spp');
         if (!o || !p) { if (oldSp.length && i >= oldSp.length) { e.style.opacity = '0'; todo.push(() => { e.style.transition = 'opacity .4s ease .2s'; e.style.opacity = ''; }); } return; }
