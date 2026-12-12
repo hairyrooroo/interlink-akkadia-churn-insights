@@ -8952,5 +8952,102 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   setInterval(watch, 700); watch();
 })();
 </script>
+<script>
+/* Leaving patterns + Churn signals = one tab (team decision 12/12): how they left (map, flow, when) → churn signals by type → what to try.
+   The Churn signals section keeps its own code and simply shows under Leaving patterns; its nav button is gone and #segments opens here. */
+(function () {
+  const ko = () => document.documentElement.lang === 'ko';
+  const L = (en, k) => (ko() ? k : en);
+  const st = document.createElement('style');
+  st.textContent = [
+    '.nav-btn[data-view="segments"] { display: none !important; }',
+    'body.ak-merge #v-segments > .ak-ret { display: none !important; }',
+    'body.ak-merge #v-mx-pat { grid-area: 1 / 1; }',
+    'body.ak-merge #v-segments { grid-area: 2 / 1; margin-top: 16px; }',
+    'body.ak-merge #v-segments .vhead h1 { font-size: 22px; }',
+    'body.ak-merge #v-segments > .dt-card { display: none !important; }',
+    '#ak-act-card .act-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }',
+    '@media (max-width: 1100px) { #ak-act-card .act-g { grid-template-columns: minmax(0, 1fr); } }',
+    '#ak-act-card .act-c { border: 1px solid #e3e7ee; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }',
+    '#ak-act-card .act-h { display: flex; align-items: baseline; gap: 8px; }',
+    '#ak-act-card .act-h i { width: 9px; height: 9px; border-radius: 50%; flex: none; transform: translateY(-1px); }',
+    '#ak-act-card .act-h b { font-size: 14px; color: #172033; }',
+    '#ak-act-card .act-h em { font-style: normal; margin-left: auto; font-size: 12px; color: #8a93a3; font-variant-numeric: tabular-nums; }',
+    '#ak-act-card .act-d { font-size: 12.5px; color: #343d4d; }',
+    '#ak-act-card .act-s { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }',
+    '#ak-act-card .act-s div { display: flex; flex-direction: column; gap: 1px; padding: 0 10px; border-left: 1px solid #edf0f4; }',
+    '#ak-act-card .act-s div:first-child { padding-left: 0; border-left: 0; }',
+    '#ak-act-card .act-s span { font-size: 11px; color: #8a93a3; }',
+    '#ak-act-card .act-s b { font-size: 14px; color: #172033; font-variant-numeric: tabular-nums; }',
+    '#ak-act-card .act-l { font-size: 11px; font-weight: 600; color: #8a93a3; letter-spacing: .02em; }',
+    '#ak-act-card ul { margin: 0; padding-left: 16px; font-size: 12.5px; color: #343d4d; display: flex; flex-direction: column; gap: 3px; }',
+    '#ak-act-card .act-n { font-size: 12px; color: #8a93a3; margin: 10px 0 0; }'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  const TY = [
+    ['F', 'Veteran', ['Played long, dropped, then stopped', '오래 하다 줄어든 뒤 끊김'], [['Alert when daily play drops well below their own usual', '평소보다 플레이가 크게 줄면 알림'], ['Show the next long-term goal', '다음 장기 목표 제시']]],
+    ['B', 'Sprinter', ['Played hard, then stopped with no warning', '짧게 몰입하다 갑자기 멈춤'], [['Remind them of unfinished goals after a few days away', '며칠 안 오면 미완료 목표 알림']]],
+    ['A', 'Drifter', ['Dropped in without engaging, then gone', '참여 없이 들르다 사라짐'], [['A goal for the first session', '첫 세션 목표 제시'], ['Guide them to the core play', '핵심 플레이 안내']]]
+  ];
+  const COL = { F: '#4A2A86', B: '#9C7A62', A: '#EDC93F' };
+  const med = xs => { const s = xs.filter(x => x != null && isFinite(x)).sort((a, b) => a - b); if (!s.length) return null; const h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+  function stats(ps) {
+    return {
+      days: med(ps.map(p => p.days)),
+      eng: med(ps.map(p => p.ratio)),
+      last: med(ps.map(p => { const d = p.daily || [], t = p.dtype || []; const ix = t.map((v, i) => v ? i : -1).filter(i => i >= 0); if (ix.length < 2) return null; const avg = ix.reduce((s, i) => s + (d[i] || 0), 0) / ix.length; return avg ? (d[ix[ix.length - 1]] || 0) / avg * 100 : null; }))
+    };
+  }
+  let sig = '';
+  function act(seg) {
+    let c = document.getElementById('ak-act-card');
+    if (!c) { c = document.createElement('div'); c.className = 'card'; c.id = 'ak-act-card'; }
+    if (seg.lastElementChild !== c) seg.appendChild(c);
+    let ps = []; try { ps = (D.players || []).filter(p => p.type !== 'S' && p.type !== 'N'); } catch (e) {}
+    const s = JSON.stringify([document.documentElement.lang, ps.map(p => p.id + p.type).join(',')]);
+    if (s === sig) return; sig = s;
+    const f = (v, u) => v == null ? '–' : Math.round(v) + u;
+    c.innerHTML = '<div class="card-top"><h2 class="title">' + L('Churn type → what to try', '이탈 유형 → 검토해 볼 방안') + '</h2></div>'
+      + '<div class="act-g">' + TY.map(([k, name, d, todo]) => { const g = ps.filter(p => p.type === k), x = stats(g);
+        return '<div class="act-c"><div class="act-h"><i style="background:' + COL[k] + '"></i><b>' + name + '</b><em>' + g.length + L('', '명') + '</em></div>'
+          + '<div class="act-d">' + L(d[0], d[1]) + '</div>'
+          + '<div class="act-s"><div><span>' + L('Visit days', '접속일') + '</span><b>' + f(x.days, L('', '일')) + '</b></div><div><span>' + L('Engaged share', '참여일 비율') + '</span><b>' + f(x.eng, '%') + '</b></div><div><span>' + L('Last day ÷ avg', '마지막 날 ÷ 평균') + '</span><b>' + f(x.last, '%') + '</b></div></div>'
+          + '<div class="act-l">' + L('WHAT TO TRY', '검토해 볼 방안') + '</div><ul>' + todo.map(t => '<li>' + L(t[0], t[1]) + '</li>').join('') + '</ul></div>'; }).join('') + '</div>'
+      + '<p class="act-n">' + L('Medians of the Churned Engaged Regular players of each type in the period · the ideas are for the team to test, not results', '기간 내 유형별 Churned Engaged Regular 중앙값 · 방안은 검토할 아이디어이지 검증된 결과가 아님') + '</p>';
+  }
+  function place() {
+    const pat = document.getElementById('v-mx-pat'), seg = document.getElementById('v-segments'); if (!pat || !seg) return;
+    const nb = document.querySelector('.nav-btn[data-view="segments"]'), pb = document.querySelector('.nav-btn[data-view="mx-pat"]');
+    if (nb && pb && nb.previousElementSibling !== pb) nb.before(pb);
+    const on = location.hash.slice(1) === 'mx-pat';
+    document.body.classList.toggle('ak-merge', on);
+    if (!on) return;
+    if (pat.nextElementSibling !== seg) pat.after(seg);
+    if (seg.hidden) seg.hidden = false;
+    let h = document.getElementById('ak-sec-sig');
+    if (!h) { h = document.createElement('div'); h.className = 'ov-sec'; h.id = 'ak-sec-sig'; }
+    const first = [...seg.children].find(x => !x.classList.contains('ak-ret'));
+    if (first && first !== h && h.nextElementSibling !== first) first.before(h);
+    const hh = '<b>' + L('Churn signals by type', '유형별 이탈 신호') + '</b><span>' + L('Engaged Regular players, by churn type', 'Engaged Regular, 이탈 유형별') + '</span>';
+    if (h.innerHTML !== hh) h.innerHTML = hh;
+    act(seg);
+  }
+  /* old links to Churn signals open the merged tab at that part */
+  function redirect() {
+    if (location.hash !== '#segments') return;
+    try { history.replaceState(null, '', '#mx-pat'); } catch (e) {}
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    setTimeout(() => { place(); const s = document.getElementById('ak-sec-sig'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350);
+  }
+  addEventListener('hashchange', () => { redirect(); requestAnimationFrame(place); setTimeout(place, 120); });
+  const seg0 = document.getElementById('v-segments');
+  if (seg0) new MutationObserver(() => { if (location.hash === '#mx-pat' && seg0.hidden) seg0.hidden = false; }).observe(seg0, { attributes: true, attributeFilter: ['hidden'] });
+  addEventListener('akk:data', () => { sig = ''; setTimeout(place, 60); });
+  new MutationObserver(() => { sig = ''; place(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  setInterval(place, 700);
+  redirect(); place();
+})();
+</script>
 </body>
 </html>
