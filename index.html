@@ -7509,7 +7509,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const PCOL = ['#A82E3E', '#E9727E', '#6E1A27', '#F4AEB4'], LET = 'ABCDEF', STAY = '#25B5DF';
   const FN = { days: ['visit days', '접속일 수'], eng: ['engaged-day share', '참여일 비율'], play: ['minutes per visit day', '접속일당 플레이'], fight: ['combat · mining', '전투·채굴'], build: ['building · crafting', '건축·제작'], quest: ['quests · dungeons', '퀘스트·던전'], kill: ['kills · deaths', '처치·사망'], menu: ['menus · NPCs', '메뉴·NPC'], last: ['last day ÷ average', '마지막 날 ÷ 평균'] };
   const RATIO = { eng: 1, last: 1 };
-  const H = 430, M = { l: 44, r: 28, t: 40, b: 56 };
+  const H = 430, M = { l: 62, r: 20, t: 26, b: 52 };
   let show = { out: true, stay: true }, sig = '', last = null;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
@@ -7539,9 +7539,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#mxmap-card .mm-wrap { position: relative; }',
       '#mxmap-card svg { width: 100%; display: block; overflow: visible; }',
       '#mxmap-card svg text { font-family: var(--font); font-size: 11.5px; fill: #8a93a3; }',
-      '#mxmap-card svg .ax-t { font-size: 12px; font-weight: 600; fill: #5b6577; }',
+      '#mxmap-card svg .ax-t { font-size: 11px; font-weight: 600; fill: #687183; }', '#mxmap-card svg .mm-tk { font-size: 11px; fill: #939baa; font-variant-numeric: tabular-nums; }',
       '#mxmap-card svg .gl { font-size: 12px; font-weight: 700; fill: #172033; paint-order: stroke; stroke: #fff; stroke-width: 4px; pointer-events: none; }',
-      '#mxmap-card svg .pt { cursor: pointer; transition: opacity .35s ease, r .15s; }', '#mxmap-card svg .gl { transition: opacity .35s ease; }', '#mxmap-card svg .hull { transition: opacity .35s ease !important; }', '#mxmap-card svg .mm-g { stroke: #eef1f5; stroke-width: 1; }', '#mxmap-card svg .mm-0 { stroke: #c5ccd6; stroke-width: 1; stroke-dasharray: 4 4; }', '#mxmap-card svg .mm-0t { font-size: 11px; fill: #8a93a3; }',
+      '#mxmap-card svg .pt { cursor: pointer; transition: opacity .35s ease, r .15s; }', '#mxmap-card svg .gl { transition: opacity .35s ease; }', '#mxmap-card svg .hull { transition: opacity .35s ease !important; }', '#mxmap-card svg .mm-g { stroke: #eef1f5; stroke-width: 1; }', '#mxmap-card svg .mm-0 { stroke: #687183; stroke-opacity: .55; stroke-width: 1; stroke-dasharray: 4 4; }', '#mxmap-card svg .mm-0t { font-size: 10px; font-weight: 600; fill: #343d4d; }',
       '#mxmap-card svg .pt:hover { r: 7px; }',
       '#mxmap-card svg .off { opacity: 0; pointer-events: none; }',
       '#mxmap-card svg .hull { cursor: pointer; transition: opacity .25s, fill-opacity .2s, stroke-opacity .2s; }',
@@ -7669,8 +7669,10 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const groups = P.groups.map((g, j) => {
       let nm = ''; try { nm = C.nameOf(g.c, taken); taken.push(nm); } catch (e) {}
       const fs = g.mem.map(p => C.feats(p)), md = k => { const vs = fs.map(f => f[k]).sort((a, b) => a - b), h = vs.length >> 1; return vs.length % 2 ? vs[h] : (vs[h - 1] + vs[h]) / 2; };
-      return { j, code: g.code, n: g.mem.length, col: model === 'main' ? akShape.col(j) : MCOL[j] || '#8a93a3', name: nm, ids: g.mem.map(p => p.id), flow: flow(g.mem), md, like: (g.like || []).map(x => x.id) };
+      const lab = model === 'main' ? g.code : (nm.split(' · ')[0] || g.code);
+      return { j, code: lab, num: g.code, n: g.mem.length, col: model === 'main' ? akShape.col(j) : MCOL[j] || '#8a93a3', name: nm, ids: g.mem.map(p => p.id), flow: flow(g.mem), md, like: (g.like || []).map(x => x.id) };
     });
+    if (model !== 'main') groups.forEach(g => { if (groups.some(o => o !== g && o.code === g.code)) g.code = g.name || g.num; });
     return { model, counts, out, stay, groups, ax: [axis(V[0]), axis(V[1])] };
   }
   function pick(D, j) {
@@ -7742,23 +7744,25 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
         ? [[L('Visit days', '접속일'), Math.round(Math.exp(g.md('days'))) + L('', '일')], [L('Engaged share', '참여일 비율'), Math.round(g.md('eng') * 100) + '%'], [L('End vs before', '끝 플레이 변화'), (v => (v > 0 ? '+' : '') + v + '%')(Math.round((Math.exp(g.md('trend')) - 1) * 100))]]
         : [[L('Engaged share', '참여일 비율'), Math.round(g.md('weng') * 100) + '%'], [L('Min / visit day', '접속일당'), Math.round(Math.expm1(g.md('wmpd'))) + L(' min', '분')], [L('Last day ÷ avg', '마지막 날 ÷ 평균'), Math.round(Math.exp(g.md('wlast')) * 100) + '%']];
       const like = g.like.length ? g.like.slice(0, 4).map(id => '<button type="button" class="mx-like" data-id="' + id + '">' + id + '</button>').join('') + (g.like.length > 4 ? '<span class="mm-more">+' + (g.like.length - 4) + '</span>' : '') : '<span class="mm-none">' + L('None', '없음') + '</span>';
-      return '<div class="mm-g' + (key === pk(g.j) ? ' on' : '') + '" data-j="' + g.j + '" style="--gc:' + g.col + '" role="button" tabindex="0"><div class="mm-gh"><i></i><b>' + esc(g.code) + '</b><span>' + esc(g.name) + '</span><em>' + g.n + L('', '명') + '</em></div>'
+      return '<div class="mm-g' + (key === pk(g.j) ? ' on' : '') + '" data-j="' + g.j + '" style="--gc:' + g.col + '" role="button" tabindex="0"><div class="mm-gh"><i></i><b>' + esc(model === 'main' ? g.code : g.name || g.code) + '</b><span>' + esc(model === 'main' ? g.name : '') + '</span><em>' + g.n + L('', '명') + '</em></div>'
         + '<div class="mm-gst">' + st.map(x => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>'
         + (sp ? '<div class="mm-spw"><span class="mm-spl">' + L('First → last visit', '첫 접속 → 마지막 접속') + '</span>' + sp + '</div>' : '')
         + '<div class="mm-lk"><span>' + L('Remaining like this', '지금 닮은 사람') + '</span>' + like + '</div></div>';
     }).join('');
     const all = D.out.concat(D.stay), xs = all.map(p => p.xy[0]), ys = all.map(p => p.xy[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    /* the same scale on every tab, so switching moves only the dots; it widens only if a period's values go past it */
+    const x0 = Math.min(-5, Math.floor((Math.min(...xs) - .3) * 2) / 2), x1 = Math.max(5, Math.ceil((Math.max(...xs) + .3) * 2) / 2);
+    const y0 = Math.min(-4.5, Math.floor((Math.min(...ys) - .3) * 2) / 2), y1 = Math.max(3.5, Math.ceil((Math.max(...ys) + .3) * 2) / 2);
     const X = v => M.l + (W - M.l - M.r) * (v - x0) / ((x1 - x0) || 1), Y = v => H - M.b - (H - M.t - M.b) * (v - y0) / ((y1 - y0) || 1);
-    const ox = M.l - 18, oy = H - M.b + 16;
-    let s = '<defs><marker id="mm-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#aab2bf" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></marker></defs>';
-    s += '<line x1="' + ox + '" x2="' + (W - M.r + 8) + '" y1="' + oy + '" y2="' + oy + '" stroke="#c5ccd6" stroke-width="1.2" marker-end="url(#mm-ar)"></line>';
-    s += '<line x1="' + ox + '" x2="' + ox + '" y1="' + oy + '" y2="' + (M.t - 24) + '" stroke="#c5ccd6" stroke-width="1.2" marker-end="url(#mm-ar)"></line>';
-    s += '<text class="ax-t" x="' + (W - M.r + 8) + '" y="' + (oy + 22) + '" text-anchor="end">' + esc(D.ax[0].join(', ')) + ' →</text>';
-    s += '<text class="ax-t" x="' + (ox + 10) + '" y="' + (M.t - 20) + '">↑ ' + esc(D.ax[1].join(', ')) + '</text>';
-    for (let v = Math.ceil(x0); v <= Math.floor(x1); v++) s += '<line class="' + (v ? 'mm-g' : 'mm-0') + '" x1="' + X(v).toFixed(1) + '" x2="' + X(v).toFixed(1) + '" y1="' + M.t + '" y2="' + (H - M.b) + '"></line>';
-    for (let v = Math.ceil(y0); v <= Math.floor(y1); v++) s += '<line class="' + (v ? 'mm-g' : 'mm-0') + '" x1="' + M.l + '" x2="' + (W - M.r) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"></line>';
-    if (x0 < 0 && x1 > 0 && y0 < 0 && y1 > 0) s += '<text class="mm-0t" x="' + (X(0) + 6).toFixed(1) + '" y="' + (M.t + 12) + '">' + L('Churned average', 'Churned 평균') + '</text>';
+    const domKey = [W, x0, x1, y0, y1].join();
+    const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+    let s = '<defs></defs>';
+    for (let v = Math.ceil(x0); v <= Math.floor(x1); v++) { s += '<line class="' + (v ? 'mm-g' : 'mm-0') + '" x1="' + X(v).toFixed(1) + '" x2="' + X(v).toFixed(1) + '" y1="' + M.t + '" y2="' + (H - M.b) + '"></line>'; s += '<text class="mm-tk" x="' + X(v).toFixed(1) + '" y="' + (H - M.b + 16) + '" text-anchor="middle">' + sg(v) + '</text>'; }
+    for (let v = Math.ceil(y0); v <= Math.floor(y1); v++) { s += '<line class="' + (v ? 'mm-g' : 'mm-0') + '" x1="' + M.l + '" x2="' + (W - M.r) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"></line>'; s += '<text class="mm-tk" x="' + (M.l - 8) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + sg(v) + '</text>'; }
+    s += '<text class="mm-0t" x="' + (X(0) + 4).toFixed(1) + '" y="' + (M.t - 8) + '">' + L('Churned average', 'Churned 평균') + '</text>';
+    s += '<text class="ax-t" x="' + ((M.l + W - M.r) / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(D.ax[0].join(', ')) + ' →</text>';
+    const ym = ((M.t + H - M.b) / 2).toFixed(1);
+    s += '<text class="ax-t" x="14" y="' + ym + '" text-anchor="middle" transform="rotate(-90 14 ' + ym + ')">' + esc(D.ax[1].join(', ')) + ' →</text>';
     D.groups.forEach(g => {
       const pts = D.out.filter(p => p.j === g.j).map(p => [X(p.xy[0]), Y(p.xy[1])]);
       const h = hull(pts); if (h.length >= 3) s += '<polygon class="hull' + (key === pk(g.j) ? ' on' : '') + '" data-j="' + g.j + '" points="' + h.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" fill="' + g.col + '" fill-opacity=".09" stroke="' + g.col + '" stroke-opacity=".5" stroke-width="1.5"' + (g.j % 2 ? ' stroke-dasharray="6 4"' : '') + ' stroke-linejoin="round" style="opacity:' + (show.out ? 1 : 0) + ';pointer-events:' + (show.out ? 'auto' : 'none') + '"></polygon>';
@@ -7776,12 +7780,14 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const glide = old.size && !matchMedia('(prefers-reduced-motion: reduce)').matches && svg.__mdl !== undefined && svg.__mdl !== model;
     svg.__mdl = model;
     let ghostG = null;
-    if (glide) { ghostG = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svg.querySelectorAll('.hull, .mm-g, .mm-0, .mm-0t, .ax-t').forEach(e => { const k = e.cloneNode(true); k.removeAttribute('data-j'); k.classList.remove('hull'); k.style.transition = 'none'; k.style.pointerEvents = 'none'; ghostG.appendChild(k); }); }
+    const sameGrid = svg.__dom === domKey; svg.__dom = domKey;
+    const GRID = '.mm-g, .mm-0, .mm-0t, .mm-tk';
+    if (glide) { ghostG = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svg.querySelectorAll('.hull, .ax-t' + (sameGrid ? '' : ', ' + GRID)).forEach(e => { const k = e.cloneNode(true); k.removeAttribute('data-j'); k.classList.remove('hull'); k.style.transition = 'none'; k.style.pointerEvents = 'none'; ghostG.appendChild(k); }); }
     svg.innerHTML = s;
     /* group names: put each where it covers no dot, close to its group */
     (function placeLabels() {
       const dots = [...svg.querySelectorAll('circle.pt:not(.off)')].map(e => [+e.getAttribute('cx'), +e.getAttribute('cy'), (+e.getAttribute('r') || 5) + 2]);
-      const taken = [], xL = M.l - 10, xR = W - M.r + 10, yT = M.t - 6, yB = H - M.b + 6;
+      const taken = [], xL = M.l + 2, xR = W - M.r - 2, yT = M.t + 2, yB = H - M.b - 2;
       svg.querySelectorAll('text.gl').forEach((t, gi) => {
         const g = D.groups[gi]; if (!g) return;
         const mem = D.out.filter(p => p.j === g.j).map(p => [X(p.xy[0]), Y(p.xy[1])]); if (!mem.length) return;
@@ -7803,24 +7809,11 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
         taken.push(best.slice(2));
         t.setAttribute('x', best[0].toFixed(1)); t.setAttribute('y', (best[1] + 4.5).toFixed(1));
       });
-      /* the "Churned average" note sits beside the dashed 0 line, at the first height where it covers no dot or name */
-      const z = svg.querySelector('text.mm-0t');
-      if (z) {
-        let w = 70; try { w = z.getComputedTextLength(); } catch (e) {}
-        const x0 = +z.getAttribute('x'), hit = (bx0, by0, bx1, by1) => dots.some(([px, py, r]) => { const nx = Math.max(bx0, Math.min(px, bx1)), ny = Math.max(by0, Math.min(py, by1)); return (nx - px) ** 2 + (ny - py) ** 2 < r * r; }) || taken.some(([a0, b0, a1, b1]) => bx0 < a1 + 2 && bx1 > a0 - 2 && by0 < b1 && by1 > b0);
-        let done = false;
-        for (let y = M.t + 12; y <= H - M.b - 4 && !done; y += 6) for (const side of [1, -1]) {
-          const bx0 = side > 0 ? x0 - 2 : x0 - 12 - w - 2, bx1 = bx0 + w + 4;
-          if (bx0 < M.l - 10 || bx1 > W - M.r + 10 || hit(bx0, y - 11, bx1, y + 3)) continue;
-          z.setAttribute('y', y); if (side < 0) { z.setAttribute('x', (x0 - 12).toFixed(1)); z.setAttribute('text-anchor', 'end'); }
-          done = true; break;
-        }
-      }
     })();
     if (svg.__tw) { cancelAnimationFrame(svg.__tw); svg.__tw = 0; }
     if (glide) {
       svg.insertBefore(ghostG, svg.firstChild.nextSibling);
-      const pts = [...svg.querySelectorAll('circle.pt')], hulls = [...svg.querySelectorAll('polygon.hull')], late = [...svg.querySelectorAll('.gl, .mm-g, .mm-0, .mm-0t, .ax-t')];
+      const pts = [...svg.querySelectorAll('circle.pt')], hulls = [...svg.querySelectorAll('polygon.hull')], late = [...svg.querySelectorAll('.gl, .ax-t' + (sameGrid ? '' : ', ' + GRID))];
       const ctr = {}; /* where a newcomer appears: the old spot of its new group's shared players */
       pts.forEach(e => { const o = old.get(e.dataset.id), j = e.dataset.j; if (o && j != null) { (ctr[j] = ctr[j] || [0, 0, 0]); ctr[j][0] += o[0]; ctr[j][1] += o[1]; ctr[j][2]++; } });
       /* players only in the old map hand their dot to the nearest player only in the new map (Fighter, Builder and Explorer share nobody), so every dot travels instead of popping */
@@ -7893,6 +7886,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     draw(c, D);
   }
   window.__mmTick = () => { sig = ''; tick(); };
+  window.__mmData = () => last;
   setInterval(tick, 600); (window.__akFast = window.__akFast || []).push(tick);
   tick();
 })();
@@ -8132,7 +8126,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 
   /* ⓘ texts: rewritten ones, then every ⓘ shown as a bullet list */
   const REWRITE = [
-    [/줄여 그렸어요|drawn on two axes/, ['All = Churned players with 3+ visit days, grouped into Veteran · Sprinter · Drifter by 6 measures of how they left (same method as the team\'s v3, where they were A · B · C)', '6 measures = visit days, engaged-day share, change at the end (last 1–3 visit days ÷ before), visit-only share of the last 3 visit days, gap between the last visits, minutes per visit day', 'Fighter · Builder · Explorer · Engaged = only that group\'s Churned players, grouped again by 9 measures of their last 7 visit days (Fighter 3 groups, the others 2)', 'Engaged = 120+ total minutes and 30%+ engaged days · players with action records only', 'Groups use every Churned player in the period, so a selection or filter does not change them (a new period or criteria does)', 'Colour: Veteran deep purple · Sprinter taupe · Drifter lemon, sky blue = Remaining (hover a dot for the closest group)', 'Two axes = the measures squeezed so the differences show best (no unit) · thin grey lines = one step, dashed lines = the Churned average', 'Right = medians of each group · line = playtime from first to last visit ÷ their own average day (dashed = a usual day)', 'Remaining like this = closer to the group centre than half of its Churned players', 'Click a dot = open that player · click an area or a card = show it in Details below', 'Not the same as Churn type in the sidebar · Churn type = a rule on the last few days of Churned Engaged Regular players · these groups = k-means on the whole record of every Churned player with 3+ visit days · similar names do not mean the same people'], ['전체 = Churned 중 접속일 3일 이상을 떠나는 모양 6가지 수치로 Veteran·Sprinter·Drifter 3개로 묶음 (팀 v3와 같은 방법, v3의 A·B·C)', '6가지 = 접속일 수, 참여일 비율, 끝 플레이 변화 (마지막 1~3 접속일 ÷ 그 전), 끝 3 접속일 중 접속만 한 비율, 최근 접속 간격, 접속일당 플레이', 'Fighter·Builder·Explorer·Engaged = 그 그룹 Churned만 마지막 7 접속일 9가지 수치로 다시 묶음 (Fighter 3개, 나머지 2개)', 'Engaged = 총 120분 이상 + 참여일 30% 이상 · 행동 기록 있는 사람만', '묶음은 기간 내 Churned 전체로 정함 · 선택·필터로는 안 바뀌고, 기간·기준을 바꾸면 다시 나눔', '색: Veteran 진한 보라 · Sprinter 토프(회갈색) · Drifter 레몬, 하늘색 = Remaining (점에 커서를 올리면 가장 닮은 묶음)', '두 축 = 수치 차이가 가장 잘 보이게 줄인 축 (단위 없음) · 가는 회색선 = 눈금 한 칸, 점선 = Churned 평균', '오른쪽 = 묶음별 중앙값 · 선 = 첫 접속부터 마지막 접속까지 플레이 ÷ 본인 평균 하루 (점선 = 평소)', '지금 닮은 사람 = 그 묶음 Churned 절반보다 묶음 중심에 가까운 Remaining', '점 클릭 = 그 사람 화면 · 영역·오른쪽 카드 클릭 = 아래 상세 보기에 표시', '사이드바의 Churn type과는 다른 분류 · Churn type = Churned Engaged Regular의 마지막 며칠 모양을 규칙으로 판정 · 묶음 = 접속일 3일 이상 Churned 전체 기록을 k-means로 묶음 · 이름이 비슷해도 같은 사람들이 아님']],
+    [/줄여 그렸어요|drawn on two axes/, ['All = Churned players with 3+ visit days, grouped into Veteran · Sprinter · Drifter by 6 measures of how they left (same method as the team\'s v3, where they were A · B · C)', '6 measures = visit days, engaged-day share, change at the end (last 1–3 visit days ÷ before), visit-only share of the last 3 visit days, gap between the last visits, minutes per visit day', 'Fighter · Builder · Explorer · Engaged = only that group\'s Churned players, grouped again by 9 measures of their last 7 visit days (Fighter 3 groups, the others 2)', 'Engaged = 120+ total minutes and 30%+ engaged days · players with action records only', 'Groups use every Churned player in the period, so a selection or filter does not change them (a new period or criteria does)', 'Colour: Veteran deep purple · Sprinter taupe · Drifter lemon, sky blue = Remaining (hover a dot for the closest group)', 'Two axes = the measures squeezed so the differences show best · numbers = distance from the Churned average (0), in standard units · dashed lines = the Churned average', 'Every tab uses the same scale, so switching moves only the dots', 'Fighter · Builder · Explorer · Engaged group names = the measure(s) where the group differs most from that tab\'s Churned average (named by the data, so they can change with the period)', 'Right = medians of each group · line = playtime from first to last visit ÷ their own average day (dashed = a usual day)', 'Remaining like this = closer to the group centre than half of its Churned players', 'Click a dot = open that player · click an area or a card = show it in Details below', 'Not the same as Churn type in the sidebar · Churn type = a rule on the last few days of Churned Engaged Regular players · these groups = k-means on the whole record of every Churned player with 3+ visit days · similar names do not mean the same people'], ['전체 = Churned 중 접속일 3일 이상을 떠나는 모양 6가지 수치로 Veteran·Sprinter·Drifter 3개로 묶음 (팀 v3와 같은 방법, v3의 A·B·C)', '6가지 = 접속일 수, 참여일 비율, 끝 플레이 변화 (마지막 1~3 접속일 ÷ 그 전), 끝 3 접속일 중 접속만 한 비율, 최근 접속 간격, 접속일당 플레이', 'Fighter·Builder·Explorer·Engaged = 그 그룹 Churned만 마지막 7 접속일 9가지 수치로 다시 묶음 (Fighter 3개, 나머지 2개)', 'Engaged = 총 120분 이상 + 참여일 30% 이상 · 행동 기록 있는 사람만', '묶음은 기간 내 Churned 전체로 정함 · 선택·필터로는 안 바뀌고, 기간·기준을 바꾸면 다시 나눔', '색: Veteran 진한 보라 · Sprinter 토프(회갈색) · Drifter 레몬, 하늘색 = Remaining (점에 커서를 올리면 가장 닮은 묶음)', '두 축 = 수치 차이가 가장 잘 보이게 줄인 축 · 숫자 = Churned 평균(0)에서 떨어진 정도 (표준점수) · 점선 = Churned 평균', '모든 탭이 같은 눈금 · 바꿔도 점만 움직임', 'Fighter·Builder·Explorer·Engaged 묶음 이름 = 그 탭 Churned 평균과 가장 다른 수치 (데이터로 자동으로 붙어서 기간에 따라 바뀔 수 있음)', '오른쪽 = 묶음별 중앙값 · 선 = 첫 접속부터 마지막 접속까지 플레이 ÷ 본인 평균 하루 (점선 = 평소)', '지금 닮은 사람 = 그 묶음 Churned 절반보다 묶음 중심에 가까운 Remaining', '점 클릭 = 그 사람 화면 · 영역·오른쪽 카드 클릭 = 아래 상세 보기에 표시', '사이드바의 Churn type과는 다른 분류 · Churn type = Churned Engaged Regular의 마지막 며칠 모양을 규칙으로 판정 · 묶음 = 접속일 3일 이상 Churned 전체 기록을 k-means로 묶음 · 이름이 비슷해도 같은 사람들이 아님']],
     [/같은 길이로 늘렸어요|stretched to the same length/, [
       'Churned players with 3+ visit days only', 'Across = each player\'s own period, first visit 0% → last visit 100%', 'Height = playtime at that point ÷ their own average day (1× = a usual day)', 'Line = median of the shape, number at the end = last visit', 'Pick a shape (map, sidebar) = its middle half shows as a band', 'Someone who left after 3 days and someone who left after 20 lie on the same scale'], [
       'Churned 중 접속일 3일 이상만', '가로축 = 사람마다 첫 접속 0%, 마지막 접속 100%로 맞춘 기간', '세로축 = 그 시점 플레이 시간 ÷ 본인 평균 하루 (1배 = 평소만큼)', '선 = 묶음 중앙값, 끝 숫자 = 마지막 접속 때 값', '묶음을 고르면 (지도·사이드바) 그 묶음의 가운데 절반이 띠로 표시', '3일 만에 떠난 사람과 20일 만에 떠난 사람을 같은 눈금으로 겹쳐 봄']],
