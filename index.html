@@ -41,7 +41,7 @@ window.akSh = (function () {
 <script>
 /* Shape names and colours, one place. Shapes = the team's v3 A · B · C (how Churned players with 3+ visit days left). */
 window.akShape = (function () {
-  var COL = { Veteran: '#4A2A86', Sprinter: '#9C7A62', Drifter: '#EDC93F', '1': '#4A2A86', '2': '#9C7A62', '3': '#EDC93F' };
+  var COL = { Veteran: '#9B79E0', Sprinter: '#E8893B', Drifter: '#EDC93F', '1': '#9B79E0', '2': '#E8893B', '3': '#EDC93F' };
   var cache = null;
   function rank() {
     if (cache) return cache;
@@ -94,7 +94,7 @@ setTimeout(() => document.documentElement.classList.add('ak-ready'), 15000);
   --bg: #e9ecf1; --surface: #ffffff; --ink: #172033; --ink2: #343d4d; --muted: #687183; --faint: #939baa;
   --border: #e0e4eb; --grid: #e9edf3; --navy: #101927; --soft: #edf8fc;
   --blue: #25B5DF; --red: #EF5965; --purple: #9A6FD0; --gold: #2eb67d; --slate: #42526d; --gray: #9ea8b7;
-  --A: #EDC93F; --B: #9C7A62; --C: #2eb67d; --D: #a855f7; --S: #25B5DF;
+  --A: #EDC93F; --B: #E8893B; --C: #2eb67d; --D: #a855f7; --S: #25B5DF;
   --shadow: 0 7px 22px rgba(40,51,70,.04);
   --font: 'WantedSansVariable', 'IBM Plex Sans', system-ui, sans-serif;
 }
@@ -821,11 +821,11 @@ body.mode-play #up-flt { display: none; }
 .up-svg .up-col:hover .up-bar.ch { fill: #e0414e; } .up-svg .up-col:hover .up-bar.st { fill: #1a9fc7; }
 .up-svg .up-col.on .up-bar.ch { fill: #EF5965; } .up-svg .up-col.on .up-bar.st { fill: #25B5DF; }
 .up-svg .up-d.on[data-s="C"], .up-svg .up-col.on .up-d.on[data-s="C"] { fill: #EF5965; }
-.up-svg .up-d.on[data-s="f"], .up-svg .up-col.on .up-d.on[data-s="f"] { fill: #7C83D8; }
+.up-svg .up-d.on[data-s="f"], .up-svg .up-col.on .up-d.on[data-s="f"] { fill: #3B4BA8; }
 .up-svg .up-d.on[data-s="b"], .up-svg .up-col.on .up-d.on[data-s="b"] { fill: #62B044; }
 .up-svg .up-d.on[data-s="x"], .up-svg .up-col.on .up-d.on[data-s="x"] { fill: #E07FAE; }
 .up-svg .up-sz[data-s="C"] { fill: #f7aab1; } .up-svg .up-sz[data-s="f"] { fill: #bfc2ee; } .up-svg .up-sz[data-s="b"] { fill: #b6dca5; } .up-svg .up-sz[data-s="x"] { fill: #f0bfd6; }
-.up-svg .up-set.on .up-sz[data-s="C"] { fill: #EF5965; } .up-svg .up-set.on .up-sz[data-s="f"] { fill: #7C83D8; } .up-svg .up-set.on .up-sz[data-s="b"] { fill: #62B044; } .up-svg .up-set.on .up-sz[data-s="x"] { fill: #E07FAE; }
+.up-svg .up-set.on .up-sz[data-s="C"] { fill: #EF5965; } .up-svg .up-set.on .up-sz[data-s="f"] { fill: #3B4BA8; } .up-svg .up-set.on .up-sz[data-s="b"] { fill: #62B044; } .up-svg .up-set.on .up-sz[data-s="x"] { fill: #E07FAE; }
 #up-side .up-pre { flex-wrap: wrap; }
 #up-side .up-u { display: inline-flex; align-items: center; gap: 4px; }
 #up-side .up-u .x { font-style: normal; font-size: 12px; line-height: 1; color: #9aa3b2; padding: 0 1px; border-radius: 50%; transition: color .15s; }
@@ -866,7 +866,7 @@ body .ew-sort button[aria-pressed="true"] { background: #eaf7fc; border-color: #
 .ak-ret button:hover { border-color: #9fd8ec; }
 body #v-segments #rd-lg, body #v-segments .rd-lg-moved { display: none !important; }
 #v-mx-surv .mx-svg, #v-mx-surv .mx-svg * { transition: none !important; }
-#v-mx-surv .mx-tile.on[data-k="F"] { border-color: #7C83D8 !important; box-shadow: inset 0 0 0 1px #7C83D8 !important; }
+#v-mx-surv .mx-tile.on[data-k="F"] { border-color: #3B4BA8 !important; box-shadow: inset 0 0 0 1px #3B4BA8 !important; }
 #v-mx-surv .mx-tile.on[data-k="B"] { border-color: #62B044 !important; box-shadow: inset 0 0 0 1px #62B044 !important; }
 #v-mx-surv .mx-tile.on[data-k="X"] { border-color: #E07FAE !important; box-shadow: inset 0 0 0 1px #E07FAE !important; }
 #v-mx-surv .mx-tile.on[data-k="S"] { border-color: #b3bac6 !important; box-shadow: inset 0 0 0 1px #b3bac6 !important; }
@@ -1520,7 +1520,7 @@ html { scrollbar-width: thin; scrollbar-color: #d3d9e1 transparent; }
 div:has(> #pl-judge) { max-width: 100%; overflow: auto !important; }
 #pl-judge { min-width: 640px; }
 
-:root { --X: #8ea0b8; --Y: #25B5DF; --F: #4A2A86; --XF: #7B62AE; --XB: #C4A890; --XA: #F4DD8C; }
+:root { --X: #8ea0b8; --Y: #25B5DF; --F: #9B79E0; --XF: #C8B6EE; --XB: #F2BE93; --XA: #F4DD8C; }
 .sg-grp { font: inherit; display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; padding: 6px 11px 6px 4px; font-size: 11.5px; font-weight: 700; color: #42526d; cursor: pointer; border-radius: 8px; }
 .sg-grp:hover { background: #f3f6f9; }
 .sg-grp .n, .seg-btn .n { margin-left: auto; min-width: 2.2em; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -2321,7 +2321,7 @@ render(); show();
 (function () {
 const X = D.extra || {};
 const PL = id => D.players.find(p => p.id === id);
-const COL = { A: '#EDC93F', B: '#9C7A62', S: '#25B5DF', F: '#4A2A86' };
+const COL = { A: '#EDC93F', B: '#E8893B', S: '#25B5DF', F: '#9B79E0' };
 if (SEG.A) SEG.A.name = 'Drifter';
 if (SEG.B) SEG.B.name = 'Sprinter';
 const dateLab = i => md(D.dailyPlayers[i].date);
@@ -2368,7 +2368,7 @@ function sankey() {
     { id: 'churn', label: 'Churned', n: S.middleChurn, col: 3, c: '#EF5965', go: 'data-seg="A"' },
     { id: 'stay', label: 'Retained', n: S.middleSettled, col: 3, c: '#25B5DF', go: 'data-seg="S"' },
     { id: 'fade', label: 'Drifted in and out, then left', n: S.faded, col: 4, c: '#EDC93F', go: 'data-seg="A"' },
-    { id: 'cold', label: 'Veterans and Sprinters', n: S.middleChurn - S.faded, col: 4, c: '#9C7A62', go: 'data-seg="B"' }];
+    { id: 'cold', label: 'Veterans and Sprinters', n: S.middleChurn - S.faded, col: 4, c: '#E8893B', go: 'data-seg="B"' }];
   const links = [['all', 'out'], ['all', 'in'], ['in', 'low'], ['in', 'mid'], ['mid', 'churn'], ['mid', 'stay'], ['churn', 'fade'], ['churn', 'cold']];
   const N = Object.fromEntries(nodes.map(n => [n.id, n]));
   const k = (H - T - B - 40) / S.total, colX = c => 20 + c * (W - 220 - NW) / 4;
@@ -2545,7 +2545,7 @@ render(); show();
 <script>
 (() => {
 const FLAGS = '7777777777777777733333333555155155155555555555555022222222622662660042646666466666666646666666264646066666666666466644646664466466466644644444444444444444444444444444444444444444044444444';
-const COL = { A: '#EDC93F', B: '#9C7A62', S: '#25B5DF', F: '#4A2A86' };
+const COL = { A: '#EDC93F', B: '#E8893B', S: '#25B5DF', F: '#9B79E0' };
 const info = (title, text) => { if (!title || title.querySelector('.info')) return; const b = document.createElement('button'); b.className = 'info'; b.type = 'button'; b.setAttribute('aria-label', 'About this chart'); b.textContent = 'i'; title.appendChild(b); bindTip(b, () => text); };
 const setCard = (anyInside, name, tip) => { const card = anyInside && anyInside.closest('.card'); if (!card) return; const t = card.querySelector('.title'); const sub = card.querySelector('.card-top .sub'); if (t && name) t.firstChild.nodeValue = name; const txt = tip || (sub && sub.textContent); if (sub) sub.remove(); if (t && txt) info(t, txt); };
 
@@ -2748,7 +2748,7 @@ retention(); scatter(); window.__akScatter = scatter;
 </script>
 <script>
 (() => {
-const COL = { A: '#EDC93F', B: '#9C7A62', S: '#25B5DF', F: '#4A2A86' };
+const COL = { A: '#EDC93F', B: '#E8893B', S: '#25B5DF', F: '#9B79E0' };
 { const hold = document.createElement('div'); hold.hidden = true; hold.id = 'ew-hold'; document.body.appendChild(hold); ['sk-reset', 'ch-l1', 'ch-l2', 'lg-lines'].forEach(id => { if (!$(id)) { const e = document.createElement(id === 'sk-reset' ? 'button' : 'div'); e.id = id; hold.appendChild(e); } }); }
 const info = (title, text) => { if (!title || title.querySelector('.info')) return; const b = document.createElement('button'); b.className = 'info'; b.type = 'button'; b.textContent = 'i'; title.appendChild(b); bindTip(b, () => text); };
 
@@ -3494,7 +3494,7 @@ function draw() {
   document.getElementById('ty-head').innerHTML = top ? '<b>Regular ' + NAME[top.t].toLowerCase() + 's leave most</b> · ' + top.r.c + ' of ' + top.r.n + ' (' + Math.round(top.r.c / top.r.n * 100) + '%) in this period' : '';
   const grid = document.getElementById('ty-grid');
   grid.innerHTML = '<div class="ty-h"></div><div class="ty-h">Engaged Regular</div><div class="ty-h">Engaged Steady</div>' +
-    rows.map(x => '<div class="ty-name"><b class="ty-nm"><i class="ty-dot" style="background:' + ({ '전투가': '#7C83D8', '건축가': '#62B044', '탐험가': '#E07FAE' }[x.t] || '#c5ccd6') + '"></i>' + NAME[x.t] + '</b><span>' + x.t + '</span></div>' + [x.r, x.s].map(o => '<div class="ty-cell">' + cells(o) + stat(o) + '</div>').join('')).join('');
+    rows.map(x => '<div class="ty-name"><b class="ty-nm"><i class="ty-dot" style="background:' + ({ '전투가': '#3B4BA8', '건축가': '#62B044', '탐험가': '#E07FAE' }[x.t] || '#c5ccd6') + '"></i>' + NAME[x.t] + '</b><span>' + x.t + '</span></div>' + [x.r, x.s].map(o => '<div class="ty-cell">' + cells(o) + stat(o) + '</div>').join('')).join('');
   grid.querySelectorAll('.ty-c').forEach(c => {
     bindTip(c, () => '<b>' + c.dataset.id + '</b><br>' + ((SEG[c.dataset.t] || {}).name || '') + '<br><span style="color:#8a94a6">Click to open</span>');
     c.addEventListener('click', () => { try { hideTip(); } catch (e) {} open(c.dataset.id); });
@@ -3939,7 +3939,7 @@ let PS; try { PS = JSON.parse(RAW.textContent); } catch (e) { return; }
 const $id = id => document.getElementById(id);
 const tipOn = typeof bindTip === 'function' ? bindTip : () => {};
 const P = PS.p.map(r => ({ id: r[0], type: r[1], tier: r[2], g: r[3], min: r[4], days: r[5], tdays: r[6], kills: r[7], placed: r[8], deaths: r[9], lvl: r[10], daily: r[11].split(',').map(Number) }));
-const TY = [['전투가', 'Fighters', '#7C83D8'], ['건축가', 'Builders', '#62B044']];
+const TY = [['전투가', 'Fighters', '#3B4BA8'], ['건축가', 'Builders', '#62B044']];
 const byT = k => P.filter(p => p.type === k);
 const F = byT(TY[0][0]), B = byT(TY[1][0]), others = P.length - F.length - B.length;
 const med = a => { const s = a.filter(v => v != null && isFinite(v)).sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
@@ -4396,7 +4396,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     ['stat', 'STATUS', [['C', 'Churned'], ['R', 'Remaining']]],
     ['churn', 'CHURN TYPE', [['F', 'Veteran'], ['B', 'Sprinter'], ['A', 'Drifter']]],
     ['style', 'PLAY STYLE', [['f', 'Fighter'], ['b', 'Builder'], ['x', 'Explorer'], ['s', 'Short visit']]]];
-  const DOT = { stat: { C: '#EF5965', R: '#25B5DF' }, churn: { F: '#4A2A86', B: '#9C7A62', A: '#EDC93F' }, style: { f: '#7C83D8', b: '#62B044', x: '#E07FAE', s: '#c5ccd6' } };
+  const DOT = { stat: { C: '#EF5965', R: '#25B5DF' }, churn: { F: '#9B79E0', B: '#E8893B', A: '#EDC93F' }, style: { f: '#3B4BA8', b: '#62B044', x: '#E07FAE', s: '#c5ccd6' } };
   const FS = { seg: new Set(), stat: new Set(), churn: new Set(), style: new Set(), shape: new Set() };
   const shapeById = new Map();
   const OF = { shape: p => shapeById.get(p.id), seg: p => p.total < CR.lo ? 'PB' : p.ratio < CR.rate ? 'UN' : p.total > CR.hi ? 'ES' : 'ER', stat: p => p.absent >= 7 ? 'C' : 'R',
@@ -4493,7 +4493,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   if (!wsec || !old || typeof D === 'undefined') return;
   const NS = 'http://www.w3.org/2000/svg';
   let W = 560, H = 248; const ML = 58, MR = 14, MT = 14, MB = 40; let PW = W - ML - MR, PH = H - MT - MB, lastW = 0;
-  const STY = [['전투가', 'Fighter', '#7C83D8'], ['건축가', 'Builder', '#62B044'], ['탐험가', 'Explorer', '#E07FAE'], ['Short visit', 'Short visit', '#c5ccd6']];
+  const STY = [['전투가', 'Fighter', '#3B4BA8'], ['건축가', 'Builder', '#62B044'], ['탐험가', 'Explorer', '#E07FAE'], ['Short visit', 'Short visit', '#c5ccd6']];
   const rule = k => wsec.querySelector('.ew-rule[data-r="' + k + '"]');
   const rng = k => rule(k) && rule(k).querySelector('input[type=range]');
   const box = k => rule(k) && rule(k).querySelector('input[type=checkbox]');
@@ -4722,7 +4722,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   const $ = id => document.getElementById(id);
   const RAW = JSON.parse(RAWEL.textContent), MIN = {};
   RAW.rows.trim().split(/\s+/).forEach(s => { const [p, dd, m] = s.split('.').map(Number); const id = 'U' + String(p).padStart(3, '0'); (MIN[id] = MIN[id] || {})[dd] = m; });
-  const STY = { '전투가': ['Fighter', '#7C83D8'], '건축가': ['Builder', '#62B044'], '탐험가': ['Explorer', '#E07FAE'] };
+  const STY = { '전투가': ['Fighter', '#3B4BA8'], '건축가': ['Builder', '#62B044'], '탐험가': ['Explorer', '#E07FAE'] };
   const rule = k => wsec.querySelector('.ew-rule[data-r="' + k + '"]');
   const val = k => { const r = rule(k); if (!r) return null; const c = r.querySelector('input[type=checkbox]'), v = r.querySelector('input[type=range]'); return c && c.checked && v ? +v.value : null; };
   const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return !s.length ? 0 : s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -4829,7 +4829,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const dl = i => { const t = A.DATES[i]; return t ? MON[t.m - 1] + ' ' + +t.md.slice(3) : ''; };
   const med = a => { const s = a.filter(v => v != null && isFinite(v)).sort((x, y) => x - y), m = s.length >> 1; return !s.length ? null : s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-  const COL = { F: '#4A2A86', B: '#9C7A62', A: '#EDC93F', C: '#EF5965', R: '#25B5DF' };
+  const COL = { F: '#9B79E0', B: '#E8893B', A: '#EDC93F', C: '#EF5965', R: '#25B5DF' };
   const TN = { F: 'Veteran', B: 'Sprinter', A: 'Drifter', C: 'Churned', R: 'Remaining' };
   const POINT = {}; /* response suggestions live in the presentation, not on the dashboard */
   const VIEWS = ['overview', 'segments', 'warning'];
@@ -4970,7 +4970,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
 <script>
 (function () {
 /* Player timeline opens on a list of every player; a row opens that player's page. Rows are kept and moved, so filters and period changes glide. */
-const COL = { F: '#4A2A86', B: '#9C7A62', A: '#EDC93F', C: '#E9A0A6', R: '#25B5DF' };
+const COL = { F: '#9B79E0', B: '#E8893B', A: '#EDC93F', C: '#E9A0A6', R: '#25B5DF' };
 const TN = { F: 'Veteran', B: 'Sprinter', A: 'Drifter', C: 'Churned', R: 'Remaining' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const KEYS = ['F', 'B', 'A', 'C', 'R'];
@@ -5219,7 +5219,7 @@ try {
   const CHURN = 7, MINV = 3;
   const STY = { '전투가': 'F', '건축가': 'B', '탐험가': 'X', 'Short visit': 'S' };
   const NM = { F: ['Fighter', '전투가'], B: ['Builder', '건축가'], X: ['Explorer', '탐험가'], S: ['Short visit', '잠깐 들른 사람'], U: ['Unclassified', '미분류'], E: ['Engaged on day one', '첫날 참여'], V: ['Visit-only day one', '첫날 접속만'] };
-  const COL = { F: '#7C83D8', B: '#62B044', X: '#E07FAE', S: '#b3bac6', U: '#cfd5de', E: '#25B5DF', V: '#b3bac6' };
+  const COL = { F: '#3B4BA8', B: '#62B044', X: '#E07FAE', S: '#b3bac6', U: '#cfd5de', E: '#25B5DF', V: '#b3bac6' };
   const nm = k => L(NM[k][0], NM[k][1]);
   const med = xs => { if (!xs.length) return 0; const s = [...xs].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
   const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
@@ -5837,7 +5837,7 @@ try {
   /* ---------- MORE ANALYSIS: extra boxes ---------- */
   const C = window.__mxCore, A = window.AKK;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const COL = { F: '#7C83D8', B: '#62B044', X: '#E07FAE', S: '#b3bac6', U: '#cfd5de', E: '#25B5DF', V: '#b3bac6' };
+  const COL = { F: '#3B4BA8', B: '#62B044', X: '#E07FAE', S: '#b3bac6', U: '#cfd5de', E: '#25B5DF', V: '#b3bac6' };
   const NM = { F: ['Fighter', '전투가'], B: ['Builder', '건축가'], X: ['Explorer', '탐험가'], S: ['Short visit', '잠깐 들른 사람'], U: ['Unclassified', '미분류'], E: ['Engaged on day one', '첫날 참여'], V: ['Visit-only day one', '첫날 접속만'] };
   const PCOL = ['#A82E3E', '#E9727E', '#6E1A27', '#F4AEB4'];
   const med = xs => { if (!xs.length) return 0; const s = [...xs].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
@@ -7842,7 +7842,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     return lo.slice(0, -1).concat(up.slice(0, -1));
   }
   let model = 'main';
-  const MCOL = ['#4A2A86', '#9C7A62', '#EDC93F'];
+  const MCOL = ['#9B79E0', '#E8893B', '#EDC93F'];
   const MNAME = { main: ['All', '전체'], F: ['Fighter', 'Fighter'], B: ['Builder', 'Builder'], X: ['Explorer', 'Explorer'], G: ['Engaged', 'Engaged'] };
   const pk = j => model === 'main' ? 'map:' + j : 'map:' + model + ':' + j;
   function flow(mem) {
@@ -8432,7 +8432,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
      GRAVE = minutes a grave lasts: 11 of the 12 expired graves that could be matched to a single death went at 5.0 min, also after the player had left. */
   const QUIET = new Set('4.42 5.43 5.44 8.0 9.7 9.43 11.42 11.48 17.0 21.4 23.0 24.1 26.3 26.13 26.30 28.42 31.0 32.3 42.1 58.26 69.2 77.2 82.3 86.22 86.24 86.29 90.3 90.15 90.16 96.3 97.27 110.10 112.43 114.43 118.9 129.11 132.10 135.24 135.28 135.29 135.31 141.10 142.11 149.13 168.32 189.42 189.43 189.44 199.43'.split(' ')), GRAVE = 5;
   const firstDeaths = p => (DEATHS[p.id] || {})[p.ix[0]] || [0, 0];
-  const STYLES = [['F', 'Fighter', '전투가', '#7C83D8'], ['B', 'Builder', '건축가', '#62B044'], ['X', 'Explorer', '탐험가', '#E07FAE']];
+  const STYLES = [['F', 'Fighter', '전투가', '#3B4BA8'], ['B', 'Builder', '건축가', '#62B044'], ['X', 'Explorer', '탐험가', '#E07FAE']];
   const TYPE = { a: ['Played', '플레이'], w: ['Played, under half their usual time', '플레이, 평소의 절반 미만'], i: ['Online but idle', '접속만 하고 방치'], b: ['Under 10 min', '10분 미만'] };
   function css() {
     if (document.getElementById('mxr-css')) return;
@@ -8665,7 +8665,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   }
   let X0 = null, opener = null, wsort = 'base';
   const bul = s => '<ul class="wy-u">' + s.split(/(?<=[.。])\s+/).map(x => x.replace(/[.。]\s*$/, '').trim()).filter(Boolean).map(x => '<li>' + x + '</li>').join('') + '</ul>';
-  const STC = { F: '#7C83D8', B: '#62B044', X: '#E07FAE' };
+  const STC = { F: '#3B4BA8', B: '#62B044', X: '#E07FAE' };
   /* sort choices for the player list: some only make sense for one ending */
   const SORTS = k => [['base', 'Default order', '기본 순서']].concat(k === 'back' ? [['gap', 'Longest break', '공백 긴순']] : [], k === 'never' ? [['quiet', 'Most idle or short visits', '방치·10분 미만 많은순']] : [], k !== 'back' && k !== 'never' ? [['drop', 'Biggest drop from usual', '평소 대비 많이 줄어든순']] : [], [['last', 'Shortest last visit', '마지막 접속 짧은순'], ['id', 'ID', 'ID순']]);
   const sorted = (rows, k) => { const ok = SORTS(k).some(o => o[0] === wsort), s = ok ? wsort : 'base', a = [...rows];
@@ -9438,7 +9438,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const has = id => { try { return (D.players || []).some(p => p.id === id) || (D.superPlayers || []).some(p => p.id === id); } catch (e) { return false; } };
   const S = () => window.akSelection || {};
   const pOf = id => (S().players || []).find(p => p.id === id);
-  const DOT = { stat: { C: '#EF5965', R: '#25B5DF' }, churn: { F: '#4A2A86', B: '#9C7A62', A: '#EDC93F' }, style: { f: '#7C83D8', b: '#62B044', x: '#E07FAE', s: '#c5ccd6' } };
+  const DOT = { stat: { C: '#EF5965', R: '#25B5DF' }, churn: { F: '#9B79E0', B: '#E8893B', A: '#EDC93F' }, style: { f: '#3B4BA8', b: '#62B044', x: '#E07FAE', s: '#c5ccd6' } };
   const label = (g, k) => { const G = (S().groups || []).find(x => x[0] === g); const v = G && G[2].find(x => x[0] === k); return v ? v[1] : ''; };
   const md = i => { const d = (window.AKK && AKK.DATES && AKK.DATES[i]) || null; if (!d) return '–'; const dt = new Date(d.iso + 'T00:00:00'); return dt.toLocaleString('en-US', { month: 'short' }) + ' ' + dt.getDate(); };
   const fmt = n => Math.round(n).toLocaleString('en-US');
@@ -9697,8 +9697,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '.ak-flow-h { margin: 10px 0 4px 10px; font-size: 10.5px; font-weight: 600; color: var(--faint); letter-spacing: .02em; }',
     '.nav-btn.ak-step { position: relative; }',
     '.nav-btn.ak-step:not(.ak-last)::after { content: ""; position: absolute; left: 22px; width: 2px; top: calc(50% + 15px); height: calc(100% - 26px); background: #dbe2ea; border-radius: 1px; pointer-events: none; }',
-    '#mxr-card .mxr-r.ak-more { display: none; }',
-    '#mxr-card .mxr-k.ak-open .mxr-r.ak-more { display: grid; }',
+    /* extra rows fold away by height, so opening and closing slides like the player table */
+    '#mxr-card .mxr-r { transition: height .38s cubic-bezier(.2,.7,.2,1), opacity .3s ease !important; }',
+    '#mxr-card .mxr-k:not(.ak-open) .mxr-r.ak-more { height: 0 !important; opacity: 0; overflow: hidden; pointer-events: none; }',
     '#mxs-plan:not(.ak-open) .mxp-q { display: none; }',
     '#mxs-plan .ak-fold-b.pl { margin: 6px 0 4px !important; }',
     '#mxs-plan .ak-evt { display: inline-flex; margin: 12px 0 6px; }',
@@ -9921,9 +9922,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const r = document.getElementById('mxr-card');
     if (r) r.querySelectorAll('.mxr-k').forEach(k => {
       const rows = [...k.querySelectorAll('.mxr-r')]; if (rows.length <= 5) { const ob = k.querySelector('.ak-fold-b'); if (ob) ob.remove(); return; }
-      rows.forEach((x, i) => x.classList.toggle('ak-more', i >= 5));
+      rows.forEach((x, i) => { if (x.classList.contains('ak-more') !== (i >= 5)) x.classList.toggle('ak-more', i >= 5); const dl = i >= 5 && k.classList.contains('ak-open') ? Math.min(i - 5, 12) * 18 + 'ms' : ''; if (x.style.transitionDelay !== dl) x.style.transitionDelay = dl; });
       let b = k.querySelector('.ak-fold-b');
-      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pk-more ak-fold-b'; b.addEventListener('click', () => glide(document.getElementById('mxr-card'), () => { k.classList.toggle('ak-open'); fold(); })); }
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pk-more ak-fold-b'; b.addEventListener('click', () => { k.classList.toggle('ak-open'); fold(); }); }
       const t = (k.classList.contains('ak-open') ? L('Show less', '접기') + '<span>▴</span>' : L('Show all', '전체 보기') + '<span>▾</span>');
       if (b.innerHTML !== t) b.innerHTML = t;
       const box = rows[rows.length - 1].parentElement; if (box && box.lastElementChild !== b) box.appendChild(b);
