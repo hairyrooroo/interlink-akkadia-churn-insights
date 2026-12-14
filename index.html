@@ -7989,7 +7989,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (dt && c && c.nextElementSibling !== dt) c.after(dt);
     if (dt && scC && dt.nextElementSibling !== scC) dt.after(scC);
     const mk = (id, before, en, kr, sen, skr) => { if (!before) return; let s = document.getElementById(id); if (!s) { s = document.createElement('div'); s.className = 'ov-sec'; s.id = id; s.setAttribute('data-notween', ''); } if (s.nextElementSibling !== before) before.before(s); s.innerHTML = '<b>' + L(en, kr) + '</b><span>' + L(sen, skr) + '</span>'; };
-    mk('ov-sec-b', fd, 'Sum up', '정리', 'What Churned players had in common before they left', '떠나기 전 공통으로 보인 신호');
+    if (fd && fd.closest('#v-overview')) mk('ov-sec-b', fd, 'Sum up', '정리', 'What Churned players had in common before they left', '떠나기 전 공통으로 보인 신호');
   }
   function applyShow(c) {
     const svg = c.querySelector('#mm-svg'); if (!svg) return;
@@ -10431,6 +10431,53 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '#ak-rail .ak-r-tip b { font-size: 12.5px; color: #172033; font-weight: 600; } #ak-rail .ak-r-tip em { font-style: normal; font-size: 11px; color: #8a93a3; }'
   ].join('\n');
   document.head.appendChild(st);
+})();
+</script>
+
+<script>
+/* Card order (instructor feedback 12/14):
+   Overview = funnel + groups, map, all-player scatter (no Details, the 'before leaving' card moves to Churn signals).
+   Churn signals = endings → compare all types (usage pattern, churn by style, recent visits) → pick a type → that type's cards.
+   Early warning = rules and who showed the signal first, then the people to watch. */
+(function () {
+  const $ = id => document.getElementById(id);
+  const titleIs = (c, re) => { const t = c && c.querySelector('.card-top .title, h2'); return !!t && re.test(t.textContent); };
+  function chain(parent, list) { /* place list in order right after list[0], moving only what is out of place */
+    let prev = list[0]; if (!prev || prev.parentElement !== parent) return;
+    for (let i = 1; i < list.length; i++) { const e = list[i]; if (!e) continue; if (prev.nextElementSibling !== e) prev.after(e); prev = e; } }
+  function run() {
+    /* Overview */
+    const ov = $('v-overview');
+    if (ov) { const od = ov.querySelector(':scope > .dt-card'); if (od && !od.classList.contains('ak-gone')) od.classList.add('ak-gone'); const sb = $('ov-sec-b'); if (sb && !sb.classList.contains('ak-gone')) sb.classList.add('ak-gone'); }
+    /* Churn signals */
+    const sg = $('v-segments'), fd = $('fd-card');
+    if (sg) {
+      const mxr = $('mxr-card'), rd = $('rd-card'), ty = $('ty-card'), tiles = $('sg-tiles'), panel = $('sg-panel');
+      const kids = [...sg.children], tbl = kids.find(c => c.classList.contains('card') && !c.id && !c.classList.contains('dt-card') && c.querySelector('table')), dt = sg.querySelector(':scope > .dt-card');
+      if (fd && fd.parentElement !== sg) { if (mxr && mxr.parentElement === sg) mxr.after(fd); else if (tiles && tiles.parentElement === sg) tiles.before(fd); else sg.appendChild(fd); fd.style.marginTop = '0'; }
+      if (mxr && mxr.parentElement === sg) chain(sg, [mxr, rd, ty, fd, tiles, panel, tbl, dt]);
+      if (tbl && !tbl.classList.contains('ak-join')) tbl.classList.add('ak-join');
+      if (panel && !panel.classList.contains('ak-join-top')) panel.classList.add('ak-join-top');
+      if (tiles && !tiles.previousElementSibling?.classList.contains('ak-pick')) { const pk = document.querySelector('.ak-pick') || Object.assign(document.createElement('div'), { className: 'ak-pick' }); tiles.before(pk); }
+      const pk = sg.querySelector('.ak-pick'); if (pk) { const ko = document.documentElement.lang === 'ko', t = ko ? '<b>유형 하나 자세히 보기</b><span>고른 유형으로 아래 카드가 바뀜</span>' : '<b>One type in detail</b><span>The cards below follow the type you pick</span>'; if (pk.__h !== t) { pk.__h = t; pk.innerHTML = t; } }
+    }
+    /* Early warning */
+    const ew = $('v-warning'), rows = ew && ew.querySelector(':scope > .ew-row'), top = ew && $('ak-p-ew');
+    if (rows && top && rows.nextElementSibling !== top) rows.after(top);
+  }
+  setTimeout(run, 400); setInterval(run, 1000); addEventListener('hashchange', () => setTimeout(run, 30));
+  const st = document.createElement('style');
+  st.textContent = [
+    '#v-overview > .ak-gone { display: none !important; }',
+    '#v-segments .ak-pick { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 -4px; padding-top: 18px; border-top: 1px solid #dfe4ea; }',
+    '#v-segments .ak-pick b { font-size: 15px; color: #172033; font-weight: 700; }',
+    '#v-segments .ak-pick span { font-size: 12px; color: #6b7486; }',
+    '#v-segments #sg-panel.ak-join-top { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }',
+    '#v-segments .ak-join { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; border-top: 1px solid #eef1f5 !important; margin-top: calc(-1 * var(--ak-gap, 16px)) !important; box-shadow: none; }'
+  ].join('\n');
+  document.head.appendChild(st);
+  /* the join needs the real gap between cards */
+  setTimeout(() => { const sg = $('v-segments'); if (sg) { const g = parseFloat(getComputedStyle(sg).rowGap) || 16; sg.style.setProperty('--ak-gap', g + 'px'); } }, 800);
 })();
 </script>
 </body>
