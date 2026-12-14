@@ -10665,5 +10665,11 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
   setInterval(() => { try { tables(); } catch (e) {} }, 300);
 })();
 </script>
+
+<style>
+/* sidebar menu button: shorter lines, round hover */
+.sb-toggle, aside.sidebar .sb-toggle.ak-stuck, #ak-rail .ak-r-open { border-radius: 50% !important; }
+.sb-toggle svg path, #ak-rail .ak-r-open svg path { d: path("M6.5 7h11M6.5 12h11M6.5 17h11"); }
+</style>
 </body>
 </html>
