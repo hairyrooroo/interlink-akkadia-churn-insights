@@ -9797,7 +9797,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '#mxr-card .mxr-f .mxr-ex { margin: 10px 0 0; }',
     '#mxs-plan .mxp-r u i { background: #f9c5ca !important; }',
     '#mxs-plan .mxp-r.top u i { background: #EF5965 !important; }',
-    '#mxs-plan.ak-open .mxp-k.ak-evs { grid-row: auto !important; grid-template-rows: none !important; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); column-gap: 40px; align-items: start; }',
+    '#mxs-plan.ak-open .mxp-k.ak-evs { grid-row: auto !important; grid-template-rows: none !important; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; align-items: start; }',
     '#mxs-plan .mxp-r, #mxs-plan .mxp-r span, #mxs-plan .mxp-r b { transition: color .35s ease, font-weight .35s ease; }',
     /* folded: a little air between the fold button and the columns */
     '#mxs-plan:not(.ak-open) .ak-fold-b.pl { margin-bottom: 16px !important; }',
@@ -10555,10 +10555,77 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
 <style>
 /* tighter: map side cards hug their numbers, evidence rows keep label and bar together, smaller medians */
 #mxmap-card .mm-gb { grid-template-columns: auto minmax(0, 1fr) !important; gap: 22px !important; }
-#mxs-plan.ak-open .mxp-k.ak-evs > div:not(.mxp-q):not(.mxp-p):not(.mxp-h) { max-width: 820px; }
-#mxs-plan.ak-open .mxp-k.ak-evs .mxp-r { grid-template-columns: minmax(0, 300px) minmax(0, 1fr) 36px 14px !important; }
+#mxs-plan.ak-open .mxp-k.ak-evs .mxp-r { grid-template-columns: minmax(0, 300px) minmax(0, 1fr) 36px 14px !important; width: 100% !important; }
 #v-segments #sg-panel .sg-stats b { font-size: 18px !important; }
 #v-segments #sg-panel .sg-stats > div { padding: 10px 12px !important; }
 </style>
+
+<style>
+/* Leaving patterns: the two cards' titles on one line */
+#ak-p-pat .card-top { min-height: 32px; align-items: center !important; }
+/* map side cards: centred stats, slightly bigger numbers, 'Remaining like this' at the bottom */
+#mxmap-card .mm-gb .mm-gst { grid-template-columns: repeat(3, minmax(58px, auto)) !important; column-gap: 18px !important; }
+#mxmap-card .mm-gb .mm-gst div { align-items: center !important; text-align: center !important; }
+#mxmap-card .mm-gb .mm-gst b { font-size: 20px !important; }
+#mxmap-card .mm-gl { justify-content: space-between !important; }
+#mxmap-card .mm-gl .mm-gst { margin: auto 0 !important; }
+#mxmap-card .mm-gb .mm-lk { margin-top: 14px !important; }
+/* suggestion boxes: a bold label, and in the open view each line is target | what to do */
+#mxs-plan .mxp-p > b { font-weight: 700 !important; font-size: 13px !important; color: #172033 !important; margin-bottom: 8px !important; }
+#mxs-plan .mxp-p > div { font-weight: 500; }
+#mxs-plan .mxp-p > div > span { font-weight: 400; }
+#mxs-plan.ak-open .mxp-k.ak-evs > .mxp-p > div, #mxs-plan .mxp-z .mxp-p > div { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 20px; align-items: baseline; padding: 8px 0; border-top: 1px solid rgba(43,138,168,.15); margin: 0 !important; }
+#mxs-plan.ak-open .mxp-k.ak-evs > .mxp-p > b + div { border-top: 0; }
+#mxs-plan.ak-open .mxp-k.ak-evs > .mxp-p > div > span { grid-column: 1; grid-row: 1; }
+/* selected group: a dot strip under each median, one dot per player */
+#sg-panel .sg-strip { position: relative; height: 18px; margin: 8px 2px 0; }
+#sg-panel .sg-strip::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; border-radius: 2px; background: #e3e8ee; }
+#sg-panel .sg-strip i { position: absolute; top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; opacity: .75; border: 1.5px solid #fff; box-sizing: border-box; transition: left .35s cubic-bezier(.2,.7,.2,1); }
+#sg-panel .sg-strip em { position: absolute; top: 0; width: 2px; height: 18px; margin-left: -1px; background: #1f2733; border-radius: 1px; transition: left .35s cubic-bezier(.2,.7,.2,1); }
+#sg-panel .sg-rng { display: flex !important; flex-direction: row !important; justify-content: space-between; font-size: 10.5px; color: #8a93a3; margin-top: 2px; }
+#sg-panel .sg-stats .sg-rng span { display: inline !important; font-size: 10.5px !important; color: #8a93a3 !important; margin: 0 !important; }
+</style>
+<script>
+(function () {
+  /* selected group: dot strips under the medians, built from the player table below */
+  const COLS = [2, 1, 4]; /* Engaged day, visit days, total minutes (table columns) */
+  function strips() {
+    const panel = document.getElementById('sg-panel'), tb = document.querySelector('#sg-table tbody'); if (!panel || !tb) return;
+    const boxes = panel.querySelectorAll('.sg-stats > div'); if (boxes.length < 3) return;
+    const rows = [...tb.querySelectorAll('tr')]; if (!rows.length) return;
+    const col = (panel.querySelector('.chip i') && getComputedStyle(panel.querySelector('.chip i')).backgroundColor) || '#8a93a3';
+    boxes.forEach((bx, k) => {
+      const vals = rows.map(r => parseFloat((r.children[COLS[k]] || {}).textContent.replace(/[^\d.]/g, ''))).filter(v => isFinite(v)); if (!vals.length) return;
+      const mn = Math.min(...vals), mx = Math.max(...vals), sp = mx - mn || 1, s = [...vals].sort((a, b) => a - b), md = s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+      const sig = vals.join(',') + col; let st = bx.querySelector('.sg-strip');
+      if (st && st.__sig === sig) return;
+      if (!st) { st = document.createElement('div'); st.className = 'sg-strip'; bx.appendChild(st); const rg = document.createElement('div'); rg.className = 'sg-rng'; bx.appendChild(rg); }
+      st.__sig = sig; const pos = v => mx === mn ? 50 : (v - mn) / sp * 100;
+      const dots = [...st.querySelectorAll('i')]; while (dots.length < vals.length) { const d = document.createElement('i'); st.appendChild(d); dots.push(d); } while (dots.length > vals.length) dots.pop().remove();
+      vals.forEach((v, i) => { dots[i].style.left = pos(v) + '%'; dots[i].style.background = col; });
+      let m = st.querySelector('em'); if (!m) { m = document.createElement('em'); st.appendChild(m); } m.style.left = pos(md) + '%';
+      const f = v => Math.round(v).toLocaleString(); bx.querySelector('.sg-rng').innerHTML = '<span>' + f(mn) + '</span><span>' + f(mx) + '</span>';
+    });
+  }
+  /* player table: a sort menu like the other lists, kept in step with the header arrows */
+  function sortMenu() {
+    const tbl = document.getElementById('sg-table'), card = tbl && tbl.closest('.card'), top = card && card.querySelector('.card-top'); if (!top) return;
+    const ko = document.documentElement.lang === 'ko';
+    const OPT = [['days', ko ? '접속일 많은순' : 'Most visit days', -1], ['trueDays', ko ? 'Engaged day 많은순' : 'Most engaged days', -1], ['ratio', ko ? 'Engagement rate 높은순' : 'Highest engagement rate', -1], ['total', ko ? '이용 시간 많은순' : 'Most playtime', -1], ['last', ko ? '마지막 접속 최근순' : 'Last seen, latest', -1], ['id', ko ? 'ID순' : 'By ID', 1]];
+    let lab = top.querySelector('.sg-so');
+    const th = [...tbl.querySelectorAll('th[data-sort]')].find(t => /[↑↓]/.test(t.textContent));
+    const cur = th ? th.dataset.sort : 'days';
+    if (!lab) { lab = document.createElement('label'); lab.className = 'pl-sort ak-sortl sg-so'; lab.innerHTML = '<select aria-label="Sort players"></select>'; top.appendChild(lab);
+      lab.querySelector('select').addEventListener('change', e => { const o = OPT.find(x => x[0] === e.target.value); if (!o) return;
+        const click = () => { const t = tbl.querySelector('th[data-sort="' + o[0] + '"]'); if (t) t.click(); };
+        const flip = () => { const t = tbl.querySelector('th[data-sort="' + o[0] + '"]'); if (!t) return; const down = /↓/.test(t.textContent); if ((o[2] < 0) !== down) t.click(); };
+        click(); setTimeout(flip, 0); }); }
+    const sel = lab.querySelector('select'), html = OPT.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('');
+    if (sel.__h !== html) { sel.__h = html; sel.innerHTML = html; if (window.__akEnhanceSel) window.__akEnhanceSel(); }
+    if (sel.value !== cur && OPT.some(o => o[0] === cur)) { sel.value = cur; if (window.__akEnhanceSel) window.__akEnhanceSel(); }
+  }
+  setInterval(() => { try { strips(); } catch (e) {} try { sortMenu(); } catch (e) {} }, 400);
+})();
+</script>
 </body>
 </html>
