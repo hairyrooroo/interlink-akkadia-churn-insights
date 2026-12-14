@@ -6914,6 +6914,9 @@ document.documentElement.lang = lang; mark(); if (lang === 'ko') walk(document.b
       day.textContent = date.getUTCDate();
       day.setAttribute('aria-label', dateFormat.format(date));
       day.setAttribute('aria-pressed', String(value === input.value));
+      /* show the whole chosen period: start and end filled, the days between tinted */
+      { const f = (document.getElementById('period-from') || {}).value, t = (document.getElementById('period-to') || {}).value;
+        if (f && t) { if (value === f) day.classList.add('rg-s'); if (value === t) day.classList.add('rg-e'); if (value > f && value < t) day.classList.add('rg-in'); } }
       day.disabled = value < input.min || value > input.max;
       day.addEventListener('click', () => {
         input.value = value;
@@ -7679,7 +7682,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   function svSum(c, D) {
     let box = c.querySelector('.ak-svsum'); if (!box) { box = document.createElement('div'); box.className = 'ak-svsum'; c.appendChild(box); }
     const ko = document.documentElement.lang === 'ko', at = [2, 5, 10].filter(k => k <= D.cap), pc = v => v == null ? '–' : Math.round(v * 100) + '%';
-    const cell = (v, col) => v == null ? '<td class="n">–</td>' : '<td class="n"><span class="sv-b"><i style="width:' + Math.round(v * 100) + '%;background:' + col + '"></i></span>' + pc(v) + '</td>';
+    const cell = (v, col) => v == null ? '<td class="n">–</td>' : '<td class="n"><span class="sv-c"><span class="sv-b"><i style="width:' + Math.round(v * 100) + '%;background:' + col + '"></i></span><span class="sv-v">' + pc(v) + '</span></span></td>';
     const head = '<tr><th>' + L('Group', '그룹') + '</th><th class="n">' + L('Players', '인원') + '</th><th class="n">' + L('Half gone by', '절반 떠난 시점') + '</th>' + at.map(k => '<th class="n">' + (ko ? k + '번째 뒤 남음' : 'Left after ' + k) + '</th>').join('') + '<th class="n">' + (ko ? D.cap + '번째 뒤 남음' : 'After ' + D.cap) + '</th></tr>';
     const rows = D.groups.map(g => '<tr' + (g.minor ? ' class="minor"' : '') + '><td><i class="sv-d" style="background:' + g.col + '"></i>' + g.name + '</td><td class="n">' + g.items.length + (ko ? '명' : '') + '</td><td class="n"><b>' + (g.half ? (ko ? g.half + '번째' : 'visit ' + g.half) : L('not yet', '아직 아님')) + '</b></td>'
       + at.map(k => cell(g.S[k], g.col)).join('') + cell(g.S[D.cap] ?? g.S[g.S.length - 1], g.col) + '</tr>').join('');
@@ -10633,7 +10636,7 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
 .ak-svsum .sv-b { display: inline-block; width: 70px; height: 6px; border-radius: 3px; background: #eef1f5; margin-right: 10px; vertical-align: 2px; overflow: hidden; }
 .ak-svsum .sv-b i { display: block; height: 100%; border-radius: 3px; }
 /* 'when / what' rows: the info dot follows the picked row's colour */
-#mxs-mix .mxm-o[aria-pressed="true"] b span.ak-oi { border-color: #25B5DF !important; color: #1b7fa6 !important; background: #fff !important; }
+#mxs-mix .mxm-o[aria-pressed="true"] b span.ak-oi { background: rgba(37,181,223,.16) !important; border-color: rgba(37,181,223,.35) !important; }
 /* suggestion tables */
 #mxs-plan .ak-sgt { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.55; }
 #mxs-plan .ak-sgt th { text-align: left; font-size: 12px; font-weight: 700; color: #172033; padding: 0 12px 8px 0; border-bottom: 1px solid rgba(43,138,168,.25); }
@@ -10654,11 +10657,12 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
       const ko = document.documentElement.lang === 'ko';
       const tb = document.createElement('table'); tb.className = 'ak-sgt';
       tb.innerHTML = '<tr><th>' + (ko ? '대상' : 'Who') + '</th><th>' + (ko ? '제안' : 'Suggestion') + '</th></tr>';
-      let prev = '';
+      let prev = '', prevTd = null;
       items.forEach(d => { const sp = d.querySelector(':scope > span'), tg = sp.textContent.replace(/^\s*(대상|For|Target)\s*:\s*/i, '').trim(); sp.remove();
-        const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td');
-        a.className = 'tg' + (tg === prev ? ' same' : ''); a.textContent = tg; prev = tg;
-        while (d.firstChild) b.appendChild(d.firstChild); tr.append(a, b); tb.appendChild(tr); d.remove(); });
+        const tr = document.createElement('tr'), b = document.createElement('td');
+        /* a repeated target spans its rows, centred beside them */
+        if (tg === prev && prevTd) prevTd.rowSpan += 1; else { const a = document.createElement('td'); a.className = 'tg'; a.textContent = tg; tr.appendChild(a); prevTd = a; prev = tg; }
+        while (d.firstChild) b.appendChild(d.firstChild); tr.appendChild(b); tb.appendChild(tr); d.remove(); });
       box.appendChild(tb); box.classList.add('ak-tbl');
     });
   }
@@ -10670,6 +10674,34 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
 /* sidebar menu button: shorter lines, round hover */
 .sb-toggle, aside.sidebar .sb-toggle.ak-stuck, #ak-rail .ak-r-open { border-radius: 50% !important; }
 .sb-toggle svg path, #ak-rail .ak-r-open svg path { d: path("M6.5 7h11M6.5 12h11M6.5 17h11"); }
+</style>
+
+<style>
+/* survival summary: bars and numbers line up in every row */
+.ak-svsum .sv-c { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.ak-svsum .sv-b { margin-right: 0 !important; }
+.ak-svsum .sv-v { display: inline-block; min-width: 38px; text-align: right; }
+.ak-svsum th.n, .ak-svsum td.n { text-align: right; }
+.ak-svsum td:nth-child(2), .ak-svsum th:nth-child(2), .ak-svsum td:nth-child(3), .ak-svsum th:nth-child(3) { text-align: center; }
+/* suggestion tables: headers and the 'who' column centred */
+#mxs-plan .ak-sgt th { text-align: center !important; padding-right: 0 !important; }
+#mxs-plan .ak-sgt td { vertical-align: middle !important; }
+#mxs-plan .ak-sgt td.tg { text-align: center; padding: 9px 14px !important; }
+#mxs-plan .ak-sgt td:last-child { padding-left: 14px !important; }
+#mxs-plan .ak-sgt td.tg { border-right: 1px solid rgba(43,138,168,.14); }
+/* Korean lines break between words, not inside them */
+main.views, #pk, #tip, .ak-tt { word-break: keep-all; overflow-wrap: break-word; }
+main.views p, main.views td, main.views li, #pk p, #pk li, .ak-sgt td { text-wrap: pretty; }
+</style>
+
+<style>
+/* date picker: the selected period is visible as a band */
+.period-calendar .period-calendar-day.rg-in { background: #e3f4fa !important; color: #155e78; border-radius: 0 !important; }
+.period-calendar .period-calendar-day.rg-s, .period-calendar .period-calendar-day.rg-e { background: radial-gradient(circle at center, #25B5DF 12.5px, transparent 13.5px) !important; color: #fff !important; font-weight: 700; box-shadow: none !important; border-radius: 0 !important; }
+.period-calendar .period-calendar-day.rg-s:not(.rg-e) { background: radial-gradient(circle at center, #25B5DF 12.5px, transparent 13.5px), linear-gradient(to right, transparent 50%, #e3f4fa 50%) !important; }
+.period-calendar .period-calendar-day.rg-e:not(.rg-s) { background: radial-gradient(circle at center, #25B5DF 12.5px, transparent 13.5px), linear-gradient(to left, transparent 50%, #e3f4fa 50%) !important; }
+.period-calendar .period-calendar-grid { column-gap: 0 !important; row-gap: 3px !important; }
+.period-calendar .period-calendar-day[aria-pressed="true"]:not(.rg-s):not(.rg-e) { box-shadow: inset 0 0 0 1.5px #25B5DF; }
 </style>
 </body>
 </html>
