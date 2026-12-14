@@ -8023,7 +8023,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     { const wrap = c.querySelector('.mm-wrap'); let lg = wrap && wrap.querySelector('.mm-leg'); if (wrap && !lg) { lg = document.createElement('div'); lg.className = 'mm-leg'; wrap.appendChild(lg); }
       const lgH = '<span><span class="mm-ld">' + D.groups.map(g => '<i style="background:' + g.col + '"></i>').join('') + '</span>' + L('Churned player, coloured by pattern', 'Churned 1명 (패턴 색)') + '</span>'
         + '<span><span class="mm-ld"><i style="background:' + STAY + '"></i></span>' + L('Remaining player', 'Remaining 1명') + '</span>'
-        + '<span><i class="mm-lh"></i>' + L('Players who left alike', '비슷하게 떠난 묶음') + '</span>'
+        + (c.querySelector('svg .hull') ? '<span><span class="mm-ld">' + D.groups.map(g => '<i class="mm-lh" style="border-color:' + g.col + ';background:' + g.col + '22"></i>').join('') + '</span>' + L('Area of each pattern', '패턴별 영역') + '</span>' : '')
         + '<span><i class="mm-l0"></i>' + L('Churned average (0)', 'Churned 평균 (0)') + '</span>';
       if (lg && lg.__h !== lgH) { lg.__h = lgH; lg.innerHTML = lgH; } }
     gs.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', String(key === pk(b.dataset.j))));
@@ -10344,7 +10344,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 #mxmap-card .mm-leg > span { display: inline-flex; align-items: center; gap: 6px; }
 #mxmap-card .mm-leg .mm-ld { display: inline-flex; gap: 2px; }
 #mxmap-card .mm-leg .mm-ld { gap: 3px; } #mxmap-card .mm-leg .mm-ld i { width: 8px; height: 8px; border-radius: 50%; border: 0; box-shadow: none; }
-#mxmap-card .mm-leg .mm-lh { width: 18px; height: 11px; border-radius: 3px; border: 2px solid #9aa3b2; background: rgba(154,163,178,.12); }
+#mxmap-card .mm-leg .mm-ld i.mm-lh { width: 14px; height: 10px; border-radius: 3px; border: 1.5px solid; }
 #mxmap-card .mm-leg .mm-l0 { width: 18px; height: 0; border-top: 1.5px dashed #8a93a3; }
 #mxmap-card .mm-side { gap: 8px !important; }
 #mxmap-card .mm-g { padding: 10px 14px !important; }
