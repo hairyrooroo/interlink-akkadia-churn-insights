@@ -2714,7 +2714,7 @@ if (oldEx) { oldEx.style.display = 'none'; oldEx.after(scCard); }
 info(scCard.querySelector('.title'), 'Every dot is one player. Pick any two measures for the axes. Dashed lines mark the mid-core rules (120 and 2,412 min, 30% true play), so the box they form is the mid-core group. The selected segment is highlighted. Click a colored dot to open that player.');
 ['sc-x', 'sc-y'].forEach(id => { $(id).innerHTML = Object.entries(AX).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join(''); $(id).value = SC[id === 'sc-x' ? 'x' : 'y']; $(id).onchange = e => { SC[id === 'sc-x' ? 'x' : 'y'] = e.target.value; scatter(); }; });
 function scatter() {
-  const W = akW('ch-sc', 600), H = innerWidth >= 1500 ? 380 : 320, l = 52, r = 20, t = 14, b = 40;
+  const W = akW('ch-sc', 600), H = innerWidth >= 1500 ? 350 : 310, l = 52, r = 20, t = 14, b = 40;
   if (!SC.svg) { SC.svg = svg(W, H); SC.g = el(SC.svg, 'g', {}); SC.d = el(SC.svg, 'g', {}); $('ch-sc').replaceChildren(SC.svg); }
   SC.svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   const sx = AX[SC.x], sy = AX[SC.y];
@@ -2727,6 +2727,12 @@ function scatter() {
   el(SC.g, 'text', { x: 14, y: (t + H - b) / 2, 'text-anchor': 'middle', transform: `rotate(-90 14 ${(t + H - b) / 2})`, class: 'axl' }, sy[0]);
   const guide = (ax, isX) => { const vals = ax === 'total' ? [(window.AKK_CR || {}).lo || 120, (window.AKK_CR || {}).hi || 2412] : ax === 'ratio' ? [((window.AKK_CR || {}).rate ?? 30)] : []; vals.forEach(v => { const p = isX ? X(v) : Yr(v); el(SC.g, 'line', isX ? { x1: p, x2: p, y1: t, y2: H - b, stroke: '#687183', 'stroke-dasharray': '4 4' } : { x1: l, x2: W - r, y1: p, y2: p, stroke: '#687183', 'stroke-dasharray': '4 4' }); el(SC.g, 'text', isX ? { x: p + 4, y: t + 10, class: 'gl' } : { x: W - r - 4, y: p - 4, 'text-anchor': 'end', class: 'gl' }, ax === 'total' ? fmt(v) + ' min' : v + '%'); }); };
   guide(SC.x, true); guide(SC.y, false);
+  /* how many players sit in each box the cut-off lines make (only on the default total × engaged-rate view) */
+  if (SC.x === 'total' && SC.y === 'ratio') { const CR = window.AKK_CR || {}, lo = CR.lo || 120, hi = CR.hi || 2412, rt = CR.rate ?? 30, ko = document.documentElement.lang === 'ko';
+    const xs = [[0, lo], [lo, hi], [hi, Infinity]], ys = [[rt, Infinity], [-Infinity, rt]];
+    xs.forEach(([a, z], xi) => ys.forEach(([ya, yz], yi) => { const n = ALL.filter(p => p.total >= a && p.total < (z === Infinity ? Infinity : z + (xi === 1 ? 1e-9 : 0)) && p.ratio >= ya && p.ratio < yz).length; if (!n) return;
+      const x0 = Math.max(l, X(Math.max(1, a))), x1 = z === Infinity ? W - r : X(z), y0 = yi ? Yr(rt) : t, key = xi === 1 && yi === 0;
+      el(SC.g, 'text', { x: x1 - 6, y: y0 + 14, 'text-anchor': 'end', class: 'sc-cnt' + (key ? ' key' : '') }, n + (ko ? '명' : '')); })); }
   const hl = typeof seg !== 'undefined' ? seg : null;
   const order = [...ALL].sort((a, b2) => (grp(a) === 'other') - (grp(b2) === 'other')).reverse();
   order.forEach((p, i) => { let c = SC.d.querySelector(`[data-sc="${p.id}"]`); const gp = grp(p);
@@ -4112,14 +4118,14 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     if (!upRO && window.ResizeObserver) { upRO = new ResizeObserver(() => { const U0 = box.__up; if (U0 && Math.abs((box.clientWidth - (parseFloat(getComputedStyle(box).paddingRight) || 0)) - U0.W) > 4) draw(box, UP_OPT); }); upRO.observe(box); const cd = box.closest('.card'); if (cd) { let lastH = 0; new ResizeObserver(() => { const hh = Math.round(cd.clientHeight); if (Math.abs(hh - lastH) > 6) { lastH = hh; requestAnimationFrame(() => draw(box, UP_OPT)); } }).observe(cd); } }
     /* rows grow to use the card's height (the funnel beside it sets it), within 22–34px */
     const cardEl = box.closest('.card'), avail = cardEl ? cardEl.getBoundingClientRect().bottom - box.getBoundingClientRect().top - 64 : 0;
-    const rh = Math.max(o.row, Math.min(34, Math.floor((avail - o.top) / Math.max(1, SETS.length)) || o.row));
-    const W = (box.clientWidth - (parseFloat(getComputedStyle(box).paddingRight) || 0)) || o.W, lab = upLab(box, o.lab), bar = o.sz, top = o.top, H = top + rh * SETS.length + 4, x0 = bar + lab, cw = (W - x0) / o.max, Hm = top - 24;
+    const rh = Math.max(o.row, Math.min(42, Math.floor((avail - o.top) / Math.max(1, SETS.length)) || o.row));
+    const W = (box.clientWidth - (parseFloat(getComputedStyle(box).paddingRight) || 0)) || o.W, lab = upLab(box, o.lab), bar = o.sz, top = Math.max(o.top, Math.min(220, Math.floor(avail - rh * SETS.length - 8))), H = top + rh * SETS.length + 4, x0 = bar + lab, cw = Math.min(60, (W - x0) / Math.max(10, Math.min(o.max, combos().length))), Hm = top - 24;
     /* never taller than the funnel card beside it: extra rows scroll inside, so the page below does not jump */
     { const fcd = document.getElementById('up-fun') && document.getElementById('up-fun').closest('.card');
       if (fcd && cardEl && fcd !== cardEl) { const lim = Math.floor(fcd.getBoundingClientRect().height - (box.getBoundingClientRect().top - cardEl.getBoundingClientRect().top) - 60);
         const want = H > lim + 2 && lim > 200 ? lim + 'px' : ''; if (box.style.maxHeight !== want) { box.style.maxHeight = want; box.style.overflowY = want ? 'auto' : ''; } } }
     let U = box.__up;
-    if (!U || U.W !== W || U.lab !== lab || U.rh !== rh) {
+    if (!U || U.W !== W || U.lab !== lab || U.rh !== rh || U.geo.cw !== cw || U.geo.top !== top) {
       box.innerHTML = ''; const s = el(box, 'svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'up-svg' });
       const rows = el(s, 'g', {}), cols = el(s, 'g', {});
       const setEls = SETS.map(([k, name], i) => { const y = top + i * rh;
@@ -8023,7 +8029,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     { const wrap = c.querySelector('.mm-wrap'); let lg = wrap && wrap.querySelector('.mm-leg'); if (wrap && !lg) { lg = document.createElement('div'); lg.className = 'mm-leg'; wrap.appendChild(lg); }
       const lgH = '<span><span class="mm-ld">' + D.groups.map(g => '<i style="background:' + g.col + '"></i>').join('') + '</span>' + L('Churned player, coloured by pattern', 'Churned 1명 (패턴 색)') + '</span>'
         + '<span><span class="mm-ld"><i style="background:' + STAY + '"></i></span>' + L('Remaining player', 'Remaining 1명') + '</span>'
-        + (c.querySelector('svg .hull') ? '<span><span class="mm-ld">' + D.groups.map(g => '<i class="mm-lh" style="border-color:' + g.col + ';background:' + g.col + '22"></i>').join('') + '</span>' + L('Area of each pattern', '패턴별 영역') + '</span>' : '')
+        + '<span><span class="mm-ld">' + D.groups.map(g => '<i class="mm-lh" style="border-color:' + g.col + ';background:' + g.col + '22"></i>').join('') + '</span>' + L('Area of each pattern', '패턴별 영역') + '</span>'
         + '<span><i class="mm-l0"></i>' + L('Churned average (0)', 'Churned 평균 (0)') + '</span>';
       if (lg && lg.__h !== lgH) { lg.__h = lgH; lg.innerHTML = lgH; } }
     gs.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', String(key === pk(b.dataset.j))));
@@ -8041,7 +8047,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       const like = g.like.length ? g.like.slice(0, 4).map(id => '<button type="button" class="mx-like" data-id="' + id + '">' + id + '</button>').join('') + (g.like.length > 4 ? '<span class="mm-more">+' + (g.like.length - 4) + '</span>' : '') : '<span class="mm-none">' + L('None', '없음') + '</span>';
       return '<div class="mm-g' + (key === pk(g.j) ? ' on' : '') + '" data-j="' + g.j + '" style="--gc:' + g.col + '" role="button" tabindex="0"><div class="mm-gh"><i></i><b>' + esc(model === 'main' ? g.code : g.name || g.code) + '</b><span>' + esc(model === 'main' ? g.name : '') + '</span><em>' + g.n + L('', '명') + (model === 'main' ? ' · Engaged ' + g.nE : '') + '</em></div>'
         + '<div class="mm-gb"><div class="mm-gl"><div class="mm-gst">' + st.map(x => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>'
-        + (g.like.length ? '<div class="mm-lk"><span>' + L('Remaining like this', '닮은 Remaining') + '</span>' + like + '</div>' : '') + '</div>'
+        + '<div class="mm-lk"><span>' + L('Remaining like this', '닮은 Remaining') + '</span>' + like + '</div></div>'
         + (sp ? '<div class="mm-spw"><span class="mm-spl">' + L('Playtime, first → last visit', '플레이 추이 (첫 → 마지막 접속)') + '</span>' + sp + '</div>' : '') + '</div></div>';
     }).join('');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -10488,15 +10494,17 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 
 <style>
 /* map side cards: numbers on the left, the playtime line beside them (one block instead of three rows) */
-#mxmap-card .mm-gb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: end; margin-top: 8px; }
+#mxmap-card .mm-gb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: end; margin-top: 12px; }
 #mxmap-card .mm-gl { min-width: 0; }
 #mxmap-card .mm-gb .mm-gst { grid-template-columns: repeat(3, auto) !important; justify-content: start; column-gap: 16px; margin: 0 !important; }
 #mxmap-card .mm-gb .mm-gst div { align-items: flex-start !important; text-align: left !important; border-left: 0 !important; padding: 0 !important; }
-#mxmap-card .mm-gb .mm-gst b { font-size: 18px !important; line-height: 1.2; }
+#mxmap-card .mm-gb .mm-gst b { font-size: 18px !important; line-height: 1.25; margin-top: 3px; }
+#mxmap-card .mm-gb .mm-gst div { gap: 2px !important; }
+#mxmap-card .mm-gb .mm-lk .mm-none { font-size: 11px; color: #9aa3b2; }
 #mxmap-card .mm-gb .mm-gst span { white-space: nowrap; }
 #mxmap-card .mm-gb .mm-spw { display: flex !important; flex-direction: column; align-items: stretch; gap: 2px; margin: 0 !important; }
 #mxmap-card .mm-gb .mm-spl { font-size: 10.5px !important; color: #6b7486 !important; }
-#mxmap-card .mm-gb .mm-lk { margin-top: 8px !important; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#mxmap-card .mm-gb .mm-lk { margin-top: 12px !important; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 #mxmap-card .mm-gb .mm-lk > span:first-child { font-size: 10.5px; color: #6b7486; }
 #mxmap-card .mm-gb .mx-like { color: #1f2733 !important; border-color: #cfd6df !important; background: #fff !important; }
 #mxmap-card .mm-g { padding: 12px 14px !important; }
@@ -10505,13 +10513,41 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 <style>
 /* side cards share the map's height; the playtime line grows into the room */
 #mxmap-card .mm-side { align-self: stretch; }
-#mxmap-card .mm-g { flex: 1 1 0 !important; display: flex; flex-direction: column; min-height: 0; }
+#mxmap-card .mm-g { flex: 1 0 auto !important; display: flex; flex-direction: column; }
 #mxmap-card .mm-gb { flex: 1; align-items: stretch !important; }
 #mxmap-card .mm-gl { display: flex; flex-direction: column; justify-content: center; }
 #mxmap-card .mm-gb .mm-spw { min-height: 0; }
 #mxmap-card .mm-gb .mm-spw > span:last-child { flex: 1; align-items: stretch !important; min-height: 46px; }
 #mxmap-card .mm-gb .mm-spb { height: auto !important; min-height: 46px; }
 #mxmap-card .mm-gb svg.mm-sp { height: 100% !important; min-height: 46px; }
+</style>
+
+<style>
+/* density pass 12/15 */
+#ch-sc .sc-cnt { font-size: 12px; font-weight: 700; fill: #8a93a3; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+#ch-sc .sc-cnt.key { fill: #1f2733; font-size: 13px; }
+/* selected group: text on the left, the three medians on the right; the ID chips repeat the table below, so they go */
+#v-segments #sg-panel { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-items: start; }
+#v-segments #sg-panel > * { grid-column: 1; }
+#v-segments #sg-panel > h2.title { grid-column: 1 / -1; }
+#v-segments #sg-panel > .sg-more { grid-column: 2; grid-row: 2 / span 5; align-self: center; width: 100%; margin: 0 !important; }
+#v-segments #sg-panel > .btn { justify-self: start; }
+#v-segments #sg-panel .sg-ph, #v-segments #sg-panel .sg-chips { display: none !important; }
+#v-segments #sg-panel .sg-stats { width: 100%; }
+#v-segments #sg-panel .sg-stats b { font-size: 26px !important; line-height: 1.2; }
+/* warning rules: a rule that is off folds to one line */
+#v-warning .ew-rule.off { padding-top: 8px !important; padding-bottom: 8px !important; min-height: 0 !important; }
+#v-warning .ew-rule.off .ew-b > span, #v-warning .ew-rule.off .ew-b > input { display: none !important; }
+#v-warning .ew-rule.off .ew-b > b { color: #8a93a3; }
+#v-warning .ew-rule.off .ew-b > b::after { content: ' · 꺼짐'; font-weight: 400; color: #9aa3b2; font-size: 12px; }
+html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
+/* suggestions: boxes keep their own height, less empty space */
+#mxs-plan:not(.ak-open) .mxp-g { row-gap: 0 !important; }
+#mxs-plan:not(.ak-open) .mxp-k > .mxp-h { margin-bottom: 10px; }
+#mxs-plan:not(.ak-open) .mxp-k > .mxp-h + div { margin-bottom: 14px; }
+#mxs-plan .mxp-z { margin-top: 18px !important; }
+/* patch: battle royale bars get more of the width */
+#v-patch .br-wrap { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) !important; }
 </style>
 </body>
 </html>
