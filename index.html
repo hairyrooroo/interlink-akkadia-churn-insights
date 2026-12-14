@@ -7879,6 +7879,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#mxmap-card svg.mm-sp path { fill: none; stroke-width: 2; stroke-linejoin: round; }',
       '#mxmap-card svg.mm-sp .mm-sp1 { stroke: #c5ccd6; stroke-width: 1.2; stroke-dasharray: 3 3; }',
       '#mxmap-card .mm-spb { position: relative; flex: 1; min-width: 0; height: 46px; display: block; }',
+      '#mxmap-card .mm-gb .mm-spw > span.mm-spn { display: flex; align-items: center !important; justify-content: center; min-height: 46px; flex: 0 0 auto !important; margin: auto 0; padding: 6px 10px; border: 1px dashed #d5dbe3; border-radius: 8px; font-size: 11px; line-height: 1.45; color: #727d8e; text-align: center; }',
       '#mxmap-card .mm-spd { position: absolute; width: 7px; height: 7px; border-radius: 50%; transform: translate(-50%, -50%); }',
       '#mxmap-card .mm-lk { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 6px; font-size: 11.5px; color: #8a93a3; }',
       '#mxmap-card .mm-lk > span:first-child { margin-right: 2px; }',
@@ -7968,7 +7969,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       const fs = g.mem.map(p => C.feats(p)), md = k => { const vs = fs.map(f => f[k]).sort((a, b) => a - b), h = vs.length >> 1; return vs.length % 2 ? vs[h] : (vs[h - 1] + vs[h]) / 2; };
       const lab = model === 'main' ? g.code : (nm.split(' · ')[0] || g.code);
       const CRx = window.AKK_CR || (window.AKK && window.AKK.CR) || { lo: 120, rate: 30 }, nE = g.mem.filter(q => { const tot = q.v.reduce((a, b) => a + b, 0); return tot >= CRx.lo && q.eng.filter(Boolean).length / q.n * 100 >= CRx.rate; }).length;
-      return { j, code: lab, num: g.code, n: g.mem.length, nE, col: model === 'main' ? akShape.col(j) : MCOL[j] || '#8a93a3', name: nm, ids: g.mem.map(p => p.id), flow: flow(g.mem), md, like: (g.like || []).map(x => x.id) };
+      return { j, code: lab, num: g.code, n: g.mem.length, nE, col: model === 'main' ? akShape.col(j) : MCOL[j] || '#8a93a3', name: nm, ids: g.mem.map(p => p.id), flow: flow(g.mem), one: g.mem.filter(p => p.v.length < 2).length, md, like: (g.like || []).map(x => x.id) };
     });
     if (model !== 'main') groups.forEach(g => { if (groups.some(o => o !== g && o.code === g.code)) g.code = g.name || g.num; });
     return { model, counts, out, stay, groups, ax: [axis(V[0]), axis(V[1])] };
@@ -8059,6 +8060,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       if (f) { const mx = Math.max(2, ...f), X = i => 4 + (SW - 8) * i / 10, Y = v => SH - 4 - (SH - 10) * Math.min(v, mx) / mx;
         /* the svg stretches to the card, so the end dot is an html dot on top (stays round) and strokes don't scale */
         sp = '<span style="display:flex;align-items:flex-start;gap:6px;min-width:0"><span class="mm-spb"><svg class="mm-sp" style="width:100%;display:block" preserveAspectRatio="none" viewBox="0 0 ' + SW + ' ' + SH + '"><path class="mm-sp1" vector-effect="non-scaling-stroke" d="M4 ' + Y(1).toFixed(1) + ' L' + (SW - 4) + ' ' + Y(1).toFixed(1) + '"></path><path class="mm-spp" vector-effect="non-scaling-stroke" d="' + f.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ') + '" stroke="' + g.col + '"></path></svg><i class="mm-spd" style="left:' + (X(10) / SW * 100).toFixed(2) + '%;top:' + (Y(f[10]) / SH * 100).toFixed(2) + '%;background:' + g.col + '"></i></span><span class="mm-spu" style="white-space:nowrap;color:#727d8e;font-size:11px;line-height:14px;position:relative;top:calc(' + (Y(1) / SH * 100).toFixed(2) + '% - 7px)">' + L('Usual 100%', '평소 100%') + '</span></span>'; }
+      else sp = '<span class="mm-spn">' + L(g.one + ' of ' + g.n + ' came on one day only, so no trend', g.n + '명 중 ' + g.one + '명이 하루만 접속해 추이를 그릴 수 없음') + '</span>';
       const st = model === 'main'
         ? [[L('Visit days', '접속일'), Math.round(Math.exp(g.md('days'))) + L('', '일')], [L('Engaged share', '참여일 비율'), Math.round(g.md('eng') * 100) + '%'], [L('End vs before', '끝 플레이 변화'), (v => (v > 0 ? '+' : '') + v + '%')(Math.round((Math.exp(g.md('trend')) - 1) * 100))]]
         : [[L('Engaged share', '참여일 비율'), Math.round(g.md('weng') * 100) + '%'], [L('Min / visit day', '접속일당'), Math.round(Math.expm1(g.md('wmpd'))) + L(' min', '분')], [L('Last day ÷ avg', '마지막 날 ÷ 평균'), Math.round(Math.exp(g.md('wlast')) * 100) + '%']];
