@@ -10449,7 +10449,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   function run() {
     /* Overview */
     const ov = $('v-overview');
-    if (ov) { const od = ov.querySelector(':scope > .dt-card'), pick = !!window.__AKSEL; if (od && od.classList.contains('ak-gone') === pick) od.classList.toggle('ak-gone', !pick); const sb = $('ov-sec-b'); if (sb && !sb.classList.contains('ak-gone')) sb.classList.add('ak-gone'); }
+    if (ov) { const od = ov.querySelector(':scope > .dt-card'); if (od && od.classList.contains('ak-gone')) od.classList.remove('ak-gone'); const sb = $('ov-sec-b'); if (sb && !sb.classList.contains('ak-gone')) sb.classList.add('ak-gone'); }
     /* Churn signals */
     const sg = $('v-segments'), fd = $('fd-card');
     if (sg) {
@@ -10467,12 +10467,10 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (rows && top && rows.nextElementSibling !== top) rows.after(top);
   }
   setTimeout(run, 400); setInterval(run, 1000); addEventListener('hashchange', () => setTimeout(run, 30));
-  /* Overview Details follow a pick in the groups chart or map, without waiting for the slower pass */
-  setInterval(() => { const od = document.querySelector('#v-overview > .dt-card'), pick = !!window.__AKSEL; if (od && od.classList.contains('ak-gone') === pick) od.classList.toggle('ak-gone', !pick); }, 200);
+
   const st = document.createElement('style');
   st.textContent = [
     '#v-overview > .ak-gone { display: none !important; }',
-    '#v-overview > .dt-card:not(.ak-gone) { animation: akDtIn .35s cubic-bezier(.2,.7,.2,1); } @keyframes akDtIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }',
     '#v-segments .ak-pick { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 -4px; padding-top: 18px; border-top: 1px solid #dfe4ea; }',
     '#v-segments .ak-pick b { font-size: 15px; color: #172033; font-weight: 700; }',
     '#v-segments .ak-pick span { font-size: 12px; color: #6b7486; }',
