@@ -1919,9 +1919,11 @@ function renderSegments() {
   rows.sort((a, b) => sortKey === 'id' ? a.id.localeCompare(b.id) * sortDir : (val(a, sortKey) - val(b, sortKey)) * sortDir);
   $('sg-list-title').textContent = `${t.name} · ${rows.length} players · ${md(D.dailyPlayers[periodFrom].date)}–${md(D.dailyPlayers[periodTo].date)}`;
   /* daily pattern drawn at the column's real width (thin bars stay thin) */
-  const SPW = Math.max(150, Math.min(760, Math.round((($('sg-table') && $('sg-table').clientWidth) || 900) * .5)));
+  const SPW = (() => { const t = $('sg-table'), th = t && t.querySelector('thead th:last-child'); if (t && th && t.clientWidth) return Math.max(150, Math.round(t.clientWidth - th.offsetLeft - 28)); return Math.max(150, Math.round(((t && t.clientWidth) || 900) * .5)); })();
   const spark = (d, T = []) => { const mx = Math.max(...d, 1), step = SPW / d.length, bw = Math.max(2, Math.min(6, step * .7)); return `<svg class="ak-spk" width="${SPW}" height="24" viewBox="0 0 ${SPW} 24" aria-hidden="true"><line x1="0" x2="${SPW}" y1="23.5" y2="23.5" stroke="#eef1f5"/>${d.map((v, i) => v ? `<rect x="${(i * step + (step - bw) / 2).toFixed(1)}" y="${(23 - 21 * v / mx).toFixed(1)}" width="${bw.toFixed(1)}" height="${(21 * v / mx).toFixed(1)}" fill="${C(seg)}" fill-opacity="${T[i] === 1 ? .3 : 1}" rx="1"/>` : '').join('')}</svg>`; };
-  $('sg-table').innerHTML = `<thead><tr>${cols.map(([k, n, num]) => `<th class="${num ? 'num' : ''}" data-sort="${k}">${n}${sortKey === k ? (sortDir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>` +
+  $('sg-table').innerHTML = `<thead><tr>${cols.map(([k, n, num]) => `<th class="${num ? 'num' : ''}" data-sort="${k}">${n}${sortKey === k ? (sortDir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr>${(() => { if (!rows.length || !rows[0].rangeDaily) return ''; const agg = rows[0].rangeDaily.map((_, i) => rows.filter(p => (p.rangeDaily[i] || 0) > 0).length), ko = document.documentElement.lang === 'ko';
+      /* the whole group in one line: how many of them played each day */
+      return `<tr class="ak-sum"><td colspan="6">${ko ? '전체 ' + rows.length + '명 · 날마다 접속한 사람 수' : 'All ' + rows.length + ' · players online each day'} <b>${ko ? '최대 ' : 'peak '}${Math.max(...agg)}${ko ? '명' : ''}</b></td><td>${spark(agg)}</td></tr>`; })()}</thead><tbody>` +
     rows.map((p, ri) => `<tr data-player="${p.id}" style="animation-delay:${Math.min(ri * 8, 64)}ms"><td><b>${p.id}</b></td><td class="num">${p.days}</td><td class="num">${p.trueDays}</td><td class="num">${p.ratio}%</td><td class="num">${fmt(p.total)}</td><td class="num">${p.rangeLast ? md(p.rangeLast) : '–'}</td><td>${spark(p.rangeDaily, p.rangeTypes)}</td></tr>`).join('') + '</tbody>';
   swap($('sg-list-title'));
   fades.forEach(fadeCaptured);
@@ -7671,7 +7673,18 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const s = JSON.stringify([D.cap, D.focus, D.gmode, W, document.documentElement.lang, D.groups.map(g => [g.k, g.name, g.items.length, g.S.map(v => v.toFixed(3)).join(',')])]);
     if (s === sig) return;
     sig = s; last = D;
-    draw(c, D);
+    draw(c, D); try { svSum(c, D); } catch (e) {}
+  }
+  /* summary under the curves: one row per group, the numbers people read off the chart */
+  function svSum(c, D) {
+    let box = c.querySelector('.ak-svsum'); if (!box) { box = document.createElement('div'); box.className = 'ak-svsum'; c.appendChild(box); }
+    const ko = document.documentElement.lang === 'ko', at = [2, 5, 10].filter(k => k <= D.cap), pc = v => v == null ? '–' : Math.round(v * 100) + '%';
+    const cell = (v, col) => v == null ? '<td class="n">–</td>' : '<td class="n"><span class="sv-b"><i style="width:' + Math.round(v * 100) + '%;background:' + col + '"></i></span>' + pc(v) + '</td>';
+    const head = '<tr><th>' + L('Group', '그룹') + '</th><th class="n">' + L('Players', '인원') + '</th><th class="n">' + L('Half gone by', '절반 떠난 시점') + '</th>' + at.map(k => '<th class="n">' + (ko ? k + '번째 뒤 남음' : 'Left after ' + k) + '</th>').join('') + '<th class="n">' + (ko ? D.cap + '번째 뒤 남음' : 'After ' + D.cap) + '</th></tr>';
+    const rows = D.groups.map(g => '<tr' + (g.minor ? ' class="minor"' : '') + '><td><i class="sv-d" style="background:' + g.col + '"></i>' + g.name + '</td><td class="n">' + g.items.length + (ko ? '명' : '') + '</td><td class="n"><b>' + (g.half ? (ko ? g.half + '번째' : 'visit ' + g.half) : L('not yet', '아직 아님')) + '</b></td>'
+      + at.map(k => cell(g.S[k], g.col)).join('') + cell(g.S[D.cap] ?? g.S[g.S.length - 1], g.col) + '</tr>').join('');
+    const html = '<div class="sv-h">' + L('By group', '그룹별 요약') + '</div><table>' + head + rows + '</table>';
+    if (box.__h !== html) { box.__h = html; box.innerHTML = html; }
   }
   window.__mxsTick = () => { sig = ''; tick(); };
   setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
@@ -10577,36 +10590,9 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
 #mxs-plan.ak-open .mxp-k.ak-evs > .mxp-p > div, #mxs-plan .mxp-z .mxp-p > div { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 20px; align-items: baseline; padding: 8px 0; border-top: 1px solid rgba(43,138,168,.15); margin: 0 !important; }
 #mxs-plan.ak-open .mxp-k.ak-evs > .mxp-p > b + div { border-top: 0; }
 #mxs-plan.ak-open .mxp-k.ak-evs > .mxp-p > div > span { grid-column: 1; grid-row: 1; }
-/* selected group: a dot strip under each median, one dot per player */
-#sg-panel .sg-strip { position: relative; height: 18px; margin: 8px 2px 0; }
-#sg-panel .sg-strip::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; border-radius: 2px; background: #e3e8ee; }
-#sg-panel .sg-strip i { position: absolute; top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; opacity: .75; border: 1.5px solid #fff; box-sizing: border-box; transition: left .35s cubic-bezier(.2,.7,.2,1); }
-#sg-panel .sg-strip em { position: absolute; top: 0; width: 2px; height: 18px; margin-left: -1px; background: #1f2733; border-radius: 1px; transition: left .35s cubic-bezier(.2,.7,.2,1); }
-#sg-panel .sg-rng { display: flex !important; flex-direction: row !important; justify-content: space-between; font-size: 10.5px; color: #8a93a3; margin-top: 2px; }
-#sg-panel .sg-stats .sg-rng span { display: inline !important; font-size: 10.5px !important; color: #8a93a3 !important; margin: 0 !important; }
 </style>
 <script>
 (function () {
-  /* selected group: dot strips under the medians, built from the player table below */
-  const COLS = [2, 1, 4]; /* Engaged day, visit days, total minutes (table columns) */
-  function strips() {
-    const panel = document.getElementById('sg-panel'), tb = document.querySelector('#sg-table tbody'); if (!panel || !tb) return;
-    const boxes = panel.querySelectorAll('.sg-stats > div'); if (boxes.length < 3) return;
-    const rows = [...tb.querySelectorAll('tr')]; if (!rows.length) return;
-    const col = (panel.querySelector('.chip i') && getComputedStyle(panel.querySelector('.chip i')).backgroundColor) || '#8a93a3';
-    boxes.forEach((bx, k) => {
-      const vals = rows.map(r => parseFloat((r.children[COLS[k]] || {}).textContent.replace(/[^\d.]/g, ''))).filter(v => isFinite(v)); if (!vals.length) return;
-      const mn = Math.min(...vals), mx = Math.max(...vals), sp = mx - mn || 1, s = [...vals].sort((a, b) => a - b), md = s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
-      const sig = vals.join(',') + col; let st = bx.querySelector('.sg-strip');
-      if (st && st.__sig === sig) return;
-      if (!st) { st = document.createElement('div'); st.className = 'sg-strip'; bx.appendChild(st); const rg = document.createElement('div'); rg.className = 'sg-rng'; bx.appendChild(rg); }
-      st.__sig = sig; const pos = v => mx === mn ? 50 : (v - mn) / sp * 100;
-      const dots = [...st.querySelectorAll('i')]; while (dots.length < vals.length) { const d = document.createElement('i'); st.appendChild(d); dots.push(d); } while (dots.length > vals.length) dots.pop().remove();
-      vals.forEach((v, i) => { dots[i].style.left = pos(v) + '%'; dots[i].style.background = col; });
-      let m = st.querySelector('em'); if (!m) { m = document.createElement('em'); st.appendChild(m); } m.style.left = pos(md) + '%';
-      const f = v => Math.round(v).toLocaleString(); bx.querySelector('.sg-rng').innerHTML = '<span>' + f(mn) + '</span><span>' + f(mx) + '</span>';
-    });
-  }
   /* player table: a sort menu like the other lists, kept in step with the header arrows */
   function sortMenu() {
     const tbl = document.getElementById('sg-table'), card = tbl && tbl.closest('.card'), top = card && card.querySelector('.card-top'); if (!top) return;
@@ -10624,7 +10610,59 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
     if (sel.__h !== html) { sel.__h = html; sel.innerHTML = html; if (window.__akEnhanceSel) window.__akEnhanceSel(); }
     if (sel.value !== cur && OPT.some(o => o[0] === cur)) { sel.value = cur; if (window.__akEnhanceSel) window.__akEnhanceSel(); }
   }
-  setInterval(() => { try { strips(); } catch (e) {} try { sortMenu(); } catch (e) {} }, 400);
+  /* the daily pattern is drawn to the width its column really has; redraw once if the layout changed */
+  function fitSpark() { const t = document.getElementById('sg-table'); if (!t || !t.offsetParent) return; const th = t.querySelector('thead tr:first-child th:last-child'), sv = t.querySelector('svg.ak-spk'); if (!th || !sv) return;
+    const avail = t.clientWidth - th.offsetLeft - 28, w = sv.width.baseVal.value; if (avail > 150 && Math.abs(avail - w) > 40 && typeof renderSegments === 'function') renderSegments(); }
+  setInterval(() => { try { sortMenu(); } catch (e) {} try { fitSpark(); } catch (e) {} }, 400);
+})();
+</script>
+
+<style>
+/* group total row above the player table */
+#sg-table thead tr.ak-sum td { padding-top: 10px; padding-bottom: 10px; background: #f8fafc; border-bottom: 1px solid #e3e8ee; font-size: 12px; color: #5b6577; font-weight: 500; }
+#sg-table thead tr.ak-sum td b { color: #1f2733; margin-left: 6px; }
+/* survival summary */
+.ak-svsum { margin-top: 22px; padding-top: 18px; border-top: 1px solid #eef1f5; }
+.ak-svsum .sv-h { font-size: 13px; font-weight: 700; color: #1f2733; margin-bottom: 10px; }
+.ak-svsum table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ak-svsum th { text-align: left; font-weight: 600; color: #6b7486; font-size: 11.5px; padding: 6px 10px; border-bottom: 1px solid #e3e8ee; }
+.ak-svsum td { padding: 9px 10px; border-bottom: 1px solid #f1f3f6; color: #1f2733; }
+.ak-svsum .n { text-align: right; }
+.ak-svsum tr.minor td { color: #8a93a3; }
+.ak-svsum .sv-d { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+.ak-svsum .sv-b { display: inline-block; width: 70px; height: 6px; border-radius: 3px; background: #eef1f5; margin-right: 10px; vertical-align: 2px; overflow: hidden; }
+.ak-svsum .sv-b i { display: block; height: 100%; border-radius: 3px; }
+/* 'when / what' rows: the info dot follows the picked row's colour */
+#mxs-mix .mxm-o[aria-pressed="true"] b span.ak-oi { border-color: #25B5DF !important; color: #1b7fa6 !important; background: #fff !important; }
+/* suggestion tables */
+#mxs-plan .ak-sgt { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.55; }
+#mxs-plan .ak-sgt th { text-align: left; font-size: 12px; font-weight: 700; color: #172033; padding: 0 12px 8px 0; border-bottom: 1px solid rgba(43,138,168,.25); }
+#mxs-plan .ak-sgt td { vertical-align: top; padding: 9px 12px 9px 0; border-top: 1px solid rgba(43,138,168,.14); color: #172033; font-weight: 500; }
+#mxs-plan .ak-sgt tr:first-child + tr td { border-top: 0; }
+#mxs-plan .ak-sgt td.tg { color: #3b5a6e; font-weight: 600; font-size: 12px; width: 34%; }
+#mxs-plan .ak-sgt td.tg.same { color: transparent; }
+#mxs-plan.ak-open .ak-sgt td.tg { width: 300px; }
+#mxs-plan .mxp-p.ak-tbl > b { display: none !important; }
+</style>
+<script>
+(function () {
+  /* suggestion boxes become a small table: target | suggestion; a repeated target is written once */
+  function tables() {
+    document.querySelectorAll('#mxs-plan .mxp-p').forEach(box => {
+      const items = [...box.children].filter(d => d.tagName === 'DIV' && d.querySelector(':scope > span'));
+      if (!items.length) return;
+      const ko = document.documentElement.lang === 'ko';
+      const tb = document.createElement('table'); tb.className = 'ak-sgt';
+      tb.innerHTML = '<tr><th>' + (ko ? '대상' : 'Who') + '</th><th>' + (ko ? '제안' : 'Suggestion') + '</th></tr>';
+      let prev = '';
+      items.forEach(d => { const sp = d.querySelector(':scope > span'), tg = sp.textContent.replace(/^\s*(대상|For|Target)\s*:\s*/i, '').trim(); sp.remove();
+        const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td');
+        a.className = 'tg' + (tg === prev ? ' same' : ''); a.textContent = tg; prev = tg;
+        while (d.firstChild) b.appendChild(d.firstChild); tr.append(a, b); tb.appendChild(tr); d.remove(); });
+      box.appendChild(tb); box.classList.add('ak-tbl');
+    });
+  }
+  setInterval(() => { try { tables(); } catch (e) {} }, 300);
 })();
 </script>
 </body>
