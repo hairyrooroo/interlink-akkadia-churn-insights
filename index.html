@@ -4103,11 +4103,23 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   /* ---- UpSet: columns keep their identity, so bars grow / shrink and slide instead of being redrawn ---- */
   /* the name column grows to fit the longest group name, so no name runs into its size bar */
   function upLab(box, min) { try { const c = upLab.c || (upLab.c = document.createElement('canvas').getContext('2d')); c.font = '600 12px ' + getComputedStyle(box).fontFamily; return Math.max(min, Math.ceil(Math.max(0, ...SETS.map(s => c.measureText(String(s[1])).width))) + 18); } catch (e) { return min; } }
+  /* member dots take their group's colour, so a column reads at a glance; non-member dots shrink into the background */
+  const UPC = { P: '#9aa3b2', R: '#5a82ab', T: '#3b4a63', E: '#2b8aa8', a: '#25B5DF', r: '#f59aa1', C: '#EF5965', L: '#9B79E0', S: '#E8893B', F: '#EDC93F', f: '#4C6FE0', b: '#62B044', x: '#E07FAE', s: '#B3BAC6', 1: '#42526d', 2: '#42526d', 3: '#42526d', 4: '#42526d' };
+  const UP_OPT = { W: 900, lab: 92, sz: 120, top: 118, row: 26, dot: 6.5, max: 22 };
+  let upRO = null;
   function draw(box, o) {
     if (!box) return; dimsUI(box);
-    const W = box.clientWidth || o.W, lab = upLab(box, o.lab), bar = o.sz, top = o.top, rh = o.row, H = top + rh * SETS.length + 4, x0 = bar + lab, cw = (W - x0) / o.max, Hm = top - 24;
+    if (!upRO && window.ResizeObserver) { upRO = new ResizeObserver(() => { const U0 = box.__up; if (U0 && Math.abs((box.clientWidth || 0) - U0.W) > 4) draw(box, UP_OPT); }); upRO.observe(box); const cd = box.closest('.card'); if (cd) { let lastH = 0; new ResizeObserver(() => { const hh = Math.round(cd.clientHeight); if (Math.abs(hh - lastH) > 6) { lastH = hh; requestAnimationFrame(() => draw(box, UP_OPT)); } }).observe(cd); } }
+    /* rows grow to use the card's height (the funnel beside it sets it), within 22–34px */
+    const cardEl = box.closest('.card'), avail = cardEl ? cardEl.getBoundingClientRect().bottom - box.getBoundingClientRect().top - 64 : 0;
+    const rh = Math.max(o.row, Math.min(34, Math.floor((avail - o.top) / Math.max(1, SETS.length)) || o.row));
+    const W = box.clientWidth || o.W, lab = upLab(box, o.lab), bar = o.sz, top = o.top, H = top + rh * SETS.length + 4, x0 = bar + lab, cw = (W - x0) / o.max, Hm = top - 24;
+    /* never taller than the funnel card beside it: extra rows scroll inside, so the page below does not jump */
+    { const fcd = document.getElementById('up-fun') && document.getElementById('up-fun').closest('.card');
+      if (fcd && cardEl && fcd !== cardEl) { const lim = Math.floor(fcd.getBoundingClientRect().height - (box.getBoundingClientRect().top - cardEl.getBoundingClientRect().top) - 60);
+        const want = H > lim + 2 && lim > 200 ? lim + 'px' : ''; if (box.style.maxHeight !== want) { box.style.maxHeight = want; box.style.overflowY = want ? 'auto' : ''; } } }
     let U = box.__up;
-    if (!U || U.W !== W || U.lab !== lab) {
+    if (!U || U.W !== W || U.lab !== lab || U.rh !== rh) {
       box.innerHTML = ''; const s = el(box, 'svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'up-svg' });
       const rows = el(s, 'g', {}), cols = el(s, 'g', {});
       const setEls = SETS.map(([k, name], i) => { const y = top + i * rh;
@@ -4120,7 +4132,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         g.addEventListener('click', () => selectGroup('set:' + k, name));
         return { g, sz }; });
       const rest = el(s, 'text', { x: W - 2, y: 12, 'text-anchor': 'end', class: 'up-rest' }, '');
-      U = box.__up = { W, lab, s, cols, setEls, rest, col: new Map(), geo: { top, rh, cw, Hm } };
+      U = box.__up = { W, lab, rh, s, cols, setEls, rest, col: new Map(), geo: { top, rh, cw, Hm } };
     }
     const cs = combos(), shown = cs.slice(0, o.max), mx = Math.max(1, ...shown.map(c => c.ids.length));
     const sizes = SETS.map(([k]) => setIds(k).length), smx = Math.max(1, ...sizes);
@@ -4134,7 +4146,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         const n = el(g, 'text', { x: 0, y: top - 10, 'text-anchor': 'middle', class: 'up-n' }, '');
         const ys = SETS.map(([k], i) => c.k.includes(k) ? i : -1).filter(i => i >= 0);
         if (ys.length > 1) el(g, 'line', { x1: 0, x2: 0, y1: top + ys[0] * rh + rh / 2, y2: top + ys[ys.length - 1] * rh + rh / 2, class: 'up-ln' });
-        SETS.forEach(([k], i) => el(g, 'circle', { cx: 0, cy: top + i * rh + rh / 2, r: o.dot, 'data-s': k, class: c.k.includes(k) ? 'up-d on' : 'up-d' }));
+        SETS.forEach(([k], i) => { const on = c.k.includes(k), d = el(g, 'circle', { cx: 0, cy: top + i * rh + rh / 2, r: on ? o.dot : o.dot * .45, 'data-s': k, class: on ? 'up-d on' : 'up-d' }); if (on) d.style.fill = UPC[k] || '#42526d'; });
         el(g, 'rect', { x: -cw / 2, y: 0, width: cw, height: H, fill: 'transparent' });
         C = { g, b, n, ids: [] };
         tip(g, () => '<b>' + C.ids.length + ' players</b><br>' + names(c.k) + '<br>Click to select them');
@@ -4178,47 +4190,87 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   const host = $('ch-sankey'); let FN = null, fcur = null, fanim = 0;
   const POS = { lo: v => .08 + .16 * clamp((lg(v) - 1) / 2), hi: v => .28 + .16 * clamp((lg(v) - lg(200)) / (4 - lg(200))), rate: v => .56 + .22 * v / 100 };
   const INV = { lo: f => roundMin(Math.pow(10, 1 + 2 * clamp((f - .08) / .16))), hi: f => roundMin(Math.pow(10, lg(200) + (4 - lg(200)) * clamp((f - .28) / .16))), rate: f => Math.round(clamp((f - .56) / .22) * 20) * 5 };
-  const fState = () => { const inR = ALLP.filter(p => p.total >= CR.lo && p.total <= CR.hi), mid = inR.filter(p => p.ratio >= CR.rate && p.cls !== 'N'), ch = mid.filter(p => p.absent >= 7);
-    return { n: [ALLP.length, inR.length, mid.length, ch.length], lo: POS.lo(CR.lo), hi: POS.hi(CR.hi), rate: POS.rate(CR.rate) }; };
+  const fState = () => { const inLo = ALLP.filter(p => p.total >= CR.lo), inR = inLo.filter(p => p.total <= CR.hi), mid = inR.filter(p => p.ratio >= CR.rate && p.cls !== 'N'), ch = mid.filter(p => p.absent >= 7);
+    return { n: [ALLP.length, inLo.length, inR.length, mid.length, ch.length], ids: ch.map(p => p.id), lo: POS.lo(CR.lo), hi: POS.hi(CR.hi), rate: POS.rate(CR.rate) }; };
+  /* the funnel is a staircase: each dashed line is a condition, the level drops right where people are filtered out.
+     The four stage numbers (formerly the KPI strip above) live in the same card, with the churned breakdown under them. */
+  const CUT = .9, ufKo = () => document.documentElement.lang === 'ko';
   function fBuild() {
     if (!host) return; const box = document.createElement('div'); box.id = 'up-fun'; host.before(box); host.style.display = 'none';
-    const s = el(box, 'svg', { class: 'uf-svg', width: '100%', height: 282 });
+    const s = el(box, 'svg', { class: 'uf-svg', width: '100%', height: 220 });
     const df = el(s, 'defs', {});
-    const ga = el(df, 'linearGradient', { id: 'uf-ga', x1: 0, x2: 0, y1: 0, y2: 1 }); el(ga, 'stop', { offset: 0, 'stop-color': '#dfe7f0', 'stop-opacity': .9 }); el(ga, 'stop', { offset: 1, 'stop-color': '#dfe7f0', 'stop-opacity': 0 });
+    const ga = el(df, 'linearGradient', { id: 'uf-ga', x1: 0, x2: 0, y1: 0, y2: 1 }); el(ga, 'stop', { offset: 0, 'stop-color': '#d6e3ee', 'stop-opacity': .95 }); el(ga, 'stop', { offset: 1, 'stop-color': '#d6e3ee', 'stop-opacity': .15 });
     const gl = el(df, 'linearGradient', { id: 'uf-gl', x1: 0, x2: 1, y1: 0, y2: 0, gradientUnits: 'userSpaceOnUse' }); const st = [el(gl, 'stop', { offset: 0, 'stop-color': '#5a82ab' }), el(gl, 'stop', { offset: .5, 'stop-color': '#2b8aa8' }), el(gl, 'stop', { offset: .8, 'stop-color': '#2b8aa8' }), el(gl, 'stop', { offset: 1, 'stop-color': '#EF5965' })];
     const base = el(s, 'line', { class: 'uf-base' });
-    const vl = ['lo', 'hi', 'rate'].map(k => { const g = el(s, 'g', { class: 'uf-vl' }); return { k, g, l: el(g, 'line', {}), t: el(g, 'text', { 'text-anchor': 'middle' }, '') }; });
-    const area = el(s, 'path', { fill: 'url(#uf-ga)' }), line = el(s, 'path', { fill: 'none', stroke: 'url(#uf-gl)', 'stroke-width': 3.5, 'stroke-linecap': 'round' });
-    const pts = [0, 1, 2, 3].map(i => ({ c: el(s, 'circle', { r: 7, class: 'uf-pt', fill: '#fff', 'stroke-width': 3, stroke: i === 3 ? '#EF5965' : i === 2 ? '#2b8aa8' : '#5a82ab' }), n: el(s, 'text', { 'text-anchor': 'middle', class: 'uf-n' }, ''), lab: el(s, 'text', { 'text-anchor': 'middle', class: 'uf-lab' }, '') }));
-    const pills = [0, 1, 2].map(() => { const g = el(s, 'g', { class: 'uf-pill' }); return { g, r: el(g, 'rect', { rx: 11, height: 22 }), t: el(g, 'text', { 'text-anchor': 'middle' }, '') }; });
+    const area = el(s, 'path', { fill: 'url(#uf-ga)' }), line = el(s, 'path', { fill: 'none', stroke: 'url(#uf-gl)', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+    const cut = el(s, 'g', { class: 'uf-cut' }), cutL = el(cut, 'line', {}), cutT = el(cut, 'text', { 'text-anchor': 'middle' }, '');
+    const vl = ['lo', 'hi', 'rate'].map(k => { const g = el(s, 'g', { class: 'uf-vl' }); const l = el(g, 'line', {}), r = el(g, 'rect', { class: 'uf-knob', rx: 9, height: 18 }), t = el(g, 'text', { 'text-anchor': 'middle' }, ''); return { k, g, l, r, t }; });
+    const nums = [0, 1, 2, 3].map(i => el(s, 'text', { 'text-anchor': 'middle', class: 'uf-n' + (i === 3 ? ' ch' : '') }, ''));
+    const drops = [0, 1, 2, 3].map(() => el(s, 'text', { class: 'uf-drop' }, ''));
     const hits = vl.map(v => el(s, 'rect', { class: 'uf-hit', fill: 'transparent' }));
-    FN = { box, s, base, vl, area, line, pts, pills, gl, st, hits }; if (window.ResizeObserver) new ResizeObserver(() => { if (fcur && box.clientWidth) fDraw(fcur); }).observe(box);
+    const grid = document.createElement('div'); grid.className = 'uf-grid'; box.appendChild(grid);
+    const chb = document.createElement('div'); chb.className = 'uf-ch'; box.appendChild(chb);
+    const hint = document.createElement('div'); hint.className = 'uf-hint'; box.appendChild(hint);
+    FN = { box, s, base, vl, area, line, nums, drops, gl, st, hits, cut, cutL, cutT, grid, chb, hint }; if (window.ResizeObserver) new ResizeObserver(() => { if (fcur && box.clientWidth) fDraw(fcur); }).observe(box);
+    new MutationObserver(() => { if (fcur) fDraw(fcur); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     hits.forEach((h, i) => { const v = vl[i];
       h.addEventListener('pointerenter', () => v.g.classList.add('hot')); h.addEventListener('pointerleave', () => { if (!drag) v.g.classList.remove('hot'); });
       h.addEventListener('pointerdown', e => { drag = { src: 'fun', k: v.k }; h.setPointerCapture(e.pointerId); v.g.classList.add('hot'); e.preventDefault(); });
-      h.addEventListener('pointermove', e => { if (!drag || drag.src !== 'fun' || drag.k !== v.k) return; const r = s.getBoundingClientRect(), f = (e.clientX - r.left - 34) / (r.width - 68);
+      h.addEventListener('pointermove', e => { if (!drag || drag.src !== 'fun' || drag.k !== v.k) return; const r = s.getBoundingClientRect(), f = (e.clientX - r.left - FN.L) / (r.width - FN.L - FN.R);
         drag.f = f; setCR(v.k, INV[v.k](f)); });
-      const end = e => { if (!drag || drag.src !== 'fun') return; const x0 = v.l ? +v.l.getAttribute('x1') : 0; drag = null; v.g.classList.remove('hot'); try { h.releasePointerCapture(e.pointerId); } catch (er) {} refresh();
-        const x1 = v.l ? +v.l.getAttribute('x1') : 0; if (x0 && x1 && Math.abs(x1 - x0) > .5) { const t0 = performance.now(); const st = now => { if (drag) return; const k = Math.min(1, (now - t0) / 240), x = x0 + (x1 - x0) * (1 - Math.pow(1 - k, 3)); v.l.setAttribute('x1', x); v.l.setAttribute('x2', x); if (v.t) v.t.setAttribute('x', x); h.setAttribute('x', x - 14); if (k < 1) requestAnimationFrame(st); }; st(t0); } };
+      const end = e => { if (!drag || drag.src !== 'fun') return; drag = null; v.g.classList.remove('hot'); try { h.releasePointerCapture(e.pointerId); } catch (er) {} refresh(); };
       h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end); });
   }
+  const ufMed = xs => { if (!xs.length) return null; const a = [...xs].sort((x, y) => x - y), k = a.length >> 1; return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2; };
   function fDraw(f) {
-    if (!FN) return; const W = FN.box.clientWidth || 700, compact = W < 490, H = compact ? 220 : 262, T = 52, B = compact ? 44 : 74, L = compact ? 22 : 34, R = compact ? 22 : 34; FN.s.setAttribute('height', H); FN.s.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    const X = v => L + v * (W - L - R), xs = [X(0), X((f.lo + f.hi) / 2), X(f.rate), X(1)], mx = Math.max(1, f.n[0]), ys = f.n.map(v => T + (1 - v / mx) * (H - T - B)), yb = H - B;
-    let dP = 'M' + xs[0] + ',' + ys[0]; for (let i = 1; i < 4; i++) { const dx = xs[i] - xs[i - 1]; dP += ' C' + (xs[i - 1] + dx * .5) + ',' + ys[i - 1] + ' ' + (xs[i] - dx * .5) + ',' + ys[i] + ' ' + xs[i] + ',' + ys[i]; }
-    FN.line.setAttribute('d', dP); FN.area.setAttribute('d', dP + ' L' + xs[3] + ',' + yb + ' L' + xs[0] + ',' + yb + ' Z');
-    FN.gl.setAttribute('x1', xs[0]); FN.gl.setAttribute('x2', xs[3]); const rel = x => ((x - xs[0]) / (xs[3] - xs[0])).toFixed(3); FN.st[1].setAttribute('offset', rel(xs[1])); FN.st[2].setAttribute('offset', rel(xs[2]));
-    Object.entries({ x1: L - 10, x2: W - R + 10, y1: yb, y2: yb }).forEach(([k, v]) => FN.base.setAttribute(k, v));
-    const labs = compact ? ['All', 'Regular', 'Engaged', 'Churned'] : ['All players', 'Regular · ' + nf(CR.lo) + '–' + nf(CR.hi) + ' min', 'Engaged · ' + CR.rate + '%+ engagement rate', 'Churned · 7+ days away'];
-    FN.pts.forEach((p, i) => { p.c.setAttribute('cx', xs[i]); p.c.setAttribute('cy', ys[i]); p.n.setAttribute('x', xs[i]); p.n.setAttribute('y', ys[i] - 14); p.n.textContent = Math.round(f.n[i]); p.lab.setAttribute('x', compact ? xs[i] : Math.min(W - 64, Math.max(48, xs[i]))); p.lab.setAttribute('y', yb + 22); setT(p.lab, labs[i]); });
-    const vx = { lo: X(f.lo), hi: X(f.hi), rate: X(f.rate) }, vt = { lo: nf(CR.lo) + ' min', hi: nf(CR.hi) + ' min', rate: CR.rate + '%+' };
-    FN.vl.forEach((v, i) => { const FR = { lo: [.08, .24], hi: [.28, .44], rate: [.56, .78] }[v.k]; const x = drag && drag.src === 'fun' && drag.k === v.k && drag.f != null ? X(Math.min(FR[1], Math.max(FR[0], drag.f))) : vx[v.k]; Object.entries({ x1: x, x2: x, y1: 22, y2: yb }).forEach(([k, val]) => v.l.setAttribute(k, val)); v.t.setAttribute('x', x); v.t.setAttribute('y', compact && i === 1 ? 28 : 14); setT(v.t, vt[v.k]); const h = FN.hits[i]; h.setAttribute('x', x - 14); h.setAttribute('y', 0); h.setAttribute('width', 28); h.setAttribute('height', yb + 4); });
-    const pc = [f.n[0] ? f.n[1] / f.n[0] : 0, f.n[1] ? f.n[2] / f.n[1] : 0, f.n[2] ? f.n[3] / f.n[2] : 0];
-    FN.pills.forEach((p, i) => { p.g.style.display = compact ? 'none' : ''; const cx = (xs[i] + xs[i + 1]) / 2, t = Math.round(pc[i] * 100) + (i === 2 ? '% churned' : '% stay'), w = t.length * 6.4 + 22; p.r.setAttribute('x', cx - w / 2); p.r.setAttribute('y', yb + 38); p.r.setAttribute('width', w); p.t.setAttribute('x', cx); p.t.setAttribute('y', yb + 53); setT(p.t, t); });
-    const tt = FN.box.closest('.card') && FN.box.closest('.card').querySelector('.card-top .title'); const tn = tt && [...tt.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.nodeValue)); if (tn && document.documentElement.lang !== 'ko') tn.nodeValue = 'From ' + Math.round(f.n[0]) + ' players to ' + Math.round(f.n[3]) + ' ';
+    if (!FN) return; const ko = ufKo(), W = FN.box.clientWidth || 460, H = 236, T = 66, B = 14, L = 14, R = 14; FN.L = L; FN.R = R;
+    FN.s.setAttribute('height', H); FN.s.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    const X = v => L + v * (W - L - R), mx = Math.max(1, f.n[0]), Y = v => T + (1 - v / mx) * (H - T - B - 18), yb = H - B;
+    const xl = { lo: X(f.lo), hi: X(f.hi), rate: X(f.rate) }, xc = X(CUT), y = f.n.map(Y);
+    const bx = [X(0), xl.lo, xl.hi, xl.rate, xc, X(1)];
+    const dP = 'M' + bx[0] + ',' + y[0] + ' H' + bx[1] + ' V' + y[1] + ' H' + bx[2] + ' V' + y[2] + ' H' + bx[3] + ' V' + y[3] + ' H' + bx[4] + ' V' + y[4] + ' H' + bx[5];
+    FN.line.setAttribute('d', dP); FN.area.setAttribute('d', dP + ' V' + yb + ' H' + bx[0] + ' Z');
+    FN.gl.setAttribute('x1', bx[0]); FN.gl.setAttribute('x2', bx[5]); const rel = x => ((x - bx[0]) / (bx[5] - bx[0])).toFixed(3); FN.st[1].setAttribute('offset', rel(xl.hi)); FN.st[2].setAttribute('offset', rel(xc - 1)); FN.st[3].setAttribute('offset', rel(xc));
+    Object.entries({ x1: L, x2: W - R, y1: yb, y2: yb }).forEach(([k, v]) => FN.base.setAttribute(k, v));
+    /* stage numbers sit on their own step: All, Regular, Engaged, Churned */
+    [[0, bx[0], bx[1], 0], [1, bx[2], bx[3], 2], [2, bx[3], bx[4], 3], [3, bx[4], bx[5], 4]].forEach(([i, a, b, k]) => { const t = FN.nums[i]; t.setAttribute('x', ((a + b) / 2).toFixed(1)); t.setAttribute('y', (y[k] - 9).toFixed(1)); t.textContent = Math.round(f.n[k]); });
+    /* how many drop out at each line */
+    [[bx[1], 0, 1], [bx[2], 1, 2], [bx[3], 2, 3], [bx[4], 3, 4]].forEach(([x, a, b], i) => { const d = Math.round(f.n[a]) - Math.round(f.n[b]), t = FN.drops[i]; t.textContent = d > 0 ? '−' + d : ''; t.setAttribute('text-anchor', 'end'); t.setAttribute('x', (x - 5).toFixed(1)); t.setAttribute('y', ((y[a] + y[b]) / 2 + 4).toFixed(1)); });
+    const vt = { lo: nf(CR.lo) + (ko ? '분' : ' min'), hi: nf(CR.hi) + (ko ? '분' : ' min'), rate: CR.rate + '%+' };
+    let prevR = -1e9, row = 0;
+    FN.vl.forEach((v, i) => { const FR = { lo: [.08, .24], hi: [.28, .44], rate: [.56, .78] }[v.k]; const x = drag && drag.src === 'fun' && drag.k === v.k && drag.f != null ? X(Math.min(FR[1], Math.max(FR[0], drag.f))) : xl[v.k];
+      const lab = '‹ ' + vt[v.k] + ' ›', w = lab.length * 6.2 + 12;
+      /* knobs that would touch step down a row instead of overlapping */
+      row = x - w / 2 < prevR + 4 ? (row ? 0 : 1) : 0; prevR = x + w / 2; const ky = row ? 24 : 2;
+      Object.entries({ x1: x, x2: x, y1: ky + 18, y2: yb }).forEach(([k, val]) => v.l.setAttribute(k, val));
+      v.r.setAttribute('x', (x - w / 2).toFixed(1)); v.r.setAttribute('y', ky); v.r.setAttribute('width', w.toFixed(1)); v.t.setAttribute('x', x); v.t.setAttribute('y', ky + 13); v.t.textContent = lab;
+      const h = FN.hits[i]; h.setAttribute('x', x - 16); h.setAttribute('y', 0); h.setAttribute('width', 32); h.setAttribute('height', yb + 4); });
+    [['x1', xc], ['x2', xc], ['y1', 30], ['y2', yb]].forEach(([k, v]) => FN.cutL.setAttribute(k, v)); FN.cutT.setAttribute('x', xc); FN.cutT.setAttribute('y', 15); FN.cutT.textContent = ko ? '7일+' : '7d+';
+    /* stage cards: what each step keeps, and why the others dropped */
+    const n = f.n.map(Math.round), pc = (a, b) => b ? Math.round(a / b * 100) : 0, short = n[0] - n[1], long = n[1] - n[2];
+    const st = [
+      ['all', ko ? '전체' : 'All', n[0], ko ? '기간 내 접속' : 'Played in the period', ''],
+      ['reg', 'Regular', n[2], nf(CR.lo) + '–' + nf(CR.hi) + (ko ? '분' : ' min'), (short ? (ko ? '짧음 −' : 'short −') + short : '') + (short && long ? ' · ' : '') + (long ? (ko ? '긺 −' : 'long −') + long : '')],
+      ['eng', 'Engaged', n[3], 'Engaged day ' + CR.rate + '%+', n[2] - n[3] ? '−' + (n[2] - n[3]) : ''],
+      ['ch', 'Churned', n[4], ko ? '7일+ 미접속' : '7+ days away', (ko ? 'Engaged의 ' : '') + pc(n[4], n[3]) + (ko ? '%' : '% of Engaged')]];
+    const gh = st.map(([k, nm, v, c, d]) => '<div class="uf-st ' + k + '"><span class="nm"><i></i>' + nm + '</span><b>' + v + '</b><span class="c">' + c + '</span>' + (d ? '<span class="d">' + d + '</span>' : '<span class="d">&nbsp;</span>') + '</div>').join('');
+    if (FN.grid.__h !== gh) { FN.grid.__h = gh; FN.grid.innerHTML = gh; }
+    /* churned breakdown: churn type mix and the last day, from the live per-player data */
+    const ids = f.ids || [], TY = { F: ['Veteran', '#9B79E0'], B: ['Sprinter', '#E8893B'], A: ['Drifter', '#EDC93F'] }, cnt = { F: 0, B: 0, A: 0 }; let other = 0;
+    ids.forEach(id => { let t = ''; try { t = typeof akSh === 'function' ? akSh(id) : ''; } catch (e) {} if (cnt[t] != null) cnt[t]++; else other++; });
+    const PD = window.__akPD || {}, rg = A.range || [0, A.N - 1], lastM = [], firstM = [];
+    ids.forEach(id => { const p = PD[id]; if (!p) return; const L2 = []; for (let i = rg[0]; i <= rg[1]; i++) if (p.t[i]) L2.push(i); if (!L2.length) return; lastM.push(p.m[L2[L2.length - 1]]); if (L2.length >= 3) firstM.push((p.m[L2[0]] + p.m[L2[1]]) / 2); });
+    const lm = ufMed(lastM), fm = ufMed(firstM), tot = ids.length || 1;
+    const seg = Object.keys(TY).map(k => cnt[k] ? '<i style="flex:' + cnt[k] + ';background:' + TY[k][1] + '" data-t="' + TY[k][0] + ' ' + cnt[k] + '"></i>' : '').join('') + (other ? '<i style="flex:' + other + ';background:#d5dbe4"></i>' : '');
+    const leg = Object.keys(TY).map(k => '<span><i style="background:' + TY[k][1] + '"></i>' + TY[k][0] + ' <b>' + cnt[k] + '</b></span>').join('') + (other ? '<span><i style="background:#d5dbe4"></i>' + (ko ? '기타' : 'Other') + ' <b>' + other + '</b></span>' : '');
+    const ch = ids.length ? '<div class="uf-cht">' + (ko ? 'Churned ' + ids.length + '명은' : 'The ' + ids.length + ' churned') + '</div><div class="uf-bar">' + seg + '</div><div class="uf-leg">' + leg + '</div>'
+      + (lm != null ? '<div class="uf-last"><span>' + (ko ? '마지막 날 이용' : 'Last day') + ' <b>' + Math.round(lm) + (ko ? '분' : ' min') + '</b></span>' + (fm != null ? '<span>' + (ko ? '첫 두 접속일' : 'First two days') + ' <b>' + Math.round(fm) + (ko ? '분' : ' min') + '</b></span>' : '') + '<em>' + (ko ? '중앙값' : 'medians') + '</em></div>' : '') : '';
+    if (FN.chb.__h !== ch) { FN.chb.__h = ch; FN.chb.innerHTML = ch; }
+    const hn = ko ? '점선을 끌면 기준이 바뀜' : 'Drag a dashed line to change the cut-off'; if (FN.hint.textContent !== hn) FN.hint.textContent = hn;
+    const tt = FN.box.closest('.card') && FN.box.closest('.card').querySelector('.card-top .title'); const tn = tt && [...tt.childNodes].find(nn => nn.nodeType === 3 && /\d/.test(nn.nodeValue)); if (tn) { const want = ko ? n[0] + '명 → ' + n[4] + '명 ' : 'From ' + n[0] + ' players to ' + n[4] + ' '; if (tn.nodeValue !== want) tn.nodeValue = want; }
   }
   function fUpdate(now) { if (!FN) fBuild(); const tgt = fState(); if (!fcur || now) { cancelAnimationFrame(fanim); fcur = tgt; fDraw(fcur); return; } const from = fcur, t0 = performance.now(); cancelAnimationFrame(fanim);
-    const step = t => { const k = Math.min(1, (t - t0) / 300), e = 1 - Math.pow(1 - k, 3); fcur = { n: from.n.map((v, i) => v + (tgt.n[i] - v) * e), lo: from.lo + (tgt.lo - from.lo) * e, hi: from.hi + (tgt.hi - from.hi) * e, rate: from.rate + (tgt.rate - from.rate) * e }; fDraw(fcur); if (k < 1) fanim = requestAnimationFrame(step); }; fanim = requestAnimationFrame(step); }
+    const step = t => { const k = Math.min(1, (t - t0) / 300), e = 1 - Math.pow(1 - k, 3); fcur = { ids: tgt.ids, n: from.n.map((v, i) => v + ((tgt.n[i] ?? v) - v) * e), lo: from.lo + (tgt.lo - from.lo) * e, hi: from.hi + (tgt.hi - from.hi) * e, rate: from.rate + (tgt.rate - from.rate) * e }; fDraw(fcur); if (k < 1) fanim = requestAnimationFrame(step); }; fanim = requestAnimationFrame(step); }
 
   /* ---- scatter: drag its dashed cut-off lines too; they glide when the cut-offs change elsewhere ---- */
   let SCL = null;
@@ -4302,7 +4354,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
       SEL = null;
     }
     window.__AKSEL = SEL;
-    draw($('up-chart'), { W: 900, lab: 92, sz: 120, top: 118, row: 22, dot: 6, max: 22 });
+    draw($('up-chart'), UP_OPT);
     fUpdate(!!fast); scGlide(); applySel();
     document.querySelectorAll('#up-side [data-pre]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pre === preset)));
     ['lo', 'hi', 'rate'].forEach(k => { const field = $('up-v-' + k); if (document.activeElement !== field) field.value = CR[k]; });
@@ -4336,12 +4388,14 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   const saveP = v => { try { localStorage.setItem(PKEY, JSON.stringify(v)); } catch (e) {} };
   const preBox = side.querySelector('.up-pre');
   const quart = () => { const t = ALLP.map(p => p.total).filter(v => v > 0).sort((x, y) => x - y), q = f => t[Math.min(t.length - 1, Math.floor(f * (t.length - 1)))] || 0; return { lo: Math.max(10, Math.round(q(.25))), hi: Math.max(20, Math.round(q(.75))), rate: TEAM.rate }; };
-  const target = k => k === 'team' ? Object.assign({}, TEAM) : k === 'quart' ? quart() : (loadP()[+String(k).slice(1)] || null);
+  const allCut = () => { const PD = window.__akPD || {}; let mx = 0; Object.values(PD).forEach(p => { const t = p.m.reduce((a, b) => a + b, 0); if (t > mx) mx = t; }); return { lo: 0, hi: Math.ceil((mx + 1) / 100) * 100, rate: 0 }; };
+  const target = k => k === 'all' ? allCut() : k === 'team' ? Object.assign({}, TEAM) : k === 'quart' ? quart() : (loadP()[+String(k).slice(1)] || null);
   function drawPre() { preBox.querySelectorAll('.up-u, .up-add, .up-name').forEach(n => n.remove());
     loadP().forEach((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'up-u'; b.dataset.pre = 'u' + i; const s = document.createElement('span'); s.textContent = p.name; const x = document.createElement('i'); x.className = 'x'; x.textContent = '×'; b.append(s, x); preBox.appendChild(b); });
     const a = document.createElement('button'); a.type = 'button'; a.className = 'up-add'; a.textContent = '+ Save'; preBox.appendChild(a);
     preBox.querySelectorAll('[data-pre]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pre === preset))); }
   let anim = 0;
+  window.__akGoTo = k => goTo(k); window.__akPreset = () => preset;
   function goTo(k) { const T = target(k); if (!T) return; preset = k; cancelAnimationFrame(anim);
     const F = { lo: CR.lo, hi: CR.hi, rate: CR.rate }, t0 = performance.now(), D = 560, L = v => Math.log(Math.max(1, v));
     const step = now => { const x = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - x, 3);
@@ -6503,7 +6557,7 @@ const EX = new Map([
   ['Date', '날짜'], ['① 10 min', '① 10분'], ['Max actions / 10 min', '10분당 최대 행동'], ['Action min', '행동 분'], ['Ratio', '비율'], ['Result', '판정'],
   ['Event timeline', '이벤트 기록'], ['Fit', '기본'], ['Selected player', '선택 이용자'], ['Days absent', '미접속 일수'], ['Selected event', '선택 이벤트'],
   ['Click a mark on the event timeline.', '타임라인 마크를 클릭하면 상세 표시.'],
-  ['Quest rewards', '퀘스트 보상'], ['World moves', '월드 이동'], ['Quests completed', '퀘스트 완료'], ['Dungeons entered', '던전 입장'], ['Sessions', '세션'], ['Daily playtime, all players', '전체 이용자 일별 이용 시간'], ['Playtime fell after Nov 23', 'Nov 23 이후 이용 시간 감소'], ['Battle royale', '배틀로얄'], ['Patch note', '패치 노트'], ['Fighters hit', '시간당 처치는 전투가가'], ['more per hour, builders place', '많고, 블록 설치는 건축가가'], ['more blocks', '많음'], ['explorer or no type', '탐험가 또는 유형 없음'], ['regular + steady', 'Regular + Steady'], ['How does each type play?', '유형마다 어떻게 플레이하나?'], ['Who kept playing?', '누가 계속 했나?'], ['← Builders do more', '← 건축가가 더 많이'], ['Fighters do more →', '전투가가 더 많이 →'], ['Same', '같음'], ['Pattern 1', '패턴 1'], ['Pattern 2', '패턴 2'], ['Pattern 3', '패턴 3'], ['Pattern 4', '패턴 4'], ['At risk', '위험'], ['Which group leaves sooner?', '어떤 그룹이 먼저 떠나나?'], ['What did leavers look like?', '떠난 사람은 어땠나?'], ['Churn patterns', '이탈 패턴'], ['How did leavers leave?', '떠난 사람은 어떻게 떠났나'], ['Who may leave next', '다음 이탈 위험'], ['Who looks close to leaving?', '지금 누가 떠날 것 같나'], ['Other methods', '다른 방법'], ['When, and how solid?', '언제 떠나나 · 묶음 검증'], ['Last-session steps', '마지막 접속 순서'], ['Steps right before leaving', '떠나기 직전 행동'], ['Show everything: full date range, no filters', '전체 보기: 전체 기간, 필터 없음'], ['Show less', '접기'], ['Show all players', '전체 보기'], ['Hide panel', '패널 닫기'], ['Show panel', '패널 열기'], ['← All players', '← 전체 플레이어'], ['Playtime rose after Nov 23', 'Nov 23 이후 이용 시간 증가'], ['More players after Nov 23', 'Nov 23 이후 접속자 증가'], ['Steady are not the majority', 'Steady는 절반 이하'], ['Playtime holds up right before leaving', '이탈 직전에도 이용 시간 유지'], ['Some passed through visit-only days', '일부가 visit-only day 거쳐 이탈'], ['Remaining group is mostly earlier players', 'Remaining은 대부분 기존 이용자'], ['Last visit day', '마지막 접속일'], ['Top number = Engaged share', '위 숫자 = Engaged day 비율'], ['Minutes a day', '하루 이용 시간(분)'], ['Engaged share', 'Engaged day 비율'], ['Since the last Engaged day', '마지막 Engaged day부터'], ['Bar height = minutes (per player)', '막대 높이 = 이용 시간 (개인별)'], ['Playtime before the last visit', '마지막 접속 전 이용 시간'], ['No visit', '미접속'], ['Bigger dot = more minutes', '점이 클수록 이용 시간이 김'], ['Share of visits that were engaged days', '접속일 중 Engaged day 비율'], ['Last visit', '마지막 접속'], ['Middle half', '가운데 50%'], ['Lined up on each player’s last visit · minutes, square-root scale', '각자 마지막 접속일 기준 정렬 · 분, 제곱근 눈금'], ['Churned · median', 'Churned · 중앙값'], ['Remaining · median', 'Remaining · 중앙값'], ['Middle half of players that day', '그날 가운데 50% 범위'], ['Details', '상세 보기'], ['Attendance', '출석부'], ['7 days before the last visit', '마지막 접속 전 7일'], ['Daily playtime', '일별 이용 시간'], ['Last visit', '마지막 접속'], ['Visit-only · last day', 'Visit-only · 마지막 날'], ['Engaged days', 'Engaged day'], ['Visit-only at the end', '끝 무렵 Visit-only'], ['Last day vs first two', '마지막 날 / 첫 이틀'], ['Give a goal they can reach in the first sessions', '첫 세션 안에 달성할 목표 주기'], ['No warning in the data. Remind them of an unfinished goal after a few days away', '데이터상 예고 없음 · 며칠 안 오면 남은 목표 알려주기'], ['Treat the switch to visit-only days as the warning', 'visit-only로 바뀌는 순간을 경고로 보기'], ['Median of those who visited', '접속자 중앙값'], ['Engaged day', 'Engaged day'], ['Visit-only day', 'Visit-only day'], ['Minutes a day, square-root scale', '하루 이용 시간(분), 제곱근 눈금'], ['No players here', '해당 플레이어 없음'], ['Selection', '선택'], ['Median engaged days', 'Engaged day 중앙값'], ['Median visit days', '접속일 중앙값'], ['Median playtime', '이용 시간 중앙값'], ['Expand', '크게 보기'], ['Close', '닫기'], ['Explorers', '탐험가'], ['Most explorers never reach a 30% engagement rate, so few show up here', '탐험가는 대부분 Engagement rate 30%에 못 미쳐서 여기엔 거의 없음'], ['selected players highlighted', '명 선택 중 (나머지는 흐리게)'], ['Who to watch now', '지금 주의할 플레이어'], ['Days away', '미접속 일수'], ['Visit-only in a row', 'Visit-only 연속'], ['Last day vs first two', '마지막 날 / 첫 이틀'], ['Signals', '신호'], ['Group', '그룹'], ['Style', '스타일'], ['No one trips the rules that are on', '켜진 규칙에 걸린 사람 없음'], ['Engaged players who have not churned yet (away under 7 days on the last day of the period). A row shows up when one of the Alert rules switched on below fires on that last day. Change the rules and the list changes. Click a row to open the player.', '아직 이탈하지 않은 Engaged 플레이어 (기간 마지막 날 기준 미접속 7일 미만). 아래 Alert rules 중 켜진 규칙이 마지막 날에 걸리면 표에 올라옴. 규칙을 바꾸면 목록도 바뀜. 행을 누르면 플레이어 화면으로 이동.'], ['Builders kept fading', '건축가는 계속 줄어듦'], ['Last week', '마지막 주'], ['+ Save', '+ 저장'], ['Engaged only', 'Engaged만'], ['players · all', '명 · 전체'], ['Pick any mix. Same row: any of them. Different rows: all of them. The number on a chip is how many players you get if you add it. Churn type (Veteran · Sprinter · Drifter) only exists for Engaged players: the map groups, and 2-visit-day players go to the nearest group (an estimate).', '자유롭게 조합. 같은 줄은 하나라도, 다른 줄끼리는 모두 만족. 칩의 숫자 = 그 칩을 더했을 때 인원. 이탈 유형(Veteran·Sprinter·Drifter)은 Engaged 플레이어에만 있음 · 지도의 묶음, 접속일 2일은 가장 가까운 묶음에 넣은 추정값'], ['Who shows the signs', '누가 신호를 보였나'], ['Days away', '미접속 일수'], ['Flagged', '경고 대상'], ['Churned outside', '영역 밖 Churned'], ['Longest visit-only streak (days)', '최장 Visit-only day 연속 (일)'], ['Biggest playtime drop', '최대 플레이타임 감소율'], ['Both signs', '두 신호 모두'], ['Streak only', '연속만'], ['Drop only', '감소만'], ['No sign', '신호 없음'], ['Dragged area', '드래그 영역'], ['Drag, or click an area or a dot, to change the group', '드래그하거나 영역·점을 눌러 묶음 바꾸기'], ['Other', '기타'], ['Visit-only streak', 'Visit-only 연속'], ['Biggest drop', '최대 감소'], ['Drag across the plot to pick a group. Click a shaded area for that rule combo. Click a dot to open the player.', '드래그로 그룹 선택. 색칠된 영역을 누르면 해당 규칙 조합 선택. 점을 누르면 플레이어 상세.'], ['One dot per Engaged Regular. Across: the longest run of visit-only days in a row. Up: the biggest one-day drop in playtime, against their first two days. The dashed lines are the Alert rules. Drag them to move the cut-off. Shaded = flagged. Days away fades anyone who has not been away that long.', '점 하나가 Engaged Regular 한 명. 가로: Visit-only day 최장 연속 일수. 세로: 처음 이틀 대비 하루 플레이타임 최대 감소율. 점선은 Alert rules 기준, 끌어서 옮길 수 있음. 색칠된 영역 = 경고 대상. 미접속 일수에 못 미치는 사람은 흐리게 표시.'], ['Short visit', '짧은 방문'], ['Who is in each group', '그룹 구성'], ['Our criteria', '우리 기준'], ['Quartiles', '사분위'], ['Custom', '직접 조절'], ['Regular from', 'Regular 하한'], ['Regular up to', 'Regular 상한'], ['Engaged from', 'Engaged 기준'], ['Clear', '선택 해제'], ['Click a column or a group name to select those players', '열이나 그룹 이름을 누르면 그 사람들이 선택됩니다'], ['Fighters · Builders', '전투가 · 건축가'], ['Level 500 · firearms', '레벨 500 · 총기'], ['What each type does', '유형별 플레이'], ['Players by type', '유형별 플레이어'], ['Minutes a day per player', '1인당 하루 플레이 시간'], ['Still playing each week', '주별 접속 비율'], ['Kills per hour', '시간당 처치'], ['Blocks placed per hour', '시간당 블록 설치'], ['Highest level', '최고 레벨'], ['Fighters', '전투가'], ['Builders', '건축가'], ['Engaged players', 'Engaged 플레이어'], ['Other', '기타'], ['Churned', 'Churned'], ['Rewards (to 11/16)', '퀘스트 보상 (11/16까지)'], ['Battle royale added', '배틀로얄 추가'], ['First 2 days (median)', '첫 이틀 (중앙값)'], ['October', '10월'], ['Try this rule in Early warning →', 'Early warning에서 이 규칙 보기 →'], ['Reach out after 2 visit-only days in a row', 'visit-only 2일 연속이면 연락'], ['Reach out after 3 days away, then check their last session for friction', '3일 미접속이면 연락, 마지막 세션의 걸림돌 점검'], ['Watch for 2 visit-only days in a row', 'visit-only 2일 연속이면 주시'], ['After 2 visit-only days in a row, show a short comeback quest with a reward', 'visit-only 2일 연속이면 짧은 복귀 퀘스트와 보상 노출'], ['After 3 days away, send a push about their unfinished goal', '3일 미접속이면 하던 목표를 알리는 푸시 발송, 마지막 세션의 사망·실패 구간 점검'], ['After 2 visit-only days in a row, add them to the same comeback quest', 'visit-only 2일 연속이면 같은 복귀 퀘스트 대상에 포함'], ['Checking this rule…', '계산 중…'],
+  ['Quest rewards', '퀘스트 보상'], ['World moves', '월드 이동'], ['Quests completed', '퀘스트 완료'], ['Dungeons entered', '던전 입장'], ['Sessions', '세션'], ['Daily playtime, all players', '전체 이용자 일별 이용 시간'], ['Playtime fell after Nov 23', 'Nov 23 이후 이용 시간 감소'], ['Battle royale', '배틀로얄'], ['Patch note', '패치 노트'], ['Fighters hit', '시간당 처치는 전투가가'], ['more per hour, builders place', '많고, 블록 설치는 건축가가'], ['more blocks', '많음'], ['explorer or no type', '탐험가 또는 유형 없음'], ['regular + steady', 'Regular + Steady'], ['How does each type play?', '유형마다 어떻게 플레이하나?'], ['Who kept playing?', '누가 계속 했나?'], ['← Builders do more', '← 건축가가 더 많이'], ['Fighters do more →', '전투가가 더 많이 →'], ['Same', '같음'], ['Pattern 1', '패턴 1'], ['Pattern 2', '패턴 2'], ['Pattern 3', '패턴 3'], ['Pattern 4', '패턴 4'], ['At risk', '위험'], ['Which group leaves sooner?', '어떤 그룹이 먼저 떠나나?'], ['What did leavers look like?', '떠난 사람은 어땠나?'], ['Churn patterns', '이탈 패턴'], ['How did leavers leave?', '떠난 사람은 어떻게 떠났나'], ['Who may leave next', '다음 이탈 위험'], ['Who looks close to leaving?', '지금 누가 떠날 것 같나'], ['Other methods', '다른 방법'], ['When, and how solid?', '언제 떠나나 · 묶음 검증'], ['Last-session steps', '마지막 접속 순서'], ['Steps right before leaving', '떠나기 직전 행동'], ['No cut-offs: every player, full date range, no filters', '기준 없이 모든 사람 · 전체 기간 · 필터 없음'], ['Show less', '접기'], ['Show all players', '전체 보기'], ['Hide panel', '패널 닫기'], ['Show panel', '패널 열기'], ['← All players', '← 전체 플레이어'], ['Playtime rose after Nov 23', 'Nov 23 이후 이용 시간 증가'], ['More players after Nov 23', 'Nov 23 이후 접속자 증가'], ['Steady are not the majority', 'Steady는 절반 이하'], ['Playtime holds up right before leaving', '이탈 직전에도 이용 시간 유지'], ['Some passed through visit-only days', '일부가 visit-only day 거쳐 이탈'], ['Remaining group is mostly earlier players', 'Remaining은 대부분 기존 이용자'], ['Last visit day', '마지막 접속일'], ['Top number = Engaged share', '위 숫자 = Engaged day 비율'], ['Minutes a day', '하루 이용 시간(분)'], ['Engaged share', 'Engaged day 비율'], ['Since the last Engaged day', '마지막 Engaged day부터'], ['Bar height = minutes (per player)', '막대 높이 = 이용 시간 (개인별)'], ['Playtime before the last visit', '마지막 접속 전 이용 시간'], ['No visit', '미접속'], ['Bigger dot = more minutes', '점이 클수록 이용 시간이 김'], ['Share of visits that were engaged days', '접속일 중 Engaged day 비율'], ['Last visit', '마지막 접속'], ['Middle half', '가운데 50%'], ['Lined up on each player’s last visit · minutes, square-root scale', '각자 마지막 접속일 기준 정렬 · 분, 제곱근 눈금'], ['Churned · median', 'Churned · 중앙값'], ['Remaining · median', 'Remaining · 중앙값'], ['Middle half of players that day', '그날 가운데 50% 범위'], ['Details', '상세 보기'], ['Attendance', '출석부'], ['7 days before the last visit', '마지막 접속 전 7일'], ['Daily playtime', '일별 이용 시간'], ['Last visit', '마지막 접속'], ['Visit-only · last day', 'Visit-only · 마지막 날'], ['Engaged days', 'Engaged day'], ['Visit-only at the end', '끝 무렵 Visit-only'], ['Last day vs first two', '마지막 날 / 첫 이틀'], ['Give a goal they can reach in the first sessions', '첫 세션 안에 달성할 목표 주기'], ['No warning in the data. Remind them of an unfinished goal after a few days away', '데이터상 예고 없음 · 며칠 안 오면 남은 목표 알려주기'], ['Treat the switch to visit-only days as the warning', 'visit-only로 바뀌는 순간을 경고로 보기'], ['Median of those who visited', '접속자 중앙값'], ['Engaged day', 'Engaged day'], ['Visit-only day', 'Visit-only day'], ['Minutes a day, square-root scale', '하루 이용 시간(분), 제곱근 눈금'], ['No players here', '해당 플레이어 없음'], ['Selection', '선택'], ['Median engaged days', 'Engaged day 중앙값'], ['Median visit days', '접속일 중앙값'], ['Median playtime', '이용 시간 중앙값'], ['Expand', '크게 보기'], ['Close', '닫기'], ['Explorers', '탐험가'], ['Most explorers never reach a 30% engagement rate, so few show up here', '탐험가는 대부분 Engagement rate 30%에 못 미쳐서 여기엔 거의 없음'], ['selected players highlighted', '명 선택 중 (나머지는 흐리게)'], ['Who to watch now', '지금 주의할 플레이어'], ['Days away', '미접속 일수'], ['Visit-only in a row', 'Visit-only 연속'], ['Last day vs first two', '마지막 날 / 첫 이틀'], ['Signals', '신호'], ['Group', '그룹'], ['Style', '스타일'], ['No one trips the rules that are on', '켜진 규칙에 걸린 사람 없음'], ['Engaged players who have not churned yet (away under 7 days on the last day of the period). A row shows up when one of the Alert rules switched on below fires on that last day. Change the rules and the list changes. Click a row to open the player.', '아직 이탈하지 않은 Engaged 플레이어 (기간 마지막 날 기준 미접속 7일 미만). 아래 Alert rules 중 켜진 규칙이 마지막 날에 걸리면 표에 올라옴. 규칙을 바꾸면 목록도 바뀜. 행을 누르면 플레이어 화면으로 이동.'], ['Builders kept fading', '건축가는 계속 줄어듦'], ['Last week', '마지막 주'], ['+ Save', '+ 저장'], ['Engaged only', 'Engaged만'], ['players · all', '명 · 전체'], ['Pick any mix. Same row: any of them. Different rows: all of them. The number on a chip is how many players you get if you add it. Churn type (Veteran · Sprinter · Drifter) only exists for Engaged players: the map groups, and 2-visit-day players go to the nearest group (an estimate).', '자유롭게 조합. 같은 줄은 하나라도, 다른 줄끼리는 모두 만족. 칩의 숫자 = 그 칩을 더했을 때 인원. 이탈 유형(Veteran·Sprinter·Drifter)은 Engaged 플레이어에만 있음 · 지도의 묶음, 접속일 2일은 가장 가까운 묶음에 넣은 추정값'], ['Who shows the signs', '누가 신호를 보였나'], ['Days away', '미접속 일수'], ['Flagged', '경고 대상'], ['Churned outside', '영역 밖 Churned'], ['Longest visit-only streak (days)', '최장 Visit-only day 연속 (일)'], ['Biggest playtime drop', '최대 플레이타임 감소율'], ['Both signs', '두 신호 모두'], ['Streak only', '연속만'], ['Drop only', '감소만'], ['No sign', '신호 없음'], ['Dragged area', '드래그 영역'], ['Drag, or click an area or a dot, to change the group', '드래그하거나 영역·점을 눌러 묶음 바꾸기'], ['Other', '기타'], ['Visit-only streak', 'Visit-only 연속'], ['Biggest drop', '최대 감소'], ['Drag across the plot to pick a group. Click a shaded area for that rule combo. Click a dot to open the player.', '드래그로 그룹 선택. 색칠된 영역을 누르면 해당 규칙 조합 선택. 점을 누르면 플레이어 상세.'], ['One dot per Engaged Regular. Across: the longest run of visit-only days in a row. Up: the biggest one-day drop in playtime, against their first two days. The dashed lines are the Alert rules. Drag them to move the cut-off. Shaded = flagged. Days away fades anyone who has not been away that long.', '점 하나가 Engaged Regular 한 명. 가로: Visit-only day 최장 연속 일수. 세로: 처음 이틀 대비 하루 플레이타임 최대 감소율. 점선은 Alert rules 기준, 끌어서 옮길 수 있음. 색칠된 영역 = 경고 대상. 미접속 일수에 못 미치는 사람은 흐리게 표시.'], ['Short visit', '짧은 방문'], ['Who is in each group', '그룹 구성'], ['Our criteria', '우리 기준'], ['Quartiles', '사분위'], ['Custom', '직접 조절'], ['Regular from', 'Regular 하한'], ['Regular up to', 'Regular 상한'], ['Engaged from', 'Engaged 기준'], ['Clear', '선택 해제'], ['Click a column or a group name to select those players', '열이나 그룹 이름을 누르면 그 사람들이 선택됩니다'], ['Fighters · Builders', '전투가 · 건축가'], ['Level 500 · firearms', '레벨 500 · 총기'], ['What each type does', '유형별 플레이'], ['Players by type', '유형별 플레이어'], ['Minutes a day per player', '1인당 하루 플레이 시간'], ['Still playing each week', '주별 접속 비율'], ['Kills per hour', '시간당 처치'], ['Blocks placed per hour', '시간당 블록 설치'], ['Highest level', '최고 레벨'], ['Fighters', '전투가'], ['Builders', '건축가'], ['Engaged players', 'Engaged 플레이어'], ['Other', '기타'], ['Churned', 'Churned'], ['Rewards (to 11/16)', '퀘스트 보상 (11/16까지)'], ['Battle royale added', '배틀로얄 추가'], ['First 2 days (median)', '첫 이틀 (중앙값)'], ['October', '10월'], ['Try this rule in Early warning →', 'Early warning에서 이 규칙 보기 →'], ['Reach out after 2 visit-only days in a row', 'visit-only 2일 연속이면 연락'], ['Reach out after 3 days away, then check their last session for friction', '3일 미접속이면 연락, 마지막 세션의 걸림돌 점검'], ['Watch for 2 visit-only days in a row', 'visit-only 2일 연속이면 주시'], ['After 2 visit-only days in a row, show a short comeback quest with a reward', 'visit-only 2일 연속이면 짧은 복귀 퀘스트와 보상 노출'], ['After 3 days away, send a push about their unfinished goal', '3일 미접속이면 하던 목표를 알리는 푸시 발송, 마지막 세션의 사망·실패 구간 점검'], ['After 2 visit-only days in a row, add them to the same comeback quest', 'visit-only 2일 연속이면 같은 복귀 퀘스트 대상에 포함'], ['Checking this rule…', '계산 중…'],
   ['Drifted in and out, then left', '참여 없이 들락날락하다 떠남'], ['Veterans and Sprinters', 'Veteran·Sprinter'], ['Visited without really engaging, then left', '거의 참여하지 않고 들르다 떠남'], ['Visited without really engaging, then gone', '거의 참여하지 않고 들르다 사라짐'], ['Drifters', 'Drifter'], ['Some were Drifters', '일부는 Drifter'], ['Over half were Drifters', '절반 이상이 Drifter'], ['Played the longest (about 15 visit days, mostly engaged), then playtime dropped sharply on the last visits before they stopped.', '가장 오래 플레이(접속 약 15일, 대부분 참여)하다가 마지막 접속에서 플레이가 크게 줄고 멈춤.'], ['Watch for a sharp drop in daily playtime and offer a next long-term goal', '하루 플레이가 크게 줄면 경보, 다음 장기 목표 제시'], ["Veterans' last visit day was about 12% of a normal day for them.", 'Veteran의 마지막 접속일 플레이는 평소의 약 12%.'], ['Short and intense: about 5 visit days, engaged on most of them, then stopped without slowing down first.', '짧고 강하게: 접속 약 5일, 대부분 참여하다 줄어드는 기색 없이 멈춤.'], ["Sprinters' last visit day looked like a normal day (about 78%).", 'Sprinter의 마지막 접속일은 평소와 비슷(약 78%).'], ['Dropped in on a few days without really engaging, then disappeared.', '며칠 들렀지만 거의 참여하지 않고 사라짐.'], ['Give a goal they can reach in the first sessions and guide them into the core loop', '첫 세션 안에 달성할 목표를 주고 핵심 플레이로 안내'], ['Drifters were engaged on only about 20% of their visit days.', 'Drifter는 접속일의 약 20%만 참여.'], ['Faded', 'Faded'], ['Still playing', 'Still playing'], ['remaining', 'Remaining'], ['Last visit was a visit-only day, after 3+ engaged days', 'Engaged day 3일+ 후 마지막 접속이 visit-only day'], ['Had 2 engaged days or fewer, then went quiet for 7+ days. Left before the game took hold.', 'Engaged day 2일 이하, 이후 7일+ 미접속. 자리 잡기 전 이탈.'], ['Had 3+ engaged days, and their last visit was still an engaged day. They stopped without warning.', 'Engaged day 3일+, 마지막 접속도 Engaged day. 예고 없이 중단.'], ['Had 3+ engaged days, but the last visit was visit-only.', 'Engaged day 3일 이상, 마지막 접속은 visit-only day.'], ['After 2 days away, send a push with a starter goal they can finish in one session', '2일 미접속 시 한 번에 끝낼 수 있는 입문 목표 푸시'], ['After 3 days away, send a push about their unfinished goal', '3일 미접속 시 미완료 목표 푸시'], ['Old target (7+ visit days)', '기존 대상 (7일+ 접속)'], ['New target (engaged)', '새 대상 (Engaged)'], ['New: not engaged', '새 기준 대상 아님'], ['Most old churners are still churned', '기존 이탈자 대부분은 여전히 Churned'], ['The 30% engagement bar drops some', 'Engagement rate 30% 미만 제외'], ['Players a day', '일별 접속자'], ['Visited', '접속'], ['Had an engaged day', 'Engaged day 달성'], ['Fewer players after Nov 23', 'Nov 23 이후 접속자 감소'], ['Battle royale was mostly played by Steady players', '배틀로얄은 주로 Steady가 이용'], ['8 of the 12 players who tried it are Steady. It took 10% of all playtime after Nov 23 (265 min a day), and 2–24% of each of their playtime.', '배틀로얄 이용자 12명 중 8명이 Steady. Nov 23 이후 전체 이용 시간의 10% (하루 265분), 개인별로는 2–24%.'], ['It did not bring players back', '떠난 이용자를 다시 데려오지는 못함'], ['8 earlier players skipped Nov 16–22 and came back after Nov 23. Only 2 of them played battle royale (U114, U189).', 'Nov 16–22 미접속 후 Nov 23 이후 돌아온 기존 이용자 8명 중 배틀로얄 이용은 2명 (U114, U189).'], ['Playtime has been falling since October', '10월부터 이어진 감소 추세'], ['Week by week it went 3,085 min (Nov 9–15) → 3,759 (Nov 16–22) → 2,700 (Nov 23–28). One week after the patch is too short to judge it.', '주별 하루 이용 시간 3,085분 (Nov 9–15) → 3,759 (Nov 16–22) → 2,700 (Nov 23–28). 패치 후 1주로는 효과 판단 불가.'], ['In Steady, fighters stayed more', 'Steady는 전투가 잔류가 많음'], ['Most explorers are Unengaged', '탐험가 대부분은 Unengaged'], ["The old dashboard's churn types", '기존 대시보드 이탈 유형'], ['Player', '이용자'], ['Old churn type', '기존 이탈 유형'], ['New definition', '새 기준'], ['Total playtime', '총 이용 시간'], ['Left right after failing', '실패 직후 이탈'], ['Left from the menu', '메뉴만 보고 나감'], ['Played less and less', '점점 줄어듦'], ['Left after max level', '만렙 후 이탈'], ['Not engaged', '대상 아님'], ['Engaged total', 'Engaged 전체'], ['Churned total', 'Churned 전체'], ['Who played battle royale', '배틀로얄 이용자'], ['Mostly Steady players', '대부분 Steady'], ['Came back after Nov 23', 'Nov 23 이후 복귀'], ['played', '이용'], ['did not play', '미이용'], ['What changed after Nov 23?', 'Nov 23 이후 변화는?'], ['What changed after the Nov 23 update?', 'Nov 23 업데이트 후 무엇이 바뀌었나?'], ['less playtime a day, the week before vs after battle royale · already falling before', '감소한 하루 이용 시간 · 배틀로얄 추가 전후 1주 · 하락은 그 전부터']
 ]);
 const RX = [
@@ -6900,18 +6954,12 @@ document.documentElement.lang = lang; mark(); if (lang === 'ko') walk(document.b
   all.type = 'button';
   all.textContent = 'ALL';
   all.id = 'pre-all';
-  all.title = 'Show everything: full date range, no filters';
+  all.title = 'No cut-offs: every player, full date range, no filters';
   /* ALL = everything that is loaded: the whole date range (it grows with the data) and no filter or selection */
   /* ALL and the criteria presets read as one choice: whichever was picked last is the one shown pressed */
   let allMode = null;
   const sync = () => {
-    const full = window.__fullPeriodRange ? window.__fullPeriodRange() : null;
-    const cur = window.__dashboardPeriodRange || full;
-    const fullP = !full || (cur && cur[0] === full[0] && cur[1] === full[1]);
-    const clr = document.getElementById('ff-clear');
-    const base = fullP && (!clr || clr.hidden) && !window.__AKSEL;
-    if (allMode === null) allMode = base;
-    if (!base) allMode = false;
+    allMode = !!(window.__akPreset && window.__akPreset() === 'all');
     if (all.getAttribute('aria-pressed') !== String(allMode)) all.setAttribute('aria-pressed', String(allMode));
     presets.classList.toggle('all-on', allMode);
   };
@@ -6921,13 +6969,13 @@ document.documentElement.lang = lang; mark(); if (lang === 'ko') walk(document.b
     if (clr && !clr.hidden) clr.click();
     const uc = document.getElementById('up-clear');
     if (window.__AKSEL && uc) uc.click();
-    allMode = true;
+    if (window.__akGoTo) window.__akGoTo('all');
     setTimeout(sync, 0);
   });
   presets.prepend(all);
-  presets.addEventListener('click', e => { if (e.target.closest('[data-pre]')) { allMode = false; sync(); } });
+  presets.addEventListener('click', e => { if (e.target.closest('[data-pre]')) setTimeout(sync, 0); });
   const side = document.getElementById('up-side');
-  if (side) side.addEventListener('input', e => { if (e.target.matches('input')) { allMode = false; sync(); } });
+  if (side) side.addEventListener('input', e => { if (e.target.matches('input')) setTimeout(sync, 0); });
   const sep = document.createElement('i');
   sep.className = 'pre-sep';
   sep.setAttribute('aria-hidden', 'true');
@@ -7729,7 +7777,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const PCOL = ['#A82E3E', '#E9727E', '#6E1A27', '#F4AEB4'], LET = 'ABCDEF', STAY = '#25B5DF';
   const FN = { days: ['visit days', '접속일 수'], eng: ['engaged-day share', '참여일 비율'], play: ['minutes per visit day', '접속일당 플레이'], fight: ['combat · mining', '전투·채굴'], build: ['building · crafting', '건축·제작'], quest: ['quests · dungeons', '퀘스트·던전'], kill: ['kills · deaths', '처치·사망'], menu: ['menus · NPCs', '메뉴·NPC'], last: ['last day ÷ average', '마지막 날 ÷ 평균'] };
   const RATIO = { eng: 1, last: 1 };
-  let H = 430; const M = { l: 62, r: 20, t: 26, b: 52 };
+  let H = 430; const M = { l: 50, r: 12, t: 24, b: 46 };
   /* the map lives in Overview, and larger at the top of Leaving patterns */
   const where = () => { const pv = document.getElementById('v-mx-pat'); if (pv && !pv.hidden && pv.offsetParent) return 'pat'; const ov = document.getElementById('v-overview'); if (ov && !ov.hidden && ov.offsetParent) return 'ov'; return ''; };
   let show = { out: true, stay: true }, sig = '', last = null;
@@ -7971,6 +8019,13 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (sw.__h !== swH) { sw.__h = swH; sw.innerHTML = swH; }
     const gsH = D.groups.map(g => '<button type="button" data-j="' + g.j + '"><i style="background:' + g.col + '"></i><b>' + akShape.name(g.j) + '</b>' + (g.name ? '<span>' + esc(g.name) + '</span>' : '') + '<em>' + g.n + L('', '명') + '</em></button>').join('');
     if (gs.__h !== gsH) { gs.__h = gsH; gs.innerHTML = gsH; }
+    /* legend under the map: what a dot, an area and the dashed line mean */
+    { const wrap = c.querySelector('.mm-wrap'); let lg = wrap && wrap.querySelector('.mm-leg'); if (wrap && !lg) { lg = document.createElement('div'); lg.className = 'mm-leg'; wrap.appendChild(lg); }
+      const lgH = '<span><span class="mm-ld">' + D.groups.map(g => '<i style="background:' + g.col + '"></i>').join('') + '</span>' + L('Churned player, coloured by pattern', 'Churned 1명 (패턴 색)') + '</span>'
+        + '<span><span class="mm-ld"><i style="background:' + STAY + '"></i></span>' + L('Remaining player', 'Remaining 1명') + '</span>'
+        + '<span><i class="mm-lh"></i>' + L('Players who left alike', '비슷하게 떠난 묶음') + '</span>'
+        + '<span><i class="mm-l0"></i>' + L('Churned average (0)', 'Churned 평균 (0)') + '</span>';
+      if (lg && lg.__h !== lgH) { lg.__h = lgH; lg.innerHTML = lgH; } }
     gs.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', String(key === pk(b.dataset.j))));
     /* remember each card's line so the new one can morph from it */
     const oldSp = [...side.querySelectorAll('.mm-g')].map(e => { const p = e.querySelector('.mm-spp'), b = e.querySelector('.mm-sp1'), d = e.querySelector('.mm-spd'), u = e.querySelector('.mm-spu'); return p ? { p: p.getAttribute('d'), b: b.getAttribute('d'), l: d.style.left, t: d.style.top, c: d.style.background, s: p.getAttribute('stroke'), u: u.style.marginTop } : null; });
@@ -7986,8 +8041,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       const like = g.like.length ? g.like.slice(0, 4).map(id => '<button type="button" class="mx-like" data-id="' + id + '">' + id + '</button>').join('') + (g.like.length > 4 ? '<span class="mm-more">+' + (g.like.length - 4) + '</span>' : '') : '<span class="mm-none">' + L('None', '없음') + '</span>';
       return '<div class="mm-g' + (key === pk(g.j) ? ' on' : '') + '" data-j="' + g.j + '" style="--gc:' + g.col + '" role="button" tabindex="0"><div class="mm-gh"><i></i><b>' + esc(model === 'main' ? g.code : g.name || g.code) + '</b><span>' + esc(model === 'main' ? g.name : '') + '</span><em>' + g.n + L('', '명') + (model === 'main' ? ' · Engaged ' + g.nE : '') + '</em></div>'
         + '<div class="mm-gst">' + st.map(x => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>'
-        + (sp ? '<div class="mm-spw"><span class="mm-spl">' + L('First → last visit', '첫 접속 → 마지막 접속') + '</span>' + sp + '</div>' : '')
-        + '<div class="mm-lk"><span>' + L('Remaining like this', '지금 닮은 사람') + '</span>' + like + '</div></div>';
+        + (sp ? '<div class="mm-spw"><span class="mm-spl">' + L('Playtime trend', '플레이 추이') + '</span>' + sp + '</div>' : '')
+        + (g.like.length ? '<div class="mm-lk"><span>' + L('Remaining like this', '지금 닮은 사람') + '</span>' + like + '</div>' : '') + '</div>';
     }).join('');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const cards = [...side.querySelectorAll('.mm-g')], todo = [];
@@ -10213,5 +10268,94 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   document.head.appendChild(st);
 })();
 </script>
+
+<style>
+/* Overview funnel: staircase + stage numbers + churned breakdown in one card (the KPI strip merged in) */
+#v-overview #ov-strip { display: none !important; }
+#v-overview .ak-cohort-row #up-fun { margin: 4px 0 0 !important; }
+#up-fun .uf-svg { overflow: visible; }
+#up-fun .uf-base { display: block !important; stroke: #dfe4ea; }
+#up-fun .uf-vl line { stroke: #8a93a3; stroke-dasharray: 4 4; }
+#up-fun .uf-vl .uf-knob { fill: #fff; stroke: #c9d1dc; transition: stroke .15s, fill .15s; }
+#up-fun .uf-vl text { font-size: 11px; font-weight: 600; fill: #3b4454; paint-order: normal; stroke: none; }
+#up-fun .uf-vl.hot .uf-knob { stroke: #2b8aa8; fill: #eaf6fa; }
+#up-fun .uf-vl.hot line { stroke: #2b8aa8; }
+#up-fun .uf-cut line { stroke: #f2a3aa; stroke-dasharray: 2 3; }
+#up-fun .uf-cut text { font-size: 11px; font-weight: 600; fill: #c23845; }
+#up-fun .uf-n { font-size: 14px; font-weight: 700; fill: #1f2733; }
+#up-fun .uf-n.ch { fill: #d8404d; }
+#up-fun .uf-drop { font-size: 10.5px; font-weight: 600; fill: #8a93a3; font-variant-numeric: tabular-nums; }
+#up-fun .uf-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin-top: 14px; border-top: 1px solid #eef1f5; }
+#up-fun .uf-st { padding: 12px 10px 4px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#up-fun .uf-st + .uf-st { border-left: 1px solid #eef1f5; }
+#up-fun .uf-st .nm { font-size: 11.5px; font-weight: 600; color: #5b6577; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+#up-fun .uf-st .nm i { width: 7px; height: 7px; border-radius: 50%; background: #5a82ab; flex: none; }
+#up-fun .uf-st.eng .nm i { background: #2b8aa8; } #up-fun .uf-st.ch .nm i { background: #EF5965; }
+#up-fun .uf-st b { font-size: 22px; font-weight: 700; color: #1f2733; font-variant-numeric: tabular-nums; line-height: 1.2; }
+#up-fun .uf-st.ch b { color: #d8404d; }
+#up-fun .uf-st .c { font-size: 11px; color: #5b6577; line-height: 1.35; }
+#up-fun .uf-st .d { font-size: 10.5px; color: #8a93a3; line-height: 1.35; }
+#up-fun .uf-ch { margin-top: 14px; padding-top: 14px; border-top: 1px solid #eef1f5; }
+#up-fun .uf-cht { font-size: 12px; font-weight: 600; color: #3b4454; margin-bottom: 8px; }
+#up-fun .uf-bar { display: flex; height: 12px; border-radius: 4px; overflow: hidden; gap: 2px; background: #fff; }
+#up-fun .uf-bar i { display: block; min-width: 3px; transition: flex .35s cubic-bezier(.2,.7,.2,1); }
+#up-fun .uf-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 11.5px; color: #5b6577; }
+#up-fun .uf-leg span { display: inline-flex; align-items: center; gap: 5px; }
+#up-fun .uf-leg i { width: 8px; height: 8px; border-radius: 50%; }
+#up-fun .uf-leg b { color: #1f2733; font-variant-numeric: tabular-nums; }
+#up-fun .uf-last { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: 12px; font-size: 11.5px; color: #5b6577; }
+#up-fun .uf-last b { font-size: 15px; color: #1f2733; margin-left: 3px; font-variant-numeric: tabular-nums; }
+#up-fun .uf-last em { font-style: normal; color: #9aa3b2; font-size: 10.5px; }
+#up-fun .uf-hint { margin-top: 12px; font-size: 10.5px; color: #9aa3b2; }
+#up-fun { container-type: inline-size; }
+@container (max-width: 440px) {
+  #up-fun .uf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #up-fun .uf-st:nth-child(3) { border-left: 0; }
+  #up-fun .uf-st:nth-child(n+3) { border-top: 1px solid #eef1f5; }
+  #up-fun .uf-st { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 8px; padding: 10px 10px 8px; }
+  #up-fun .uf-st .nm { width: 100%; }
+  #up-fun .uf-st .c, #up-fun .uf-st .d { width: 100%; }
+}
+</style>
+
+<style>
+/* UpSet: coloured member dots, faint non-members, firmer links */
+.up-svg .up-d:not(.on) { fill: #e8ebf0 !important; }
+.up-svg .up-d.on { stroke: #fff; stroke-width: 1.5; }
+.up-svg .up-ln { stroke: #b4bcc8 !important; stroke-width: 2.5 !important; }
+.up-svg .up-col.on .up-ln { stroke: #3b4454 !important; }
+.up-svg .up-col.on .up-d.on { stroke: #3b4454; stroke-width: 1.5; }
+.up-svg .up-col.dim { opacity: .3 !important; }
+.up-svg .up-lab { font-size: 12px; fill: #1f2733 !important; font-weight: 500; }
+.up-svg .up-n { font-size: 11.5px; fill: #3b4454 !important; font-weight: 600; }
+</style>
+
+<style>
+/* map: firmer lines and text, a legend, denser side cards */
+#mxmap-card svg text { fill: #5b6577; }
+#mxmap-card svg .ax-t { fill: #3b4454 !important; font-size: 11.5px !important; }
+#mxmap-card svg .mm-tk { fill: #6b7486 !important; }
+#mxmap-card svg .mm-0 { stroke: #aeb7c4 !important; }
+#mxmap-card svg .mm-0t { fill: #3b4454 !important; font-weight: 600; }
+#mxmap-card svg .gl { font-size: 13.5px !important; }
+#mxmap-card svg .hull:not(:hover):not(.on) { fill-opacity: .07; stroke-opacity: .9; }
+#mxmap-card svg .hull { stroke-width: 2px; }
+#mxmap-card .mm-leg { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0 50px; font-size: 11.5px; color: #3b4454; }
+#mxmap-card .mm-leg > span { display: inline-flex; align-items: center; gap: 6px; }
+#mxmap-card .mm-leg .mm-ld { display: inline-flex; gap: 2px; }
+#mxmap-card .mm-leg .mm-ld i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 .5px #d5dbe4; }
+#mxmap-card .mm-leg .mm-lh { width: 18px; height: 11px; border-radius: 3px; border: 2px solid #9aa3b2; background: rgba(154,163,178,.12); }
+#mxmap-card .mm-leg .mm-l0 { width: 18px; height: 0; border-top: 1.5px dashed #8a93a3; }
+#mxmap-card .mm-side { gap: 8px !important; }
+#mxmap-card .mm-g { padding: 10px 14px !important; }
+#mxmap-card .mm-gh b { font-size: 13.5px !important; }
+#mxmap-card .mm-gh span { color: #3b4454 !important; }
+#mxmap-card .mm-gst { margin: 6px 0 2px !important; }
+#mxmap-card .mm-gst span { font-size: 10.5px !important; color: #6b7486 !important; }
+#mxmap-card .mm-gst b { font-size: 17px !important; line-height: 1.25; }
+#mxmap-card .mm-spl { color: #6b7486 !important; font-size: 10.5px !important; }
+#mxmap-card .mm-lk { margin-top: 4px !important; color: #6b7486 !important; }
+#mxmap-card .mm-pop { color: #5b6577 !important; }
+</style>
 </body>
 </html>
