@@ -8034,15 +8034,15 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       let sp = '';
       if (f) { const mx = Math.max(2, ...f), X = i => 4 + (SW - 8) * i / 10, Y = v => SH - 4 - (SH - 10) * Math.min(v, mx) / mx;
         /* the svg stretches to the card, so the end dot is an html dot on top (stays round) and strokes don't scale */
-        sp = '<span style="display:flex;align-items:flex-start;gap:6px;min-width:0"><span class="mm-spb"><svg class="mm-sp" style="width:100%;display:block" preserveAspectRatio="none" viewBox="0 0 ' + SW + ' ' + SH + '"><path class="mm-sp1" vector-effect="non-scaling-stroke" d="M4 ' + Y(1).toFixed(1) + ' L' + (SW - 4) + ' ' + Y(1).toFixed(1) + '"></path><path class="mm-spp" vector-effect="non-scaling-stroke" d="' + f.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ') + '" stroke="' + g.col + '"></path></svg><i class="mm-spd" style="left:' + (X(10) / SW * 100).toFixed(2) + '%;top:' + Y(f[10]).toFixed(1) + 'px;background:' + g.col + '"></i></span><span class="mm-spu" style="white-space:nowrap;color:#727d8e;font-size:11px;line-height:14px;margin-top:' + (Y(1)-7).toFixed(1) + 'px">' + L('Usual 100%', '평소 100%') + '</span></span>'; }
+        sp = '<span style="display:flex;align-items:flex-start;gap:6px;min-width:0"><span class="mm-spb"><svg class="mm-sp" style="width:100%;display:block" preserveAspectRatio="none" viewBox="0 0 ' + SW + ' ' + SH + '"><path class="mm-sp1" vector-effect="non-scaling-stroke" d="M4 ' + Y(1).toFixed(1) + ' L' + (SW - 4) + ' ' + Y(1).toFixed(1) + '"></path><path class="mm-spp" vector-effect="non-scaling-stroke" d="' + f.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ') + '" stroke="' + g.col + '"></path></svg><i class="mm-spd" style="left:' + (X(10) / SW * 100).toFixed(2) + '%;top:' + (Y(f[10]) / SH * 100).toFixed(2) + '%;background:' + g.col + '"></i></span><span class="mm-spu" style="white-space:nowrap;color:#727d8e;font-size:11px;line-height:14px;position:relative;top:calc(' + (Y(1) / SH * 100).toFixed(2) + '% - 7px)">' + L('Usual 100%', '평소 100%') + '</span></span>'; }
       const st = model === 'main'
         ? [[L('Visit days', '접속일'), Math.round(Math.exp(g.md('days'))) + L('', '일')], [L('Engaged share', '참여일 비율'), Math.round(g.md('eng') * 100) + '%'], [L('End vs before', '끝 플레이 변화'), (v => (v > 0 ? '+' : '') + v + '%')(Math.round((Math.exp(g.md('trend')) - 1) * 100))]]
         : [[L('Engaged share', '참여일 비율'), Math.round(g.md('weng') * 100) + '%'], [L('Min / visit day', '접속일당'), Math.round(Math.expm1(g.md('wmpd'))) + L(' min', '분')], [L('Last day ÷ avg', '마지막 날 ÷ 평균'), Math.round(Math.exp(g.md('wlast')) * 100) + '%']];
       const like = g.like.length ? g.like.slice(0, 4).map(id => '<button type="button" class="mx-like" data-id="' + id + '">' + id + '</button>').join('') + (g.like.length > 4 ? '<span class="mm-more">+' + (g.like.length - 4) + '</span>' : '') : '<span class="mm-none">' + L('None', '없음') + '</span>';
       return '<div class="mm-g' + (key === pk(g.j) ? ' on' : '') + '" data-j="' + g.j + '" style="--gc:' + g.col + '" role="button" tabindex="0"><div class="mm-gh"><i></i><b>' + esc(model === 'main' ? g.code : g.name || g.code) + '</b><span>' + esc(model === 'main' ? g.name : '') + '</span><em>' + g.n + L('', '명') + (model === 'main' ? ' · Engaged ' + g.nE : '') + '</em></div>'
-        + '<div class="mm-gst">' + st.map(x => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>'
-        + (sp ? '<div class="mm-spw"><span class="mm-spl">' + L('Playtime trend', '플레이 추이') + '</span>' + sp + '</div>' : '')
-        + (g.like.length ? '<div class="mm-lk"><span>' + L('Remaining like this', '지금 닮은 사람') + '</span>' + like + '</div>' : '') + '</div>';
+        + '<div class="mm-gb"><div class="mm-gl"><div class="mm-gst">' + st.map(x => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>'
+        + (g.like.length ? '<div class="mm-lk"><span>' + L('Remaining like this', '닮은 Remaining') + '</span>' + like + '</div>' : '') + '</div>'
+        + (sp ? '<div class="mm-spw"><span class="mm-spl">' + L('Playtime, first → last visit', '플레이 추이 (첫 → 마지막 접속)') + '</span>' + sp + '</div>' : '') + '</div></div>';
     }).join('');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const cards = [...side.querySelectorAll('.mm-g')], todo = [];
@@ -10485,5 +10485,33 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   setTimeout(() => { const sg = $('v-segments'); if (sg) { const g = parseFloat(getComputedStyle(sg).rowGap) || 16; sg.style.setProperty('--ak-gap', g + 'px'); } }, 800);
 })();
 </script>
+
+<style>
+/* map side cards: numbers on the left, the playtime line beside them (one block instead of three rows) */
+#mxmap-card .mm-gb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: end; margin-top: 8px; }
+#mxmap-card .mm-gl { min-width: 0; }
+#mxmap-card .mm-gb .mm-gst { grid-template-columns: repeat(3, auto) !important; justify-content: start; column-gap: 16px; margin: 0 !important; }
+#mxmap-card .mm-gb .mm-gst div { align-items: flex-start !important; text-align: left !important; border-left: 0 !important; padding: 0 !important; }
+#mxmap-card .mm-gb .mm-gst b { font-size: 18px !important; line-height: 1.2; }
+#mxmap-card .mm-gb .mm-gst span { white-space: nowrap; }
+#mxmap-card .mm-gb .mm-spw { display: flex !important; flex-direction: column; align-items: stretch; gap: 2px; margin: 0 !important; }
+#mxmap-card .mm-gb .mm-spl { font-size: 10.5px !important; color: #6b7486 !important; }
+#mxmap-card .mm-gb .mm-lk { margin-top: 8px !important; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#mxmap-card .mm-gb .mm-lk > span:first-child { font-size: 10.5px; color: #6b7486; }
+#mxmap-card .mm-gb .mx-like { color: #1f2733 !important; border-color: #cfd6df !important; background: #fff !important; }
+#mxmap-card .mm-g { padding: 12px 14px !important; }
+</style>
+
+<style>
+/* side cards share the map's height; the playtime line grows into the room */
+#mxmap-card .mm-side { align-self: stretch; }
+#mxmap-card .mm-g { flex: 1 1 0 !important; display: flex; flex-direction: column; min-height: 0; }
+#mxmap-card .mm-gb { flex: 1; align-items: stretch !important; }
+#mxmap-card .mm-gl { display: flex; flex-direction: column; justify-content: center; }
+#mxmap-card .mm-gb .mm-spw { min-height: 0; }
+#mxmap-card .mm-gb .mm-spw > span:last-child { flex: 1; align-items: stretch !important; min-height: 46px; }
+#mxmap-card .mm-gb .mm-spb { height: auto !important; min-height: 46px; }
+#mxmap-card .mm-gb svg.mm-sp { height: 100% !important; min-height: 46px; }
+</style>
 </body>
 </html>
