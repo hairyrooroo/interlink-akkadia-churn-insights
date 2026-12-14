@@ -4264,7 +4264,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const seg = Object.keys(TY).map(k => cnt[k] ? '<i style="flex:' + cnt[k] + ';background:' + TY[k][1] + '" data-t="' + TY[k][0] + ' ' + cnt[k] + '"></i>' : '').join('') + (other ? '<i style="flex:' + other + ';background:#d5dbe4"></i>' : '');
     const leg = Object.keys(TY).map(k => '<span><i style="background:' + TY[k][1] + '"></i>' + TY[k][0] + ' <b>' + cnt[k] + '</b></span>').join('') + (other ? '<span><i style="background:#d5dbe4"></i>' + (ko ? '기타' : 'Other') + ' <b>' + other + '</b></span>' : '');
     const ch = ids.length ? '<div class="uf-cht">' + (ko ? 'Churned ' + ids.length + '명은' : 'The ' + ids.length + ' churned') + '</div><div class="uf-bar">' + seg + '</div><div class="uf-leg">' + leg + '</div>'
-      + (lm != null ? '<div class="uf-last"><span>' + (ko ? '마지막 날 이용' : 'Last day') + ' <b>' + Math.round(lm) + (ko ? '분' : ' min') + '</b></span>' + (fm != null ? '<span>' + (ko ? '첫 두 접속일' : 'First two days') + ' <b>' + Math.round(fm) + (ko ? '분' : ' min') + '</b></span>' : '') + '<em>' + (ko ? '중앙값' : 'medians') + '</em></div>' : '') : '';
+      + (lm != null ? '<div class="uf-last"><span>' + (ko ? '마지막 날 이용' : 'Last day') + ' <b>' + Math.round(lm) + (ko ? '분' : ' min') + '</b></span>' + (fm != null ? '<span>' + (ko ? '첫 이틀' : 'First two days') + ' <b>' + Math.round(fm) + (ko ? '분' : ' min') + '</b></span>' : '') + '<em>' + (ko ? '중앙값' : 'medians') + '</em></div>' : '') : '';
     if (FN.chb.__h !== ch) { FN.chb.__h = ch; FN.chb.innerHTML = ch; }
     const hn = ko ? '점선을 끌면 기준이 바뀜' : 'Drag a dashed line to change the cut-off'; if (FN.hint.textContent !== hn) FN.hint.textContent = hn;
     const tt = FN.box.closest('.card') && FN.box.closest('.card').querySelector('.card-top .title'); const tn = tt && [...tt.childNodes].find(nn => nn.nodeType === 3 && /\d/.test(nn.nodeValue)); if (tn) { const want = ko ? n[0] + '명 → ' + n[4] + '명 ' : 'From ' + n[0] + ' players to ' + n[4] + ' '; if (tn.nodeValue !== want) tn.nodeValue = want; }
@@ -10357,5 +10357,81 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 #mxmap-card .mm-lk { margin-top: 4px !important; color: #6b7486 !important; }
 #mxmap-card .mm-pop { color: #5b6577 !important; }
 </style>
+
+<script>
+/* 1) Every scroll area gets the sidebar's thin floating thumb (one look for all scrollbars).
+   2) With the sidebar closed, a slim rail keeps the pages one click away. */
+(function () {
+  /* ---------- floating thumbs ---------- */
+  const DONE = new WeakSet(), SKIPSEL = '.sidebar, #pk .pk-panel, #ak-rail, .sb-thumb, svg';
+  function attach(el) {
+    if (DONE.has(el)) return; DONE.add(el); el.classList.add('ak-sc');
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    const th = document.createElement('i'); th.className = 'sb-thumb ak-th'; el.appendChild(th);
+    const pad = 6;
+    const upd = () => { const ch = el.clientHeight, sh = el.scrollHeight, can = sh > ch + 2; el.classList.toggle('can-scroll', can); if (!can) return;
+      const hh = Math.max(28, (ch - pad * 2) * ch / sh), max = sh - ch, top = el.scrollTop + pad + (max ? el.scrollTop / max : 0) * (ch - pad * 2 - hh);
+      th.style.height = hh + 'px'; th.style.top = top + 'px'; th.style.left = (el.scrollLeft + el.clientWidth - 12) + 'px'; };
+    el.addEventListener('scroll', upd, { passive: true });
+    let dg = null;
+    th.addEventListener('pointerdown', e => { dg = { y: e.clientY, s: el.scrollTop }; th.setPointerCapture(e.pointerId); th.classList.add('drag'); e.preventDefault(); e.stopPropagation(); });
+    th.addEventListener('pointermove', e => { if (!dg) return; const ch = el.clientHeight, sh = el.scrollHeight, track = ch - pad * 2 - th.offsetHeight; if (track > 0) el.scrollTop = dg.s + (e.clientY - dg.y) * (sh - ch) / track; });
+    const stop = e => { if (!dg) return; dg = null; th.classList.remove('drag'); try { th.releasePointerCapture(e.pointerId); } catch (er) {} };
+    th.addEventListener('pointerup', stop); th.addEventListener('pointercancel', stop); th.addEventListener('click', e => e.stopPropagation());
+    if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(upd)).observe(el);
+    new MutationObserver(() => { if (th.parentElement !== el) el.appendChild(th); requestAnimationFrame(upd); }).observe(el, { childList: true });
+    el.__akUpd = upd; upd();
+  }
+  function scan() {
+    document.querySelectorAll('main.views div, main.views section, main.views ul, #pk div').forEach(el => {
+      if (DONE.has(el) || el.closest(SKIPSEL)) return;
+      if (el.scrollHeight <= el.clientHeight + 2 || el.clientHeight < 40) return;
+      const oy = getComputedStyle(el).overflowY; if (oy !== 'auto' && oy !== 'scroll') return;
+      attach(el); });
+    document.querySelectorAll('.ak-sc').forEach(el => el.__akUpd && el.__akUpd());
+  }
+  setTimeout(scan, 1500); setInterval(scan, 2000); addEventListener('hashchange', () => setTimeout(scan, 600));
+
+  /* ---------- rail when the sidebar is closed ---------- */
+  const side = document.querySelector('.app > .sidebar'); if (!side) return;
+  const rail = document.createElement('nav'); rail.id = 'ak-rail'; rail.setAttribute('aria-label', 'Pages'); document.body.appendChild(rail);
+  let sig = '';
+  function build() {
+    const btns = [...side.querySelectorAll('.nav-btn[data-view]')].filter(b => b.getClientRects().length > 0);
+    const cur = (side.querySelector('.nav-btn[aria-current="page"]') || {}).dataset || {};
+    const s = btns.map(b => b.dataset.view + ':' + (b.parentElement === btns[0].parentElement ? 0 : 1) + ':' + ((b.querySelector('.t b') || b).textContent)).join('|') + '#' + (cur.view || '') + document.documentElement.lang;
+    if (s === sig) return; sig = s;
+    const ko = document.documentElement.lang === 'ko', open = ko ? '패널 열기' : 'Show panel';
+    let html = '<button type="button" class="ak-r-open" title="' + open + '" aria-label="' + open + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><i class="ak-r-sep"></i>';
+    let prevP = null;
+    btns.forEach(b => { if (prevP && b.parentElement !== prevP) html += '<i class="ak-r-sep"></i>'; prevP = b.parentElement;
+      const name = (b.querySelector('.t b') || b).textContent.trim(), sub = (b.querySelector('.t span') || {}).textContent || '', ico = b.querySelector('.ico');
+      html += '<button type="button" class="ak-r-b" data-rv="' + b.dataset.view + '" aria-label="' + name + '"' + (b.dataset.view === cur.view ? ' aria-current="page"' : '') + '>' + (ico ? ico.innerHTML : '') + '<span class="ak-r-tip"><b>' + name + '</b>' + (sub ? '<em>' + sub + '</em>' : '') + '</span></button>'; });
+    rail.innerHTML = html;
+  }
+  rail.addEventListener('click', e => {
+    if (e.target.closest('.ak-r-open')) { const o = document.querySelector('.sb-open'); if (o) o.click(); return; }
+    const b = e.target.closest('[data-rv]'); if (!b) return; const nb = side.querySelector('.nav-btn[data-view="' + b.dataset.rv + '"]'); if (nb) nb.click(); setTimeout(build, 50); });
+  setInterval(build, 700); addEventListener('hashchange', () => setTimeout(build, 60)); build();
+  const st = document.createElement('style');
+  st.textContent = [
+    '.ak-sc { scrollbar-width: none; } .ak-sc::-webkit-scrollbar { width: 0; height: 0; }',
+    '.ak-sc > .ak-th { position: absolute; right: auto; }',
+    '.ak-sc.can-scroll > .ak-th { opacity: .9; pointer-events: auto; } .ak-sc.can-scroll:hover > .ak-th::after { background: #aab2bf; }',
+    '#ak-rail { position: fixed; left: 12px; top: 14px; z-index: 31; width: 48px; padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fff; border: 1px solid #e3e7ee; border-radius: 14px; box-shadow: 0 4px 14px rgba(23,32,51,.06); opacity: 0; transform: translateX(-12px); pointer-events: none; transition: opacity .2s ease, transform .25s ease; }',
+    'body.sb-closed #ak-rail { opacity: 1; transform: none; pointer-events: auto; transition-delay: .12s; }',
+    'body.sb-closed .sb-open { display: none !important; }',
+    'body.sb-closed .views { padding-left: 76px !important; }',
+    '#ak-rail button { position: relative; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #687183; cursor: pointer; }',
+    '#ak-rail button:hover { background: #f1f4f8; color: #172033; }',
+    '#ak-rail button[aria-current="page"] { background: #eaf7fc; border-color: #b9e4f3; }',
+    '#ak-rail .ak-r-sep { width: 22px; height: 1px; background: #eef1f5; margin: 3px 0; }',
+    '#ak-rail .ak-r-tip { position: absolute; left: 44px; top: 50%; transform: translate(-4px, -50%); white-space: nowrap; background: #fff; border: 1px solid #e0e4eb; border-radius: 9px; box-shadow: 0 6px 18px rgba(23,32,51,.08); padding: 6px 10px; display: flex; flex-direction: column; text-align: left; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }',
+    '#ak-rail button:hover .ak-r-tip { opacity: 1; transform: translate(0, -50%); }',
+    '#ak-rail .ak-r-tip b { font-size: 12.5px; color: #172033; font-weight: 600; } #ak-rail .ak-r-tip em { font-style: normal; font-size: 11px; color: #8a93a3; }'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
+</script>
 </body>
 </html>
