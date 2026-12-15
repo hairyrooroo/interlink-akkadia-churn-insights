@@ -3324,7 +3324,15 @@ function compute(F, T) {
   const profile = { metrics, rows: ['F', 'B', 'A', 'S'].map(k => ({ key: k, v: metrics.map(m => med(players.filter(p => p.type === k).map(p => p[m.key]))) })), all: metrics.map(m => med(churners.map(p => p[m.key]))) };
   // churn types: keep names/texts, refresh numbers
   const churnTypes = (D.churnTypes || []).map(t => { const n = cnt(t.key), ex = players.find(p => p.type === t.key);
-    return Object.assign({}, t, { count: n, example: ex ? ex.id : t.example, evidence: (t.evidence || '').replace(/\d+ of \d+/, `${n} of ${churners.length}`) }); });
+    /* evidence line worked out from this period's members, so it stays true when the period or cut-offs change */
+    const mem = players.filter(p => p.type === t.key), vd = p => (p.dtype || []).map((v, i) => v ? i : -1).filter(i => i >= 0);
+    const lastR = med(mem.map(p => { const L = vd(p); if (!L.length) return null; const avg = L.reduce((a, i) => a + (p.daily[i] || 0), 0) / L.length; return avg ? (p.daily[L[L.length - 1]] || 0) / avg : null; }).filter(v => v != null));
+    const eng = med(mem.map(p => { const L = vd(p); return L.length ? L.filter(i => p.dtype[i] === 2).length / L.length : null; }).filter(v => v != null));
+    const pc = v => Math.round(v * 100) + '%';
+    const evidence = !mem.length ? '' : t.key === 'F' ? "Veterans' last visit day was about " + pc(lastR) + ' of a normal day for them.'
+      : t.key === 'B' ? (lastR >= .6 ? "Sprinters' last visit day looked like a normal day (about " + pc(lastR) + ').' : "Sprinters' last visit day was about " + pc(lastR) + ' of a normal day for them.')
+      : t.key === 'A' ? (eng < .05 ? 'Drifters were hardly ever engaged on their visit days.' : 'Drifters were engaged on only about ' + pc(eng) + ' of their visit days.') : (t.evidence || '');
+    return Object.assign({}, t, { count: n, example: ex ? ex.id : t.example, evidence }); });
   // extra
   const ex = D.extra || {}, logins = p => p.dtype.map((t, i) => t ? i : -1).filter(i => i >= 0);
   const series = ps => { const out = []; for (let k = 5; k >= 0; k--) { const tr = [], mins = []; ps.forEach(p => { const L = logins(p); if (L.length > k) { const i = L[L.length - 1 - k]; tr.push(p.dtype[i] === 2); mins.push(p.daily[i]); } });
@@ -3900,7 +3908,7 @@ const draw = () => {
     '<div class="ty-head ov-find"><b>' + (steady * 2 > BRG.length ? 'Mostly Steady players' : 'Steady are not the majority') + '</b> · ' + steady + ' of ' + BRG.length + ' · ' + bp + ' of ' + BACK.length + ' returning players played</div>' +
     '<div class="br-wrap"><div class="br-bars">' + BRG.map(([id, n]) => '<button type="button" class="br-row" data-id="' + id + '"><span class="br-id">' + id + '</span><span class="br-g">' + grp(id) + '</span><span class="br-track"><i style="width:' + Math.max(2, n / max * 100) + '%"></i></span><span class="br-n">' + n + '</span></button>').join('') + '</div>' +
     '<div class="br-back"><div class="br-h">Came back after Nov 23</div><div class="br-chips">' + BACK.map(id => '<button type="button" class="br-chip' + (played.has(id) ? ' on' : '') + '" data-id="' + id + '">' + id + '</button>').join('') + '</div><div class="br-key"><span><i class="on"></i>played</span><span><i></i>did not play</span></div></div></div>';
-  try { bindTip(card.querySelector('.info'), () => 'Games of battle royale per player, Nov 23–29, counted from the raw logs (player actions only, bots excluded). Right: the 8 earlier players who skipped Nov 16–22 and came back after Nov 23. Click a player to open their timeline.'); } catch (e) {}
+  try { bindTip(card.querySelector('.info'), () => 'Games of battle royale per player, Nov 23–29, counted from the raw logs (player actions only, bots excluded). Right: earlier players who skipped Nov 16–22 and came back after Nov 23. Click a player to open their timeline.'); } catch (e) {}
 };
 draw();
 card.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) open(b.dataset.id); });
@@ -6589,6 +6597,11 @@ const RX = [
   [/^(\d+)\+ in a row$/, '연속 $1일+'], [/^(\d+)%\+ drop$/, '$1%+ 감소'], [/^(\d+) players$/, '$1명'],
   [/^(\d+) of (\d+) players$/, '$2명 중 $1명'], [/^All (\d+) players$/, '전체 $1명'],
   [/^(\d+)% churned$/, '$1% 이탈'],
+  [/^Veterans' last visit day was about (\d+)% of a normal day for them\.$/, 'Veteran의 마지막 접속일 플레이는 평소의 약 $1%.'],
+  [/^Sprinters' last visit day looked like a normal day \(about (\d+)%\)\.$/, 'Sprinter의 마지막 접속일은 평소와 비슷(약 $1%).'],
+  [/^Sprinters' last visit day was about (\d+)% of a normal day for them\.$/, 'Sprinter의 마지막 접속일 플레이는 평소의 약 $1%.'],
+  [/^Drifters were hardly ever engaged on their visit days\.$/, 'Drifter는 접속일에 거의 참여하지 않음.'],
+  [/^Drifters were engaged on only about (\d+)% of their visit days\.$/, 'Drifter는 접속일의 약 $1%만 참여.'],
   [/^Regular · ([\d,]+)–([\d,]+) min$/, 'Regular · $1–$2분'], [/^Engaged · (\d+)%\+ engagement rate$/, 'Engaged · Engagement rate $1%+'],
   [/^· (\d+) of (\d+) · (\d+) of (\d+) returning players played$/, '· $2명 중 $1명 · 복귀자 $4명 중 $3명 이용'],
   [/^· ([\d.]+) → ([\d.]+) a day · engaged ([\d.]+) → ([\d.]+)$/, '· 하루 $1 → $2명 · Engaged day $3 → $4명'],
@@ -6655,7 +6668,7 @@ const TIPS = [
   ['Each line is one mid-core player. Left to right ', '선 하나 = Engaged Regular 1명.<br>왼쪽 → 오른쪽 = 마지막 6번의 접속, 끝은 떠나기 전 마지막 접속.<br>높이 = 그날 이용 시간 (분, 로그 눈금).<br>채운 점 = Engaged day, 빈 점 = Visit-only day.<br>굵은 선 = 중앙값 (그만큼 접속한 이용자가 3명 이상인 구간만).<br>Remaining은 가장 최근 접속에 맞춰 정렬.'],
   ['Each line is one engaged regular. Left to right ', '선 하나 = Engaged Regular 1명.<br>왼쪽 → 오른쪽 = 마지막 6번의 접속, 끝은 떠나기 전 마지막 접속.<br>높이 = 그날 이용 시간 (분, 로그 눈금).<br>채운 점 = Engaged day, 빈 점 = Visit-only day.<br>굵은 선 = 중앙값 (그만큼 접속한 이용자가 3명 이상인 구간만).<br>Remaining은 가장 최근 접속에 맞춰 정렬.'],
   ['Columns are combinations of groups.', '열 = 그룹 조합 하나.<br>위 막대 = 정확히 그 조합에 속한 인원. 빨간 막대 = Churned 포함, 하늘색 막대 = 미포함.<br>아래 점 = 그 조합을 이루는 그룹. 왼쪽 막대 = 그룹별 인원.<br><br>기준은 사이드바 슬라이더나 깔때기·산점도의 점선을 끌어서 조정. Churned(7일+ 미접속)는 고정.<br><br>열이나 그룹 이름을 누르면 해당 이용자 선택.'],
-  ['Games of battle royale per player', '11/23–29 이용자별 배틀로얄 판 수. 원본 로그에서 사람이 직접 한 행동만 셈 (봇 제외). 오른쪽은 11/16–22 미접속 후 11/23 이후 돌아온 기존 이용자 8명. 누르면 타임라인으로 이동.'],
+  ['Games of battle royale per player', '11/23–29 이용자별 배틀로얄 판 수. 원본 로그에서 사람이 직접 한 행동만 셈 (봇 제외). 오른쪽은 11/16–22 미접속 후 11/23 이후 돌아온 기존 이용자. 누르면 타임라인으로 이동.'],
   ['The old dashboard sorted its 8 churners', '기존 대시보드는 이탈자 8명을 마지막 행동 기준 4가지 유형으로 분류. 새 기준에서 각자 어디에 속하는지 표시. 행을 누르면 이용자 화면으로 이동.'],
   ['Churn depends on the end date', '<b>이탈은 종료일 기준 판정</b><br>선택한 종료일까지 7일+ 미접속인 Engaged Regular를 Churned로 분류. 기간을 바꾸면 이탈자도 달라질 수 있음.<br><br>종료일 기준 첫 접속 7일 미만인 Remaining은 신규로 표시. 잔존 여부는 아직 판단 불가.'],
   ['Each step keeps only', '단계마다 위 조건을 모두 통과한 이용자만 남음. % = 직전 단계 대비 잔존율. 알약에 마우스를 올리면 제외된 그룹 표시.'],
@@ -8520,7 +8533,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     ],
     X: [
       ['never', 'Give a first exploring quest in the hub that can be finished in one visit, then lead outward: find a spot in the hub, take a portal, reach Mars.', '허브에서 한 번 접속으로 끝낼 수 있는 첫 탐험 퀘스트를 주고 밖으로 잇기: 허브에서 장소 찾기 → 포털 타기 → Mars 도착'],
-      ['never', () => 'Lead them to the worlds that exist before adding more. If one is added, model it on Mars, not the Library: ' + THEME.mars.back + ' of ' + THEME.mars.n + ' visitors of any type came back to Mars on another day, ' + THEME.library.back + ' of ' + THEME.library.n + ' to the Library.', () => '새 월드보다 있는 월드로 먼저 이끌기. 추가한다면 Library보다 Mars처럼: 모든 유형에서 다른 날 다시 찾은 사람이 Mars는 ' + THEME.mars.n + '명 중 ' + THEME.mars.back + '명, Library는 ' + THEME.library.n + '명 중 ' + THEME.library.back + '명']
+      ['never', () => 'Lead them to the worlds that exist before adding more. If one is added, model it on Mars, not the Library: ' + THEME.mars.back + ' of ' + THEME.mars.n + ' visitors of any type came back to Mars on another day, ' + THEME.library.back + ' of ' + THEME.library.n + ' to the Library (whole beta).', () => '새 월드보다 있는 월드로 먼저 이끌기. 추가한다면 Library보다 Mars처럼: 모든 유형에서 다른 날 다시 찾은 사람이 Mars는 ' + THEME.mars.n + '명 중 ' + THEME.mars.back + '명, Library는 ' + THEME.library.n + '명 중 ' + THEME.library.back + '명 (베타 전체)']
     ]
   };
   /* Finished quests per visit day, from quest_changed in the full game log: player:day.hunt.plant.wood.ore.dungeon.crafting.gun.other (other = daily, journey step, gliding; trailing zeros left out).
@@ -9765,7 +9778,11 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (s === sig) return; sig = s;
     c.querySelector('#pc-t').textContent = L('Before and after each patch', '패치별 전후 변화');
     c.querySelector('#pc-lg').innerHTML = '<span><i style="background:linear-gradient(90deg,rgba(239,89,101,.5),rgba(239,89,101,.08))"></i>' + L('Fewer', '줄어듦') + '</span><span><i style="background:linear-gradient(90deg,rgba(37,181,223,.08),rgba(37,181,223,.5))"></i>' + L('More', '늘어남') + '</span>';
-    c.querySelector('#pc-f').innerHTML = '<b>' + L('Attacks, mining, deaths and quests per hour fell after every patch from Nov 13', '11/13 이후 모든 패치 뒤 공격·채굴·사망·퀘스트 감소') + '</b> · ' + L('battle royale ×0.65, on top of a drop already under way · visitors 13.3 → 12.3 a day', '배틀로얄 ×0.65 안팎은 이미 이어지던 하락 위 · 하루 접속자 13.3 → 12.3명');
+    /* headline worked out from the rows, so it stays true if the table changes */
+    { const late = R.filter(r => r[4]), fell = late.every(r => r[9] < 1 && r[10] < 1 && r[12] < 1 && r[13] < 1), br = R.find(r => r[0] === 'P12'), w = br && W[br[0]];
+      const head = fell ? L('Attacks, mining, deaths and quests per hour fell after every patch from Nov 13', '11/13 이후 모든 패치 뒤 공격·채굴·사망·퀘스트 감소') : L('Activity per hour moved both ways after the patches from Nov 13', '11/13 이후 패치 뒤 활동 변화는 엇갈림');
+      const tail = br ? L('battle royale ×' + br[9].toFixed(2) + (fell ? ', on top of a drop already under way' : '') + (w ? ' · visitors ' + w[0].toFixed(1) + ' → ' + w[1].toFixed(1) + ' a day' : ''), '배틀로얄 ×' + br[9].toFixed(2) + (fell ? ' 안팎은 이미 이어지던 하락 위' : '') + (w ? ' · 하루 접속자 ' + w[0].toFixed(1) + ' → ' + w[1].toFixed(1) + '명' : '')) : '';
+      c.querySelector('#pc-f').innerHTML = '<b>' + head + '</b>' + (tail ? ' · ' + tail : ''); }
     c.querySelector('#pc-b').innerHTML = html();
   }
   setInterval(tick, 600); (window.__akFast = window.__akFast || []).push(tick);
