@@ -4135,7 +4135,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   /* the name column grows to fit the longest group name, so no name runs into its size bar */
   function upLab(box, min) { try { const c = upLab.c || (upLab.c = document.createElement('canvas').getContext('2d')); c.font = '600 12px ' + getComputedStyle(box).fontFamily; return Math.max(min, Math.ceil(Math.max(0, ...SETS.map(s => c.measureText(String(s[1])).width))) + 18); } catch (e) { return min; } }
   /* member dots take their group's colour, so a column reads at a glance; non-member dots shrink into the background */
-  const UPC = { P: '#9aa3b2', R: '#5a82ab', T: '#3b4a63', E: '#2b8aa8', a: '#25B5DF', r: '#f59aa1', C: '#EF5965', L: '#9B79E0', S: '#E8893B', F: '#EDC93F', f: '#4C6FE0', b: '#62B044', x: '#E07FAE', s: '#B3BAC6', 1: '#b04a55', 2: '#b04a55', 3: '#b04a55', 4: '#b04a55' };
+  const UPC = { P: '#9aa3b2', R: '#5a82ab', T: '#3b4a63', E: '#2b8aa8', a: '#25B5DF', r: '#F2939A', C: '#EF5965', L: '#9B79E0', S: '#E8893B', F: '#EDC93F', f: '#4C6FE0', b: '#62B044', x: '#E07FAE', s: '#B3BAC6', 1: '#b04a55', 2: '#b04a55', 3: '#b04a55', 4: '#b04a55' };
   const UP_OPT = { W: 900, lab: 92, sz: 120, top: 118, row: 26, dot: 6.5, max: 22 };
   /* row names that depend on the language (the map-group rows) redraw when KOR/ENG changes */
   new MutationObserver(() => { try { syncSets(); const b = document.getElementById('up-chart'); if (b && b.__up && b.__up.stale) draw(b, UP_OPT); } catch (e) {} }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
@@ -4201,7 +4201,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         const n = el(g, 'text', { x: 0, y: top - 10, 'text-anchor': 'middle', class: 'up-n' }, '');
         const ys = SETS.map(([k], i) => c.k.includes(k) ? i : -1).filter(i => i >= 0);
         if (ys.length > 1) el(g, 'line', { x1: 0, x2: 0, y1: top + ys[0] * rh + rh / 2, y2: top + ys[ys.length - 1] * rh + rh / 2, class: 'up-ln' });
-        SETS.forEach(([k], i) => { const on = c.k.includes(k), d = el(g, 'circle', { cx: 0, cy: top + i * rh + rh / 2, r: on ? o.dot : o.dot * .45, 'data-s': k, class: on ? 'up-d on' : 'up-d' }); if (on) { if (k === 'r') d.classList.add('rk'); else d.style.fill = UPC[k] || '#42526d'; } });
+        SETS.forEach(([k], i) => { const on = c.k.includes(k), d = el(g, 'circle', { cx: 0, cy: top + i * rh + rh / 2, r: on ? o.dot : o.dot * .45, 'data-s': k, class: on ? 'up-d on' : 'up-d' }); if (on) d.style.fill = UPC[k] || '#42526d'; });
         el(g, 'rect', { x: -cw / 2, y: 0, width: cw, height: H, fill: 'transparent' });
         C = { g, b, n, ids: [] };
         tip(g, () => { const ko = document.documentElement.lang === 'ko'; return '<b>' + C.ids.length + (ko ? '명' : ' players') + '</b><br>' + names(c.k) + (ko ? '<br>누르면 이 사람들이 선택됨' : '<br>Click to select them'); });
@@ -10460,10 +10460,10 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 <style>
 /* UpSet: coloured member dots, faint non-members, firmer links */
 .up-svg .up-d:not(.on) { fill: #e8ebf0 !important; }
-.up-svg .up-d.on { stroke: #fff; stroke-width: 1.5; }
+.up-svg .up-d.on { stroke: none; }
 .up-svg .up-ln { stroke: #b4bcc8 !important; stroke-width: 2.5 !important; }
 .up-svg .up-col.on .up-ln { stroke: #3b4454 !important; }
-.up-svg .up-col.on .up-d.on { stroke: #3b4454; stroke-width: 1.5; }
+.up-svg .up-col.on .up-d.on { stroke: none; }
 .up-svg .up-col.dim { opacity: .3 !important; }
 .up-svg .up-lab { font-size: 12px; fill: #1f2733 !important; font-weight: 500; }
 .up-svg .up-n { font-size: 11.5px; fill: #3b4454 !important; font-weight: 600; }
@@ -10772,7 +10772,6 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
 .up-svg .up-sz, .up-svg .up-sz[data-s] { fill: #cfd5de !important; }
 .up-svg .up-set:hover .up-sz { fill: #b9c1cc !important; }
 .up-svg .up-set.on .up-sz { fill: var(--rc, #42526d) !important; }
-.up-svg .up-d.rk { fill: #fff !important; stroke: #EF5965; stroke-width: 2px; }
 /* survival summary: sort, wider bars, peak column */
 .ak-svsum .sv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .ak-svsum .sv-top .sv-h { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
