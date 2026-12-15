@@ -2677,7 +2677,7 @@ const info = (title, text) => { const b = document.createElement('button'); b.cl
 // ---------- retention table (replaces Last 5 logins) ----------
 const oldL5 = $('ch-l5') && $('ch-l5').closest('.card');
 const RT = { who: 'all', what: 'any' };
-const rtCard = mk(`<div class="card-top"><div><h2 class="title">Retention by first-login week</h2></div><div class="seg2" id="rt-who"><button data-v="all">All players</button><button data-v="mid">Mid-core</button></div><div class="seg2" id="rt-what"><button data-v="any">Any login</button><button data-v="true">True-play day</button></div></div><div id="ch-rt"></div>`);
+const rtCard = mk(`<div class="card-top"><div><h2 class="title">Retention by first-login week</h2></div><div class="seg2" id="rt-who"><button data-v="all">All players</button><button data-v="mid">Engaged Regular</button></div><div class="seg2" id="rt-what"><button data-v="any">Any login</button><button data-v="true">True-play day</button></div></div><div id="ch-rt"></div>`);
 if (oldL5) { oldL5.style.display = 'none'; oldL5.after(rtCard); }
 info(rtCard.querySelector('.title'), 'Only players whose first login falls in the selected PERIOD are counted. A week is shown only when all seven days fall inside the selected date range; blanks mean insufficient observed days.');
 const RTS = { built: false };
@@ -4101,7 +4101,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     { k: 'clus', n: ['Churn pattern', '이탈 군집'], sets: () => { clusters(); return Array.from({ length: clN }, (_, i) => [String(i + 1), 'Pattern ' + (i + 1)]); }, f: p => CL[p.id] || '' }
   ];
   let ON = ['band', 'eng', 'stat'], SETS = [], setSig = '';
-  const syncSets = () => { SETS = DIMS.filter(D => ON.includes(D.k)).flatMap(D => D.sets()); const s = SETS.map(x => x[0]).join(''); if (s !== setSig) { setSig = s; const b = document.getElementById('up-chart'); if (b) b.__up = null; } };
+  const syncSets = () => { SETS = DIMS.filter(D => ON.includes(D.k)).flatMap(D => D.sets()); const s = SETS.map(x => x[0]).join(''); if (s !== setSig) { setSig = s; const b = document.getElementById('up-chart'); if (b && b.__up) b.__up.stale = 1; } };
   syncSets();
   const dimsUI = box => {
     if (!box || document.getElementById('up-dims')) return;
@@ -4115,7 +4115,8 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
       if (!allOn) beforeAll = ON.slice();
       if (k === '__all') { ON = allOn ? beforeAll.slice() : DIMS.map(D => D.k); } else if (allOn) { ON = [k]; } else if (i >= 0) { if (ON.length === 1) ON = DIMS.map(D => D.k); else ON.splice(i, 1); } else ON.push(k);
       ON.sort((x, y) => DIMS.findIndex(D => D.k === x) - DIMS.findIndex(D => D.k === y));
-      paint(); groupSelection = null; after(); });
+      /* turning a dimension on or off changes only which rows show, not who is in the period: skip the heavy recompute so the chart moves at once */
+      paint(); groupSelection = null; if (ALLP && ALLP.length) { syncSets(); renderAll(true); } else after(); });
   };
   const data = () => { syncSets(); const r = A.range || [0, A.N - 1]; try { ALLP = A.compute(r[0], r[1]).all || []; } catch (e) { ALLP = []; } };
   const combos = () => { const m = new Map(); ALLP.forEach(p => { const k = sig(p); if (!m.has(k)) m.set(k, []); m.get(k).push(p.id); }); return [...m.entries()].map(([k, ids]) => ({ k, ids })).sort((a, b) => b.ids.length - a.ids.length || a.k.localeCompare(b.k)); };
@@ -4144,8 +4145,9 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
       if (fcd && cardEl && fcd !== cardEl) { const lim = Math.floor(fcd.getBoundingClientRect().height - (box.getBoundingClientRect().top - cardEl.getBoundingClientRect().top) - 60);
         const want = H > lim + 2 && lim > 200 ? lim + 'px' : ''; if (box.style.maxHeight !== want) { box.style.maxHeight = want; box.style.overflowY = want ? 'auto' : ''; } } }
     let U = box.__up;
-    if (!U || U.W !== W || U.lab !== lab || U.rh !== rh || U.geo.cw !== cw || U.geo.top !== top) {
+    if (!U || U.stale || U.W !== W || U.lab !== lab || U.rh !== rh || U.geo.cw !== cw || U.geo.top !== top) {
       /* remember where each row sat and how tall the chart was, so the rebuilt chart can slide from there */
+      const oldCols = U && U.slide !== undefined ? U.cols : null;
       const was = U ? { rows: new Map([...box.querySelectorAll('.up-set[data-k]')].map(g => [g.dataset.k, g.getBoundingClientRect().top])), h: box.getBoundingClientRect().height, sets: U.setKeys || '' } : null;
       box.innerHTML = ''; const s = el(box, 'svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'up-svg' });
       const rows = el(s, 'g', {}), cols = el(s, 'g', {});
@@ -4162,6 +4164,12 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
       { let acc = 0; DIMS.filter(D => ON.includes(D.k)).forEach((D, di) => { if (di) { const yy = top + acc * rh; el(rows, 'line', { x1: 0, x2: W, y1: yy, y2: yy, class: 'up-sep' }); } acc += D.sets().length; }); }
       const rest = el(s, 'text', { x: W - 2, y: 12, 'text-anchor': 'end', class: 'up-rest' }, '');
       U = box.__up = { W, lab, rh, s, cols, setEls, rest, col: new Map(), geo: { top, rh, cw, Hm }, setKeys: SETS.map(x => x[0]).join(''), slide: !!(was && was.sets !== SETS.map(x => x[0]).join('')) };
+      if (was && oldCols && !matchMedia('(prefers-reduced-motion: reduce)').matches && was.sets !== U.setKeys) {
+        /* the old columns stay a moment: bars shrink to the floor and fade while the new ones grow */
+        oldCols.classList.add('up-old'); s.insertBefore(oldCols, cols);
+        oldCols.querySelectorAll('.up-bar').forEach(bb => bb.animate([{ transform: getComputedStyle(bb).transform }, { transform: 'scaleY(0)' }], { duration: 260, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }));
+        const fo = oldCols.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }); fo.onfinish = () => oldCols.remove();
+      }
       if (was && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const E = 'cubic-bezier(.2,.7,.2,1)', h1 = box.getBoundingClientRect().height;
         if (Math.abs(h1 - was.h) > 2) box.animate([{ height: was.h + 'px', overflow: 'hidden' }, { height: h1 + 'px', overflow: 'hidden' }], { duration: 420, easing: E });
@@ -4176,7 +4184,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const sizes = SETS.map(([k]) => setIds(k).length), smx = Math.max(1, ...sizes);
     U.setEls.forEach((e, i) => { e.sz.style.transform = 'scaleX(' + (sizes[i] / smx).toFixed(3) + ')'; e.g.classList.toggle('on', !!SEL && SEL.key === 'set:' + SETS[i][0]); });
     setT(U.rest, cs.length > shown.length ? '+' + (cs.length - shown.length) + ' smaller combinations' : '');
-    const keep = new Set();
+    const keep = new Set(), pend = [];
     shown.forEach((c, j) => { keep.add(c.k);
       let C = U.col.get(c.k), fresh = false;
       if (!C) { fresh = true; const g = el(U.cols, 'g', { class: 'up-col' });
@@ -4191,11 +4199,13 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         g.addEventListener('click', () => selectGroup(c.k, names(c.k)));
         U.col.set(c.k, C); }
       const cx = x0 + cw * (j + .5), h = Math.max(1, Hm * c.ids.length / mx), on = !!SEL && SEL.key === c.k;
-      if (fresh) { C.g.classList.add('nt'); C.g.style.transform = 'translate(' + (cx + (U.slide ? 28 : 0)) + 'px,0)'; if (U.slide) { C.g.style.opacity = '0'; C.g.style.transitionDelay = Math.min(j * 18, 260) + 'ms'; C.b.style.transitionDelay = Math.min(j * 18, 260) + 'ms'; } C.b.style.transform = 'scaleY(0)'; C.g.getBoundingClientRect(); C.g.classList.remove('nt'); }
-      else if (C.g.style.transitionDelay) { C.g.style.transitionDelay = ''; C.b.style.transitionDelay = ''; }
-      C.ids = c.ids; C.g.style.transform = 'translate(' + cx.toFixed(1) + 'px,0)'; C.g.style.opacity = ''; C.g.style.pointerEvents = '';
-      C.b.style.transform = 'scaleY(' + (h / Hm).toFixed(4) + ')'; C.n.style.transform = 'translateY(' + (-h).toFixed(1) + 'px)'; C.n.textContent = c.ids.length;
-      C.g.classList.toggle('on', on); C.g.classList.toggle('dim', !!SEL && !on); });
+      const fin = () => { C.ids = c.ids; C.g.style.transform = 'translate(' + cx.toFixed(1) + 'px,0)'; C.g.style.opacity = ''; C.g.style.pointerEvents = '';
+        C.b.style.transform = 'scaleY(' + (h / Hm).toFixed(4) + ')'; C.n.style.transform = 'translateY(' + (-h).toFixed(1) + 'px)'; C.n.textContent = c.ids.length;
+        C.g.classList.toggle('on', on); C.g.classList.toggle('dim', !!SEL && !on); };
+      /* new columns: set their start pose now, finish after one shared layout pass (one reflow for all, not one per column) */
+      if (fresh) { C.g.classList.add('nt'); C.g.style.transform = 'translate(' + (cx + (U.slide ? 28 : 0)) + 'px,0)'; const dl = U.slide ? Math.min(140 + j * 18, 400) + 'ms' : ''; if (U.slide) C.g.style.opacity = '0'; C.g.style.transitionDelay = dl; C.b.style.transitionDelay = dl; C.n.style.transitionDelay = dl; C.b.style.transform = 'scaleY(0)'; C.n.style.transform = 'translateY(0px)'; pend.push(fin); }
+      else { if (C.g.style.transitionDelay) { C.g.style.transitionDelay = ''; C.b.style.transitionDelay = ''; C.n.style.transitionDelay = ''; } fin(); } });
+    if (pend.length) { U.s.getBoundingClientRect(); pend.forEach(f => f()); U.col.forEach(C => C.g.classList.remove('nt')); }
     U.col.forEach((C, k) => { if (!keep.has(k)) { C.g.style.opacity = '0'; C.g.style.pointerEvents = 'none'; C.b.style.transform = 'scaleY(0)'; } });
   }
   function selectGroup(key, label) {
@@ -10742,6 +10752,11 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
 .mxq-svg .mxq-hit { cursor: default; }
 .mxq-svg .mxq-hit.on { fill: rgba(31, 39, 51, .045); }
 #sg-table.ak-nofx tbody tr, #sg-table.ak-nofx tbody tr * { animation: none !important; }
+.up-svg .up-old, .up-svg .up-old * { pointer-events: none !important; transition: none !important; }
+.up-svg .up-old .up-d, .up-svg .up-old .up-ln { display: none; }
+.up-svg .up-col { transition: transform .45s cubic-bezier(.2,.7,.2,1), opacity .3s ease; }
+.up-svg .up-bar { transition: transform .5s cubic-bezier(.2,.7,.2,1), fill .15s; }
+.up-svg .up-n { transition: transform .5s cubic-bezier(.2,.7,.2,1); }
 /* survival summary: sort, wider bars, peak column */
 .ak-svsum .sv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .ak-svsum .sv-top .sv-h { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
