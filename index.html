@@ -8465,10 +8465,10 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
   const pc = x => Math.round(x * 100) + '%';
   const KINDS = [
-    { k: 'back', t: ['Long break, one more visit, gone', '긴 공백 뒤 한 번 접속하고 끝남'], s: ['7+ days away → short or idle visit → gone', '7일+ 공백 → 짧거나 방치한 접속 → 이탈'], d: ['They came back after the break and did not return after that one visit.', '공백 뒤 다시 접속했지만 그 한 번이 마지막'] },
-    { k: 'never', t: ['Half or more visits idle or short', '접속 절반 이상이 방치·10분 미만'], s: ['Idle or under 10 min, again and again → gone', '방치 또는 10분 미만 접속 반복 → 이탈'], d: ['Most visits had hardly any fighting, building or crafting.', '접속 대부분에 전투·건축·제작이 거의 없음'] },
-    { k: 'fade', t: ['Active, then a weak last visit', '활발하다가 마지막 접속이 약해짐'], s: ['Usual play → idle or under half → gone', '평소 플레이 → 방치 또는 절반 미만 → 이탈'], d: ['The last visit was idle or under half their usual playtime.', '마지막 접속이 방치 또는 평소의 절반 미만'] },
-    { k: 'mid', t: ['Playing as usual, then gone', '평소처럼 플레이하다 끝남'], s: ['Usual play → usual play → gone', '평소 플레이 → 평소 플레이 → 이탈'], d: ['Nothing in the game data changed before they stopped.', '끝나기 전 게임 기록에 변화가 없음'] }
+    { k: 'back', t: ['One visit after a break', '공백 후 한 번 오고 끝'], s: ['7+ days away → short or idle visit → gone', '7일+ 공백 → 짧거나 방치한 접속 → 이탈'], d: ['They came back after the break and did not return after that one visit.', '공백 뒤 다시 접속했지만 그 한 번이 마지막'] },
+    { k: 'never', t: ['Mostly idle or short', '방치·짧은 접속 위주'], s: ['Idle or under 10 min, again and again → gone', '방치 또는 10분 미만 접속 반복 → 이탈'], d: ['Most visits had hardly any fighting, building or crafting.', '접속 대부분에 전투·건축·제작이 거의 없음'] },
+    { k: 'fade', t: ['Faded at the end', '막판에 약해짐'], s: ['Usual play → idle or under half → gone', '평소 플레이 → 방치 또는 절반 미만 → 이탈'], d: ['The last visit was idle or under half their usual playtime.', '마지막 접속이 방치 또는 평소의 절반 미만'] },
+    { k: 'mid', t: ['Stopped mid-routine', '평소대로 하다 끝'], s: ['Usual play → usual play → gone', '평소 플레이 → 평소 플레이 → 이탈'], d: ['Nothing in the game data changed before they stopped.', '끝나기 전 게임 기록에 변화가 없음'] }
   ];
   /* Suggestions to keep each player type: [ending they answer, 'English', '한국어'], one entry per suggestion. Empty = the card shows an open slot. */
   const PLAN = {
