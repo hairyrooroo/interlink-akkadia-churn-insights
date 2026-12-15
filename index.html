@@ -4135,7 +4135,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   /* the name column grows to fit the longest group name, so no name runs into its size bar */
   function upLab(box, min) { try { const c = upLab.c || (upLab.c = document.createElement('canvas').getContext('2d')); c.font = '600 12px ' + getComputedStyle(box).fontFamily; return Math.max(min, Math.ceil(Math.max(0, ...SETS.map(s => c.measureText(String(s[1])).width))) + 18); } catch (e) { return min; } }
   /* member dots take their group's colour, so a column reads at a glance; non-member dots shrink into the background */
-  const UPC = { P: '#9aa3b2', R: '#5a82ab', T: '#3b4a63', E: '#2b8aa8', a: '#25B5DF', r: '#f59aa1', C: '#EF5965', L: '#9B79E0', S: '#E8893B', F: '#EDC93F', f: '#4C6FE0', b: '#62B044', x: '#E07FAE', s: '#B3BAC6', 1: '#5b6577', 2: '#5b6577', 3: '#5b6577', 4: '#5b6577' };
+  const UPC = { P: '#9aa3b2', R: '#5a82ab', T: '#3b4a63', E: '#2b8aa8', a: '#25B5DF', r: '#f59aa1', C: '#EF5965', L: '#9B79E0', S: '#E8893B', F: '#EDC93F', f: '#4C6FE0', b: '#62B044', x: '#E07FAE', s: '#B3BAC6', 1: '#b04a55', 2: '#b04a55', 3: '#b04a55', 4: '#b04a55' };
   const UP_OPT = { W: 900, lab: 92, sz: 120, top: 118, row: 26, dot: 6.5, max: 22 };
   /* row names that depend on the language (the map-group rows) redraw when KOR/ENG changes */
   new MutationObserver(() => { try { syncSets(); const b = document.getElementById('up-chart'); if (b && b.__up && b.__up.stale) draw(b, UP_OPT); } catch (e) {} }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
@@ -4162,6 +4162,8 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         if (i % 2 === 0) el(rows, 'rect', { x: x0 - 4, y, width: W - x0 + 4, height: rh, fill: '#f6f8fa' });
         const g = el(rows, 'g', { class: 'up-set', 'data-k': k });
         const sz = el(g, 'rect', { x: 8, y: y + rh * .3, width: bar - 16, height: rh * .4, rx: 2, 'data-s': k, class: 'up-sz' });
+        /* the size bar wears its row's dot colour, light; full strength when the row is selected */
+        if (UPC[k]) { sz.style.fill = UPC[k]; sz.style.fillOpacity = '.38'; }
         el(g, 'text', { x: x0 - 8, y: y + rh / 2 + 4, 'text-anchor': 'end', class: 'up-lab' }, name);
         el(g, 'rect', { x: 0, y, width: x0, height: rh, fill: 'transparent' });
         tip(g, () => { const e = ENDS.find(x => x[0] === k && name === x[2]), full = e ? (document.documentElement.lang === 'ko' ? e[4] : e[3]) : ''; const ko = document.documentElement.lang === 'ko'; return '<b>' + (full || name) + '</b> · ' + setIds(k).length + (ko ? '명<br>누르면 이 사람들이 선택됨' : ' players<br>Click to select them'); });
@@ -10766,6 +10768,8 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
 .up-svg .up-col { transition: transform .45s cubic-bezier(.2,.7,.2,1), opacity .3s ease; }
 .up-svg .up-bar { transition: transform .5s cubic-bezier(.2,.7,.2,1), fill .15s; }
 .up-svg .up-n { transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+.up-svg .up-set.on .up-sz { fill-opacity: 1 !important; }
+.up-svg .up-set:hover .up-sz { fill-opacity: .6 !important; }
 /* survival summary: sort, wider bars, peak column */
 .ak-svsum .sv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .ak-svsum .sv-top .sv-h { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
