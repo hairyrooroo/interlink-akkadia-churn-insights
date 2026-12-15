@@ -4087,8 +4087,12 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   const clamp = v => Math.min(1, Math.max(0, v));
   const roundMin = v => v < 1000 ? Math.max(10, Math.round(v / 10) * 10) : Math.round(v / 50) * 50;
   const sig = p => DIMS.filter(D => ON.includes(D.k)).map(D => D.f(p)).join('');
-  /* rows of the UpSet: the viewer picks which groupings to cross (구간, 참여, 상태, 이탈 모양, 플레이 유형, 이탈 군집) */
+  /* rows of the UpSet: the viewer picks which groupings to cross (구간, 참여, 상태, 이탈 모양, 플레이 유형, 끝난 모양) */
   const STY_K = { '전투가': 'f', '건축가': 'b', '탐험가': 'x', 'Short visit': 's' };
+  let EN = {}, enSig = '';
+  const ENDS = [['1', 'back', 'After a break', 'One visit after a break', '공백 후 한 번 오고 끝'], ['2', 'never', 'Idle or short', 'Mostly idle or short', '방치·짧은 접속 위주'], ['3', 'fade', 'Faded', 'Faded at the end', '막판에 약해짐'], ['4', 'mid', 'Mid-routine', 'Stopped mid-routine', '평소대로 하다 끝']];
+  const endings = () => { const r = A.range || [0, A.N - 1], k = r.join('-') + JSON.stringify(window.AKK_CR || {}); if (k === enSig || !window.__akEndOf) return; enSig = k; EN = {};
+    try { const m = window.__akEndOf(), by = {}; ENDS.forEach(e => { by[e[1]] = e[0]; }); Object.keys(m).forEach(id => { if (by[m[id]]) EN[id] = by[m[id]]; }); } catch (e) {} };
   let CL = {}, clSig = '', clN = 0, CLN = {};
   const clusters = () => { const r = A.range || [0, A.N - 1], k = r.join('-') + JSON.stringify(window.AKK_CR || {}); if (k === clSig || !window.__mxCore) return; clSig = k; CL = {}; clN = 0;
     try { const M = window.__mxCore, P = M.patterns(M.load(true).ps); if (!P.few) { clN = P.k; CLN = {}; P.groups.forEach(G => { CLN[G.j + 1] = { name: G.code || G.name || '', col: (window.akShape && G.code && { Veteran: '#9B79E0', Sprinter: '#E8893B', Drifter: '#EDC93F' }[G.code]) || '' }; G.mem.forEach(p => { CL[p.id] = String(G.j + 1); }); }); } } catch (e) {} };
@@ -4098,8 +4102,8 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     { k: 'stat', n: ['Status', '상태'], sets: () => [['a', 'Active'], ['r', 'At risk'], ['C', 'Churned']], f: p => p.absent >= 7 ? 'C' : p.absent >= 3 ? 'r' : 'a' },
     { k: 'shape', n: ['Churn shape', '이탈 모양'], sets: () => [['L', 'Veteran'], ['S', 'Sprinter'], ['F', 'Drifter']], f: p => p.absent >= 7 && p.total >= CR.lo && p.ratio >= CR.rate ? ({ F: 'L', B: 'S', A: 'F' })[akSh(p.id)] : '' },
     { k: 'style', n: ['Play style', '플레이 유형'], sets: () => [['f', 'Fighter'], ['b', 'Builder'], ['x', 'Explorer'], ['s', 'Short visit']], f: p => STY_K[p.oldType] || '' },
-    { k: 'clus', n: ['Churn pattern', '이탈 군집'], sets: () => { clusters(); /* named like the map's groups, marked so they are not mistaken for the churn-shape rows */
-      const ko = document.documentElement.lang === 'ko'; return Array.from({ length: clN }, (_, i) => { const c = CLN[i + 1] || {}; if (c.col) UPC[String(i + 1)] = c.col; return [String(i + 1), c.name ? (ko ? c.name + ' (지도)' : c.name + ' (map)') : (ko ? '패턴 ' : 'Pattern ') + (i + 1)]; }); }, f: p => CL[p.id] || '' }
+    /* how each Churned player ended (Churn signals' four endings): short English on the row, full name on hover */
+    { k: 'end', n: ['Ending', '끝난 모양'], sets: () => { endings(); return ENDS.map(e => [e[0], e[2]]); }, f: p => EN[p.id] || '' }
   ];
   let ON = ['band', 'eng', 'stat'], SETS = [], setSig = '';
   const syncSets = () => { SETS = DIMS.filter(D => ON.includes(D.k)).flatMap(D => D.sets()); const s = SETS.map(x => x[0] + x[1]).join('|'); if (s !== setSig) { setSig = s; const b = document.getElementById('up-chart'); if (b && b.__up) b.__up.stale = 1; } };
@@ -4131,7 +4135,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   /* the name column grows to fit the longest group name, so no name runs into its size bar */
   function upLab(box, min) { try { const c = upLab.c || (upLab.c = document.createElement('canvas').getContext('2d')); c.font = '600 12px ' + getComputedStyle(box).fontFamily; return Math.max(min, Math.ceil(Math.max(0, ...SETS.map(s => c.measureText(String(s[1])).width))) + 18); } catch (e) { return min; } }
   /* member dots take their group's colour, so a column reads at a glance; non-member dots shrink into the background */
-  const UPC = { P: '#9aa3b2', R: '#5a82ab', T: '#3b4a63', E: '#2b8aa8', a: '#25B5DF', r: '#f59aa1', C: '#EF5965', L: '#9B79E0', S: '#E8893B', F: '#EDC93F', f: '#4C6FE0', b: '#62B044', x: '#E07FAE', s: '#B3BAC6', 1: '#42526d', 2: '#42526d', 3: '#42526d', 4: '#42526d' };
+  const UPC = { P: '#9aa3b2', R: '#5a82ab', T: '#3b4a63', E: '#2b8aa8', a: '#25B5DF', r: '#f59aa1', C: '#EF5965', L: '#9B79E0', S: '#E8893B', F: '#EDC93F', f: '#4C6FE0', b: '#62B044', x: '#E07FAE', s: '#B3BAC6', 1: '#5b6577', 2: '#5b6577', 3: '#5b6577', 4: '#5b6577' };
   const UP_OPT = { W: 900, lab: 92, sz: 120, top: 118, row: 26, dot: 6.5, max: 22 };
   /* row names that depend on the language (the map-group rows) redraw when KOR/ENG changes */
   new MutationObserver(() => { try { syncSets(); const b = document.getElementById('up-chart'); if (b && b.__up && b.__up.stale) draw(b, UP_OPT); } catch (e) {} }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
@@ -4160,7 +4164,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         const sz = el(g, 'rect', { x: 8, y: y + rh * .3, width: bar - 16, height: rh * .4, rx: 2, 'data-s': k, class: 'up-sz' });
         el(g, 'text', { x: x0 - 8, y: y + rh / 2 + 4, 'text-anchor': 'end', class: 'up-lab' }, name);
         el(g, 'rect', { x: 0, y, width: x0, height: rh, fill: 'transparent' });
-        tip(g, () => '<b>' + name + '</b> · ' + setIds(k).length + ' players<br>Click to select them');
+        tip(g, () => { const e = ENDS.find(x => x[0] === k && name === x[2]), full = e ? (document.documentElement.lang === 'ko' ? e[4] : e[3]) : ''; const ko = document.documentElement.lang === 'ko'; return '<b>' + (full || name) + '</b> · ' + setIds(k).length + (ko ? '명<br>누르면 이 사람들이 선택됨' : ' players<br>Click to select them'); });
         g.addEventListener('click', () => selectGroup('set:' + k, name));
         return { g, sz }; });
       /* a rule between dimensions (range | engagement | status | ...), so each block of rows reads as one question */
@@ -4198,7 +4202,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         SETS.forEach(([k], i) => { const on = c.k.includes(k), d = el(g, 'circle', { cx: 0, cy: top + i * rh + rh / 2, r: on ? o.dot : o.dot * .45, 'data-s': k, class: on ? 'up-d on' : 'up-d' }); if (on) d.style.fill = UPC[k] || '#42526d'; });
         el(g, 'rect', { x: -cw / 2, y: 0, width: cw, height: H, fill: 'transparent' });
         C = { g, b, n, ids: [] };
-        tip(g, () => '<b>' + C.ids.length + ' players</b><br>' + names(c.k) + '<br>Click to select them');
+        tip(g, () => { const ko = document.documentElement.lang === 'ko'; return '<b>' + C.ids.length + (ko ? '명' : ' players') + '</b><br>' + names(c.k) + (ko ? '<br>누르면 이 사람들이 선택됨' : '<br>Click to select them'); });
         g.addEventListener('click', () => selectGroup(c.k, names(c.k)));
         U.col.set(c.k, C); }
       const cx = x0 + cw * (j + .5), h = Math.max(1, Hm * c.ids.length / mx), on = !!SEL && SEL.key === c.k;
@@ -8801,6 +8805,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     KINDS.forEach(x => { K[x.k].rows.sort((a, b) => a.j - b.j || a.p.id.localeCompare(b.p.id)); });
     return { K, n, base: n / visits, few: R.ps.filter(p => p.gone && p.n < 3).length, dl, de, ll, le, P, ps: R.ps, AD };
   }
+  /* each Churned player's ending (back / never / fade / mid), for the UpSet's Ending rows */
+  window.__akEndOf = () => { const X = data(), m = {}; if (X) Object.entries(X.K).forEach(([k, g]) => g.rows.forEach(r => { m[r.p.id] = k; })); return m; };
   const md = i => { const d = window.AKK && AKK.DATES[i]; if (!d) return ''; const [m, q] = d.md.split('/').map(Number); return ko() ? m + '/' + q : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] + ' ' + q; };
   function host() {
     const segv = document.getElementById('v-segments'), planv = document.getElementById('v-plan');
