@@ -3553,7 +3553,7 @@ function refLines() {
     const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'ref-ln');
     const ln = document.createElementNS(NS, 'line'); [['x1', 40], ['x2', 346], ['y1', y], ['y2', y]].forEach(([n, x]) => ln.setAttribute(n, x));
     const tx = document.createElementNS(NS, 'text'); tx.setAttribute('x', 34); tx.setAttribute('y', y + 3); tx.setAttribute('text-anchor', 'end'); tx.textContent = Math.round(v);
-    [...svg.querySelectorAll('text')].forEach(t => { if (+t.getAttribute('x') < 38 && Math.abs(+t.getAttribute('y') - 3 - y) < 9) t.style.opacity = 0; });
+    [...svg.querySelectorAll('text')].forEach(t => { if (+t.getAttribute('x') < 38 && Math.abs(+t.getAttribute('y') - 3 - y) < 13) t.style.opacity = 0; });
     g.append(ln, tx); const p0 = svg.querySelector('path'); try { (p0 ? p0.parentNode : svg).insertBefore(g, p0); } catch (e) { svg.appendChild(g); }
   });
 }
@@ -5952,11 +5952,11 @@ try {
     { en: 'Visit days', k: '접속일 수', v: f => Math.exp(f.days), log: true, f: v => Math.round(v) + L('', '일') },
     { en: 'Engaged-day share', k: '참여일 비율', v: f => f.eng, log: false, f: v => Math.round(v * 100) + '%', dom: [0, 1] },
     { en: 'Minutes per visit day', k: '접속일당 플레이', v: f => Math.expm1(f.play), log: true, f: v => Math.round(v) + L(' min', '분') },
-    { en: 'Combat · mining per hour', k: '전투·채굴 (시간당)', v: f => Math.expm1(f.fight || 0), l1p: true, f: v => (v < 10 ? v.toFixed(1) : Math.round(v)) + L('', '회') },
-    { en: 'Building · crafting per hour', k: '건축·제작 (시간당)', v: f => Math.expm1(f.build || 0), l1p: true, f: v => (v < 10 ? v.toFixed(1) : Math.round(v)) + L('', '회') },
-    { en: 'Quests · dungeons per hour', k: '퀘스트·던전 (시간당)', v: f => Math.expm1(f.quest || 0), l1p: true, f: v => (v < 10 ? v.toFixed(1) : Math.round(v)) + L('', '회') },
-    { en: 'Kills · deaths per hour', k: '처치·사망 (시간당)', v: f => Math.expm1(f.kill || 0), l1p: true, f: v => (v < 10 ? v.toFixed(1) : Math.round(v)) + L('', '회') },
-    { en: 'Menus · NPCs per hour', k: '메뉴·NPC (시간당)', v: f => Math.expm1(f.menu || 0), l1p: true, f: v => (v < 10 ? v.toFixed(1) : Math.round(v)) + L('', '회') },
+    { en: 'Combat · mining per hour', k: '전투·채굴 (시간당)', v: f => Math.expm1(f.fight || 0), l1p: true, f: v => (v < 10 ? +v.toFixed(1) : Math.round(v)) + L('', '회') },
+    { en: 'Building · crafting per hour', k: '건축·제작 (시간당)', v: f => Math.expm1(f.build || 0), l1p: true, f: v => (v < 10 ? +v.toFixed(1) : Math.round(v)) + L('', '회') },
+    { en: 'Quests · dungeons per hour', k: '퀘스트·던전 (시간당)', v: f => Math.expm1(f.quest || 0), l1p: true, f: v => (v < 10 ? +v.toFixed(1) : Math.round(v)) + L('', '회') },
+    { en: 'Kills · deaths per hour', k: '처치·사망 (시간당)', v: f => Math.expm1(f.kill || 0), l1p: true, f: v => (v < 10 ? +v.toFixed(1) : Math.round(v)) + L('', '회') },
+    { en: 'Menus · NPCs per hour', k: '메뉴·NPC (시간당)', v: f => Math.expm1(f.menu || 0), l1p: true, f: v => (v < 10 ? +v.toFixed(1) : Math.round(v)) + L('', '회') },
     { en: 'Last day ÷ average day', k: '마지막 날 ÷ 평균 하루', v: f => Math.exp(f.last), log: true, f: v => Math.round(v * 100) + '%', ref: 1 }
   ];
   const q = (xs, p) => { if (!xs.length) return 0; const s = [...xs].sort((a, b) => a - b), i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
@@ -7680,15 +7680,43 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   }
   /* summary under the curves: one row per group, the numbers people read off the chart */
   function svSum(c, D) {
-    let box = c.querySelector('.ak-svsum'); if (!box) { box = document.createElement('div'); box.className = 'ak-svsum'; c.appendChild(box); }
+    let box = c.querySelector('.ak-svsum');
+    if (!box) { box = document.createElement('div'); box.className = 'ak-svsum'; box.innerHTML = '<div class="sv-top"><div class="sv-h"></div><label class="ew-sort ak-sortl sv-so"><select aria-label="Sort"></select></label></div><div class="sv-t"></div>'; c.appendChild(box);
+      box.querySelector('select').addEventListener('change', e => { const v = e.target.value; if (v === svSort.k) return; const o = (box.__opt || []).find(x => x[0] === v); svSort = { k: v, d: o ? o[2] : -1 }; reSort(); });
+      box.addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th) return; const k = th.dataset.s, o = (box.__opt || []).find(x => x[0] === k); svSort = svSort.k === k ? { k, d: -svSort.d } : { k, d: o ? o[2] : -1 }; reSort(); }); }
+    const reSort = () => { const run = () => { box.__h = ''; svSum(c, last || D); }; if (window.__akFlip) window.__akFlip('.ak-svsum tr[data-g]', e => e.dataset.g, run); else run(); };
     const ko = document.documentElement.lang === 'ko', at = [2, 5, 10].filter(k => k <= D.cap), pc = v => v == null ? '–' : Math.round(v * 100) + '%';
+    const end = g => g.S[D.cap] ?? g.S[g.S.length - 1];
+    const peak = g => { let b = null; g.rates.forEach((x, j) => { if (x && x.risk >= 5 && x.r > 0 && (!b || x.r > b.r)) b = { d: j + 1, r: x.r }; }); return b; };
+    /* sort keys: value, default direction (-1 = high first) */
+    const KEY = { base: [g => -D.groups.indexOf(g), -1], n: [g => g.items.length, -1], half: [g => g.half || 1e9, 1], peak: [g => (peak(g) || { r: -1 }).r, -1], end: [g => end(g), -1] };
+    at.forEach(k => { KEY['s' + k] = [g => g.S[k], -1]; });
+    const OPT = [['base', L('Default order', '기본 순서'), -1], ['n', L('Most players', '인원 많은순'), -1], ['half', L('Half gone soonest', '절반 빨리 떠난순'), 1], ['peak', L('Most left at once', '한 번에 많이 떠난순'), -1]]
+      .concat(at.map(k => ['s' + k, ko ? k + '번째 뒤 많이 남은순' : 'Most left after ' + k, -1]), [['end', ko ? D.cap + '번째 뒤 많이 남은순' : 'Most left after ' + D.cap, -1]]);
+    box.__opt = OPT;
+    if (!KEY[svSort.k]) svSort = { k: 'base', d: -1 };
+    const [fv] = KEY[svSort.k], cmp = (a, b) => (fv(a) - fv(b)) * svSort.d || D.groups.indexOf(a) - D.groups.indexOf(b);
+    /* Short visit and unclassified are reference rows: they sort among themselves, under the main groups */
+    const order = D.groups.filter(g => !g.minor).sort(cmp).concat(D.groups.filter(g => g.minor).sort(cmp));
     const cell = (v, col) => v == null ? '<td class="n">–</td>' : '<td class="n"><span class="sv-c"><span class="sv-b"><i style="width:' + Math.round(v * 100) + '%;background:' + col + '"></i></span><span class="sv-v">' + pc(v) + '</span></span></td>';
-    const head = '<tr><th>' + L('Group', '그룹') + '</th><th class="n">' + L('Players', '인원') + '</th><th class="n">' + L('Half gone by', '절반 떠난 시점') + '</th>' + at.map(k => '<th class="n">' + (ko ? k + '번째 뒤 남음' : 'Left after ' + k) + '</th>').join('') + '<th class="n">' + (ko ? D.cap + '번째 뒤 남음' : 'After ' + D.cap) + '</th></tr>';
-    const rows = D.groups.map(g => '<tr' + (g.minor ? ' class="minor"' : '') + '><td><i class="sv-d" style="background:' + g.col + '"></i>' + g.name + '</td><td class="n">' + g.items.length + (ko ? '명' : '') + '</td><td class="n"><b>' + (g.half ? (ko ? g.half + '번째' : 'visit ' + g.half) : L('not yet', '아직 아님')) + '</b></td>'
-      + at.map(k => cell(g.S[k], g.col)).join('') + cell(g.S[D.cap] ?? g.S[g.S.length - 1], g.col) + '</tr>').join('');
-    const html = '<div class="sv-h">' + L('By group', '그룹별 요약') + '</div><table>' + head + rows + '</table>';
-    if (box.__h !== html) { box.__h = html; box.innerHTML = html; }
+    const arr = k => svSort.k === k ? (svSort.d < 0 ? ' ↓' : ' ↑') : '';
+    const th = (k, t, cls) => '<th' + (cls ? ' class="' + cls + '"' : '') + (k ? ' data-s="' + k + '"' : '') + (svSort.k === k ? ' aria-sort="' + (svSort.d < 0 ? 'descending' : 'ascending') + '"' : '') + '>' + t + '<em>' + arr(k) + '</em></th>';
+    const head = '<tr>' + th('', L('Group', '그룹')) + th('n', L('Players', '인원'), 'n') + th('half', L('Half gone by', '절반 떠난 시점'), 'n') + th('peak', L('Most left at once', '가장 많이 떠난 때'), 'n')
+      + at.map(k => th('s' + k, ko ? k + '번째 뒤 남음' : 'Left after ' + k, 'n')).join('') + th('end', ko ? D.cap + '번째 뒤 남음' : 'After ' + D.cap, 'n') + '</tr>';
+    const rows = order.map(g => { const pk = peak(g);
+      return '<tr data-g="' + g.k + '"' + (g.minor ? ' class="minor"' : '') + '><td><i class="sv-d" style="background:' + g.col + '"></i>' + g.name + '</td><td class="n">' + g.items.length + (ko ? '명' : '') + '</td><td class="n"><b>' + (g.half ? (ko ? g.half + '번째' : 'visit ' + g.half) : L('not yet', '아직 아님')) + '</b></td>'
+        + '<td class="n">' + (pk ? '<span class="sv-pk"><b>' + (ko ? pk.d + '번째' : 'visit ' + pk.d) + '</b><span class="sv-pkr" style="--a:' + (0.12 + 0.88 * Math.min(1, pk.r / 0.6)).toFixed(2) + (pk.r > 0.27 ? ';color:#fff' : '') + '">' + pc(pk.r) + '</span></span>' : '–') + '</td>'
+        + at.map(k => cell(g.S[k], g.col)).join('') + cell(end(g), g.col) + '</tr>'; }).join('');
+    const hd = L('By group', '그룹별 요약') + '<small>' + L('Most left at once: the visit day with the highest share leaving, among days 5+ players reached', '가장 많이 떠난 때: 5명 이상 도달한 접속일 중 그날이 마지막인 비율이 가장 높은 날') + '</small>';
+    const h = box.querySelector('.sv-h'); if (h.__h !== hd) { h.__h = hd; h.innerHTML = hd; }
+    const sel = box.querySelector('select'), oh = OPT.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('');
+    if (sel.__h !== oh) { sel.__h = oh; sel.innerHTML = oh; }
+    if (sel.value !== svSort.k) sel.value = svSort.k;
+    if (window.__akEnhanceSel) window.__akEnhanceSel();
+    const html = '<table>' + head + rows + '</table>';
+    if (box.__h !== html) { box.__h = html; box.querySelector('.sv-t').innerHTML = html; }
   }
+  let svSort = { k: 'base', d: -1 };
   window.__mxsTick = () => { sig = ''; tick(); };
   setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
   tick();
@@ -10624,6 +10652,25 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
 /* group total row above the player table */
 #sg-table thead tr.ak-sum td { padding-top: 10px; padding-bottom: 10px; background: #f8fafc; border-bottom: 1px solid #e3e8ee; font-size: 12px; color: #5b6577; font-weight: 500; }
 #sg-table thead tr.ak-sum td b { color: #1f2733; margin-left: 6px; }
+/* review pass 12/15: readable radar labels, warning chips wrap instead of being cut, bigger ticks in the last-visits panels */
+#rd-ch .rd-lab { font-size: 14.5px !important; }
+#rd-ch svg { overflow: visible; }
+#wn-card .wn-t td:last-child { white-space: normal !important; }
+#wn-card .wn-t td:last-child .wn-s { margin: 2px 4px 2px 0; white-space: nowrap; }
+#fd-grid svg text { font-size: 12px; }
+/* survival summary: sort, wider bars, peak column */
+.ak-svsum .sv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.ak-svsum .sv-top .sv-h { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ak-svsum .sv-h small { font-size: 11px; font-weight: 500; color: #8a93a3; }
+.ak-svsum th[data-s] { cursor: pointer; user-select: none; transition: color .15s; }
+.ak-svsum th[data-s]:hover, .ak-svsum th[aria-sort] { color: #1f2733; }
+.ak-svsum th em { font-style: normal; display: inline-block; min-width: 1em; text-align: left; }
+.ak-svsum .sv-b { width: clamp(70px, 7vw, 150px) !important; }
+.ak-svsum .sv-pk { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.ak-svsum .sv-pkr { display: inline-block; min-width: 44px; text-align: center; padding: 2px 6px; border-radius: 5px; font-size: 11.5px; font-weight: 600; color: #9a3a42; background: rgba(232, 84, 96, var(--a)); }
+.ak-svsum tr.minor .sv-pkr { opacity: .6; }
+.ak-svsum tr[data-g] td { transition: background .15s; }
+.ak-svsum tr[data-g]:hover td { background: #f8fafc; }
 /* survival summary */
 .ak-svsum { margin-top: 22px; padding-top: 18px; border-top: 1px solid #eef1f5; }
 .ak-svsum .sv-h { font-size: 13px; font-weight: 700; color: #1f2733; margin-bottom: 10px; }
