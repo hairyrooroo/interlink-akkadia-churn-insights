@@ -9836,13 +9836,11 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '#mxs-mix .mxm-o small, #mxs-mix .mxm-n, #mxs-plan > .mxp-n { display: none !important; }',
     '#mxs-mix .mxm-o { transition: background .25s ease, box-shadow .25s ease !important; }',
     /* same look as every other ⓘ */
-    '#mxs-mix .mxm-o b span.ak-oi { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 15px; height: 15px; border-radius: 50%; border: 1px solid #cdd5df; background: #fff; color: #8290a2; font-size: 10px; font-weight: 500; font-style: normal; margin-left: 1px; cursor: help; flex: none; }',
+    '#mxs-mix .mxm-o b span.ak-oi { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 15px; height: 15px; border-radius: 50%; border: 1px solid #cdd5df; background: transparent; color: #8290a2; font-size: 10px; transition: border-color .25s ease, color .25s ease; font-weight: 500; font-style: normal; margin-left: 1px; cursor: help; flex: none; }',
     '#mxs-mix .ak-oi:hover { border-color: #9fd8ec; color: #1b7fa6; }',
     '#mxs-mix .mxm-p { font: inherit !important; font-size: 11.5px !important; font-weight: 500 !important; min-height: 0 !important; padding: 3px 9px !important; border-radius: 999px !important; border: 1px solid #e0e4eb !important; box-shadow: none !important; background: #fff !important; color: #5b6577 !important; transition: border-color .15s, background .2s, color .2s; }',
     '#mxs-mix .mxm-p:hover { border-color: #9fd8ec !important; color: #172033 !important; }',
     '#mxs-mix .mxm-p.on { background: #fde7e9 !important; border-color: #f5c2c7 !important; color: #c23845 !important; font-weight: 600 !important; }',
-    '#mxs-mix .mxm-r > * { animation: akIn .32s cubic-bezier(.2,.7,.2,1) both; }',
-    '#mxs-mix .mxm-r > *:nth-child(2) { animation-delay: .04s; } #mxs-mix .mxm-r > *:nth-child(3) { animation-delay: .08s; }',
     '@keyframes akIn { from { opacity: 0; transform: translateY(4px); } }'
   ].join('\n');
   document.head.appendChild(st);
@@ -10705,5 +10703,35 @@ main.views p, main.views td, main.views li, #pk p, #pk li, .ak-sgt td { text-wra
 .period-calendar .period-calendar-grid { column-gap: 0 !important; row-gap: 3px !important; }
 .period-calendar .period-calendar-day[aria-pressed="true"]:not(.rg-s):not(.rg-e) { box-shadow: inset 0 0 0 1.5px #25B5DF; }
 </style>
+<script>
+/* Suggestions · when/what picker (12/15): the card is rebuilt on every pick, so the old choice let go and the new one lit up in one frame.
+   Remember how each row and the result looked just before the rebuild, then ease from that to the new look. */
+(function () {
+  const EASE = 'cubic-bezier(.4,0,.2,1)';
+  let snap = null;
+  const look = el => { const c = getComputedStyle(el); return { bg: c.backgroundColor, sh: c.boxShadow }; };
+  document.addEventListener('click', e => {
+    const w = document.getElementById('mxs-mix'); if (!w || !e.target.closest || !e.target.closest('#mxs-mix [data-mix]')) { snap = null; return; }
+    const rows = {}; w.querySelectorAll('.mxm-o').forEach(o => { const i = o.querySelector('.ak-oi'); rows[o.dataset.mix] = { p: o.getAttribute('aria-pressed'), l: look(o), i: i && getComputedStyle(i) && { bc: getComputedStyle(i).borderColor, c: getComputedStyle(i).color, bg: getComputedStyle(i).backgroundColor } }; });
+    const r = w.querySelector('.mxm-r');
+    snap = { rows, rh: r ? r.offsetHeight : 0, rk: r ? [...r.children].map(x => x.innerHTML) : [] };
+  }, true);
+  addEventListener('click', () => {
+    const S = snap; snap = null; const w = document.getElementById('mxs-mix'); if (!S || !w) return;
+    try { (window.__akFast || []).forEach(f => { try { f(); } catch (e) {} }); } catch (e) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    w.querySelectorAll('.mxm-o').forEach(o => {
+      const old = S.rows[o.dataset.mix]; if (!old || old.p === o.getAttribute('aria-pressed')) return;
+      const now = look(o);
+      o.animate([{ backgroundColor: old.l.bg, boxShadow: old.l.sh }, { backgroundColor: now.bg, boxShadow: now.sh }], { duration: 320, easing: EASE });
+      const i = o.querySelector('.ak-oi');
+      if (i && old.i) { const c = getComputedStyle(i); i.animate([{ borderColor: old.i.bc, color: old.i.c, backgroundColor: old.i.bg }, { borderColor: c.borderColor, color: c.color, backgroundColor: c.backgroundColor }], { duration: 320, easing: EASE }); }
+    });
+    const r = w.querySelector('.mxm-r'); if (!r) return;
+    [...r.children].forEach((x, k) => { if (S.rk[k] !== x.innerHTML) x.animate([{ opacity: 0, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 40 * k, easing: EASE, fill: 'backwards' }); });
+    const h = r.offsetHeight; if (S.rh && Math.abs(h - S.rh) > 1) r.animate([{ height: S.rh + 'px', overflow: 'hidden' }, { height: h + 'px', overflow: 'hidden' }], { duration: 320, easing: EASE });
+  });
+})();
+</script>
 </body>
 </html>
