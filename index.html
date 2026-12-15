@@ -4245,7 +4245,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     /* stage numbers sit on their own step: All, Regular, Engaged, Churned */
     [[0, bx[0], bx[1], 0], [1, bx[2], bx[3], 2], [2, bx[3], bx[4], 3], [3, bx[4], bx[5], 4]].forEach(([i, a, b, k]) => { const t = FN.nums[i]; t.setAttribute('x', ((a + b) / 2).toFixed(1)); t.setAttribute('y', (y[k] - 9).toFixed(1)); t.textContent = Math.round(f.n[k]); });
     /* how many drop out at each line */
-    [[bx[1], 0, 1], [bx[2], 1, 2], [bx[3], 2, 3], [bx[4], 3, 4]].forEach(([x, a, b], i) => { const d = Math.round(f.n[a]) - Math.round(f.n[b]), t = FN.drops[i]; t.textContent = d > 0 ? '−' + d : ''; t.setAttribute('text-anchor', 'end'); t.setAttribute('x', (x - 5).toFixed(1)); t.setAttribute('y', ((y[a] + y[b]) / 2 + 4).toFixed(1)); });
+    [[bx[1], 0, 1], [bx[2], 1, 2], [bx[3], 2, 3], [bx[4], 3, 4]].forEach(([x, a, b], i) => { const d = Math.round(f.n[a]) - Math.round(f.n[b]), t = FN.drops[i]; t.textContent = d > 0 ? '−' + d : ''; t.setAttribute('text-anchor', 'end'); t.setAttribute('x', (x - 5).toFixed(1)); t.setAttribute('y', (y[b] - y[a] < 18 ? y[b] + 13 : (y[a] + y[b]) / 2 + 4).toFixed(1)); /* a short drop has no room beside it: the number goes under the step */ });
     const vt = { lo: nf(CR.lo) + (ko ? '분' : ' min'), hi: nf(CR.hi) + (ko ? '분' : ' min'), rate: CR.rate + '%+' };
     let prevR = -1e9, row = 0;
     FN.vl.forEach((v, i) => { const FR = { lo: [.08, .24], hi: [.28, .44], rate: [.56, .78] }[v.k]; const x = drag && drag.src === 'fun' && drag.k === v.k && drag.f != null ? X(Math.min(FR[1], Math.max(FR[0], drag.f))) : xl[v.k];
@@ -4464,7 +4464,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   const FS = { seg: new Set(), stat: new Set(), churn: new Set(), style: new Set(), shape: new Set() };
   const shapeById = new Map();
   const OF = { shape: p => shapeById.get(p.id), seg: p => p.total < CR.lo ? 'PB' : p.ratio < CR.rate ? 'UN' : p.total > CR.hi ? 'ES' : 'ER', stat: p => p.absent >= 7 ? 'C' : 'R',
-    churn: p => { const s = OF.seg(p); return p.absent >= 7 && (s === 'ER' || s === 'ES') ? akSh(p.id) : ''; }, style: p => p.oldType === 'Short visit' ? 's' : TYPE[p.oldType] || '' };
+    churn: p => { const s = OF.seg(p); return p.absent >= 7 && s === 'ER' ? akSh(p.id) : ''; }, style: p => p.oldType === 'Short visit' ? 's' : TYPE[p.oldType] || '' };
   const pass = (p, skip) => Object.keys(FS).every(g => g === skip || !FS[g].size || FS[g].has(OF[g](p)));
   const flt = document.createElement('div'); flt.id = 'up-flt';
   flt.innerHTML = '<div class="ff-res"><span id="ff-res"></span><button class="info" type="button" aria-label="About the filters">i</button><button type="button" id="ff-clear">Clear</button></div>' + FG.map(([g, h, vals]) => '<div class="ff-g"><div class="sb-h">' + h + (g === 'churn' ? '<span class="ff-note">Engaged only</span>' : '') + '</div><div class="ff-row">' + vals.map(([k, n]) => '<button type="button" class="ff-c" data-g="' + g + '" data-k="' + k + '"' + (DOT[g] && DOT[g][k] ? ' data-ct="' + k + '" style="--dot:' + DOT[g][k] + '"' : '') + '><span class="ff-n">' + n + '</span><b></b></button>').join('') + '</div></div>').join('');
@@ -5620,11 +5620,11 @@ try {
       tag.hidden = true; morph($('mxp-cards'), ''); return;
     }
     const names = []; P.groups.forEach(G => { G.name = nameOf(G.c, names); names.push(G.name); });
-    /* headline on the churn-type basis (Engaged Churned, Regular + Steady), the same as the sidebar */
-    let eg = []; try { eg = (D.players || []).filter(q => 'FBA'.includes(q.type) && q.type.length === 1).map(q => q.type).concat((D.superPlayers || []).filter(q => /^X[FBA]$/.test(q.type)).map(q => q.type[1])); } catch (e) {}
+    /* headline on the churn-type basis (Engaged Regular churned), the same as the sidebar, Overview and Churn signals */
+    let eg = []; try { eg = (D.players || []).filter(q => 'FBA'.includes(q.type) && q.type.length === 1).map(q => q.type); } catch (e) {}
     if (eg.length) {
       const NM = { F: 'Veteran', B: 'Sprinter', A: 'Drifter' }, cnt = k => eg.filter(x => x === k).length, top = ['F', 'B', 'A'].sort((a, b) => cnt(b) - cnt(a))[0];
-      $('mxp-h').innerHTML = L('<em>' + cnt(top) + '</em> of ' + eg.length + ' Engaged Churned left as ' + NM[top] + 's · ' + P.k + ' ways of leaving', 'Engaged Churned ' + eg.length + '명 중 <em>' + cnt(top) + '명</em>은 ' + NM[top] + ' · 떠나는 모양 ' + P.k + '가지');
+      $('mxp-h').innerHTML = L('<em>' + cnt(top) + '</em> of ' + eg.length + ' Churned left as ' + NM[top] + 's · ' + P.k + ' ways of leaving', 'Churned ' + eg.length + '명 중 <em>' + cnt(top) + '명</em>은 ' + NM[top] + ' · 떠나는 모양 ' + P.k + '가지');
     } else $('mxp-h').innerHTML = L(P.pop.length + ' leavers · <em>' + P.k + ' shapes</em>', '이탈자 ' + P.pop.length + '명 · 떠나는 모양 <em>' + P.k + '가지</em>');
     tag.hidden = false;
     const clear = P.sil >= .5 && P.agree >= .8, rough = P.sil < .25 || P.agree < .8;
@@ -7412,15 +7412,24 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     });
     let hf = svg.querySelector('#mxk-half'); if (!hf) hf = el('g', { id: 'mxk-half', style: 'pointer-events:none' }, svg);
     hf.innerHTML = '';
-    let placed = 0;
-    D.groups.forEach((gr) => {
+    /* one label per visit day (groups that halve on the same day share it); labels never sit on each other, and a white halo keeps them off the lines */
+    const halves = [];
+    D.groups.forEach(gr => {
       let k = 0; for (let t = 1; t < cap; t++) if (gr.reach[t] && gr.reach[t].s <= .5) { k = t; break; }
       if (!k) return;
-      const i = placed++;
-      const x = X(k) + cw, y = yT(.5), right = x > W * .62;
+      const x = X(k) + cw, y = yT(.5);
       el('circle', { cx: x, cy: y, r: 4.5, fill: gr.col, stroke: '#fff', 'stroke-width': 1.5 }, hf);
-      const t = el('text', { x: right ? x - 8 : x + 8, y: y + (i ? 18 * i : -9), 'text-anchor': right ? 'end' : 'start', style: 'font-size:12px;font-weight:600;fill:#343d4d' }, hf);
-      t.textContent = L(gr.name + ': half gone after visit day ' + k, gr.name + ' · ' + k + '번째 접속일 뒤 절반 떠남');
+      const h = halves.find(q => q.k === k); if (h) h.names.push(gr.name); else halves.push({ k, x, names: [gr.name] });
+    });
+    const boxes = [];
+    halves.sort((a, b) => a.x - b.x).forEach(h => {
+      const right = h.x > W * .62, y0 = yT(.5);
+      const t = el('text', { x: right ? h.x - 8 : h.x + 8, y: y0 - 9, 'text-anchor': right ? 'end' : 'start', style: 'font-size:12px;font-weight:600;fill:#343d4d;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round' }, hf);
+      t.textContent = L(h.names.join(' · ') + ': half gone after visit day ' + h.k, h.names.join('·') + ' · ' + h.k + '번째 접속일 뒤 절반 떠남');
+      const hit = r => boxes.some(q => r.x < q.x + q.width + 4 && q.x < r.x + r.width + 4 && r.y < q.y + q.height + 2 && q.y < r.y + r.height + 2);
+      let bb; try { bb = t.getBBox(); } catch (e) { bb = null; }
+      for (let n = 1; bb && hit(bb) && n < 8; n++) { t.setAttribute('y', y0 + 18 * n); bb = t.getBBox(); }
+      if (bb) boxes.push(bb);
     });
     [...svg.querySelectorAll('#mxk-bars .bar')].forEach((r, i) => {
       const b = g.bars[i];
