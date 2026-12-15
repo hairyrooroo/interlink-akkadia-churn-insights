@@ -2713,7 +2713,7 @@ rtCard.addEventListener('click', e => { const b = e.target.closest('.seg2 button
 const oldEx = $('ch-ex') && $('ch-ex').closest('.card');
 const AX = { total: ['Total playtime (min, log)', p => p.total, 'log'], ratio: ['True-play ratio (%)', p => p.ratio, 'lin'], days: ['Login days', p => p.days, 'lin'], trueDays: ['True-play days', p => p.trueDays, 'lin'], absent: ['Days since last login', p => p.absent, 'lin'] };
 const SC = { x: 'total', y: 'ratio', svg: null };
-const scCard = mk(`<div class="card-top"><div><h2 class="title">All 187 players on two measures</h2></div><div class="sc-ctl"><label>X <select id="sc-x"></select></label><label>Y <select id="sc-y"></select></label></div></div><div class="legend" style="margin-bottom:4px"><button class="lg" data-scl="churn" aria-pressed="true"><i style="background:${C.churn}"></i>Churned mid-core</button><button class="lg" data-scl="stay" aria-pressed="true"><i style="background:${C.stay}"></i>Retained mid-core</button><button class="lg" data-scl="new" aria-pressed="true"><i class="hollow"></i>Too new to judge</button><button class="lg" data-scl="other" aria-pressed="true"><i style="background:${C.ctx}"></i>Not mid-core</button></div><div id="ch-sc"></div>`);
+const scCard = mk(`<div class="card-top"><div><h2 class="title">All 187 players on two measures</h2></div><div class="sc-ctl"><label>X <select id="sc-x"></select></label><label>Y <select id="sc-y"></select></label></div></div><div class="legend" style="margin-bottom:4px"><button class="lg" data-scl="churn" aria-pressed="true"><i style="background:${C.churn}"></i>Churned · Engaged Regular</button><button class="lg" data-scl="stay" aria-pressed="true"><i style="background:${C.stay}"></i>Remaining · Engaged Regular</button><button class="lg" data-scl="new" aria-pressed="true"><i class="hollow"></i>Too new to judge</button><button class="lg" data-scl="other" aria-pressed="true"><i style="background:${C.ctx}"></i>Other players</button></div><div id="ch-sc"></div>`);
 if (oldEx) { oldEx.style.display = 'none'; oldEx.after(scCard); }
 info(scCard.querySelector('.title'), 'Every dot is one player. Pick any two measures for the axes. Dashed lines mark the mid-core rules (120 and 2,412 min, 30% true play), so the box they form is the mid-core group. The selected segment is highlighted. Click a colored dot to open that player.');
 ['sc-x', 'sc-y'].forEach(id => { $(id).innerHTML = Object.entries(AX).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join(''); $(id).value = SC[id === 'sc-x' ? 'x' : 'y']; $(id).onchange = e => { SC[id === 'sc-x' ? 'x' : 'y'] = e.target.value; scatter(); }; });
@@ -2746,10 +2746,13 @@ function scatter() {
       bindTip(c, () => `<b>${p.id}</b> · ${gp === 'churn' ? 'Churned mid-core' : gp === 'stay' ? 'Retained mid-core' : gp === 'new' ? 'Mid-core, too new to judge' : 'Not mid-core'}<br>${fmt(p.total)} min · ${p.days} login days · ${p.ratio}% true play<br>Last login ${p.absent} days before Nov 16${gp !== 'other' ? '<br>Click for details' : ''}`); }
     const on = !hl || gp === 'other' || p.cls === hl;
     c.style.cx = cx + 'px'; c.style.cy = cy + 'px';
-    c.setAttribute('fill', gp === 'churn' ? C.churn : gp === 'stay' ? C.stay : gp === 'new' ? '#e9edf2' : C.ctx);
-    c.setAttribute('fill-opacity', gp === 'other' ? .55 : on ? .95 : .25);
+    c.setAttribute('fill', gp === 'churn' ? C.churn : gp === 'stay' ? C.stay : gp === 'new' ? '#e9edf2' : '#b3bcc8');
+    c.setAttribute('fill-opacity', gp === 'other' ? .7 : on ? .95 : .42);
     c.setAttribute('stroke', gp === 'new' ? '#7f8a9c' : '#fff'); c.setAttribute('stroke-width', gp === 'other' ? 0 : gp === 'new' ? 2 : 1.5); if (gp === 'new') c.setAttribute('fill-opacity', 1);
     c.setAttribute('r', gp === 'other' ? 4 : on && hl ? 7.5 : 6); const hid = SC.hide && SC.hide[gp]; c.style.opacity = hid ? 0 : 1; c.style.pointerEvents = hid ? 'none' : ''; });
+  /* legend carries its counts; a group with nobody in it (e.g. no one too new to judge) is not listed */
+  { const cnt = { churn: 0, stay: 0, new: 0, other: 0 }; ALL.forEach(p => { const g = grp(p); if (cnt[g] != null) cnt[g]++; });
+    scCard.querySelectorAll('[data-scl]').forEach(b => { const k = b.dataset.scl; b.hidden = !cnt[k]; let n = b.querySelector('.scn'); if (!n) { n = document.createElement('b'); n.className = 'scn'; b.appendChild(n); } if (n.textContent !== String(cnt[k])) n.textContent = cnt[k]; }); }
 }
 scCard.addEventListener('click', e => { const b = e.target.closest('[data-scl]'); if (!b) return; SC.hide = SC.hide || {}; SC.hide[b.dataset.scl] = !SC.hide[b.dataset.scl]; b.setAttribute('aria-pressed', !SC.hide[b.dataset.scl]); scatter(); });
 const _rs4 = renderSegments; renderSegments = function (...a) { _rs4.apply(this, a); scatter(); };
@@ -4149,6 +4152,8 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         tip(g, () => '<b>' + name + '</b> · ' + setIds(k).length + ' players<br>Click to select them');
         g.addEventListener('click', () => selectGroup('set:' + k, name));
         return { g, sz }; });
+      /* a rule between dimensions (range | engagement | status | ...), so each block of rows reads as one question */
+      { let acc = 0; DIMS.filter(D => ON.includes(D.k)).forEach((D, di) => { if (di) { const yy = top + acc * rh; el(rows, 'line', { x1: 0, x2: W, y1: yy, y2: yy, class: 'up-sep' }); } acc += D.sets().length; }); }
       const rest = el(s, 'text', { x: W - 2, y: 12, 'text-anchor': 'end', class: 'up-rest' }, '');
       U = box.__up = { W, lab, rh, s, cols, setEls, rest, col: new Map(), geo: { top, rh, cw, Hm } };
     }
@@ -4223,7 +4228,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const area = el(s, 'path', { fill: 'url(#uf-ga)' }), line = el(s, 'path', { fill: 'none', stroke: 'url(#uf-gl)', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
     const cut = el(s, 'g', { class: 'uf-cut' }), cutL = el(cut, 'line', {}), cutT = el(cut, 'text', { 'text-anchor': 'middle' }, '');
     const vl = ['lo', 'hi', 'rate'].map(k => { const g = el(s, 'g', { class: 'uf-vl' }); const l = el(g, 'line', {}), r = el(g, 'rect', { class: 'uf-knob', rx: 9, height: 18 }), t = el(g, 'text', { 'text-anchor': 'middle' }, ''); return { k, g, l, r, t }; });
-    const nums = [0, 1, 2, 3].map(i => el(s, 'text', { 'text-anchor': 'middle', class: 'uf-n' + (i === 3 ? ' ch' : '') }, ''));
+    const nums = [0, 1, 2, 3, 4].map(i => el(s, 'text', { 'text-anchor': 'middle', class: 'uf-n' + (i === 3 ? ' ch' : '') + (i === 4 ? ' mid' : '') }, ''));
     const drops = [0, 1, 2, 3].map(() => el(s, 'text', { class: 'uf-drop' }, ''));
     const hits = vl.map(v => el(s, 'rect', { class: 'uf-hit', fill: 'transparent' }));
     const grid = document.createElement('div'); grid.className = 'uf-grid'; box.appendChild(grid);
@@ -4251,7 +4256,8 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     FN.gl.setAttribute('x1', bx[0]); FN.gl.setAttribute('x2', bx[5]); const rel = x => ((x - bx[0]) / (bx[5] - bx[0])).toFixed(3); FN.st[1].setAttribute('offset', rel(xl.hi)); FN.st[2].setAttribute('offset', rel(xc - 1)); FN.st[3].setAttribute('offset', rel(xc));
     Object.entries({ x1: L, x2: W - R, y1: yb, y2: yb }).forEach(([k, v]) => FN.base.setAttribute(k, v));
     /* stage numbers sit on their own step: All, Regular, Engaged, Churned */
-    [[0, bx[0], bx[1], 0], [1, bx[2], bx[3], 2], [2, bx[3], bx[4], 3], [3, bx[4], bx[5], 4]].forEach(([i, a, b, k]) => { const t = FN.nums[i]; t.setAttribute('x', ((a + b) / 2).toFixed(1)); t.setAttribute('y', (y[k] - 9).toFixed(1)); t.textContent = Math.round(f.n[k]); });
+    /* the in-between step (after the short ones go, before the long ones) gets its number too, when there is room */
+    [[0, bx[0], bx[1], 0], [1, bx[2], bx[3], 2], [2, bx[3], bx[4], 3], [3, bx[4], bx[5], 4], [4, bx[1], bx[2], 1]].forEach(([i, a, b, k]) => { const t = FN.nums[i]; t.setAttribute('x', ((a + b) / 2).toFixed(1)); t.setAttribute('y', (y[k] - 9).toFixed(1)); t.textContent = i === 4 && (b - a < 30 || Math.round(f.n[1]) === Math.round(f.n[0]) || Math.round(f.n[1]) === Math.round(f.n[2])) ? '' : Math.round(f.n[k]); });
     /* how many drop out at each line */
     [[bx[1], 0, 1], [bx[2], 1, 2], [bx[3], 2, 3], [bx[4], 3, 4]].forEach(([x, a, b], i) => { const d = Math.round(f.n[a]) - Math.round(f.n[b]), t = FN.drops[i]; t.textContent = d > 0 ? '−' + d : ''; t.setAttribute('text-anchor', 'end'); t.setAttribute('x', (x - 5).toFixed(1)); t.setAttribute('y', (y[b] - y[a] < 18 ? y[b] + 13 : (y[a] + y[b]) / 2 + 4).toFixed(1)); /* a short drop has no room beside it: the number goes under the step */ });
     const vt = { lo: nf(CR.lo) + (ko ? '분' : ' min'), hi: nf(CR.hi) + (ko ? '분' : ' min'), rate: CR.rate + '%+' };
@@ -4268,8 +4274,8 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const n = f.n.map(Math.round), pc = (a, b) => b ? Math.round(a / b * 100) : 0, short = n[0] - n[1], long = n[1] - n[2];
     const st = [
       ['all', ko ? '전체' : 'All', n[0], ko ? '기간 내 접속' : 'Played in the period', ''],
-      ['reg', 'Regular', n[2], nf(CR.lo) + '–' + nf(CR.hi) + (ko ? '분' : ' min'), (short ? (ko ? '짧음 −' : 'short −') + short : '') + (short && long ? ' · ' : '') + (long ? (ko ? '긺 −' : 'long −') + long : '')],
-      ['eng', 'Engaged', n[3], 'Engaged day ' + CR.rate + '%+', n[2] - n[3] ? '−' + (n[2] - n[3]) : ''],
+      ['reg', 'Regular', n[2], nf(CR.lo) + '–' + nf(CR.hi) + (ko ? '분' : ' min'), (short ? (ko ? nf(CR.lo) + '분 미만 −' : 'under ' + nf(CR.lo) + ' min −') + short : '') + (short && long ? '<br>' : '') + (long ? (ko ? nf(CR.hi) + '분 초과 −' : 'over ' + nf(CR.hi) + ' min −') + long : '')],
+      ['eng', 'Engaged', n[3], 'Engaged day ' + CR.rate + '%+', n[2] - n[3] ? (ko ? CR.rate + '% 미만 −' : 'under ' + CR.rate + '% −') + (n[2] - n[3]) : ''],
       ['ch', 'Churned', n[4], ko ? '7일+ 미접속' : '7+ days away', (ko ? 'Engaged의 ' : '') + pc(n[4], n[3]) + (ko ? '%' : '% of Engaged')]];
     const gh = st.map(([k, nm, v, c, d]) => '<div class="uf-st ' + k + '"><span class="nm"><i></i>' + nm + '</span><b>' + v + '</b><span class="c">' + c + '</span>' + (d ? '<span class="d">' + d + '</span>' : '<span class="d">&nbsp;</span>') + '</div>').join('');
     if (FN.grid.__h !== gh) { FN.grid.__h = gh; FN.grid.innerHTML = gh; }
@@ -5985,7 +5991,9 @@ try {
     const stay = R.ps.filter(p => !p.gone && p.n >= 3);
     const lanes = P.groups.map((G, j) => ({ key: 'g' + j, name: akShape.name(j), col: akShape.col(j), fs: G.mem.map(p => C.feats(p)) }));
     if (stay.length >= 3) lanes.push({ key: 'stay', name: L('Still playing', '아직 남은 사람'), col: '#b3bac6', fs: stay.map(p => C.feats(p)) });
-    morph(card.querySelector('#mxq-lg'), lanes.map(l => '<span class="fd-lg" data-k="' + l.key + '"><i class="mxq-dot" style="background:' + l.col + '"></i>' + esc(l.name) + '</span>').join(''));
+    /* say what the marks are: dot = median, bar = middle half */
+    morph(card.querySelector('#mxq-lg'), '<span class="mxq-key" data-k="key"><i class="mxq-kd"></i>' + L('median', '중앙값') + '<i class="mxq-kb"></i>' + L('middle half (25–75%)', '가운데 절반 (25–75%)') + '</span>' + lanes.map(l => '<span class="fd-lg" data-k="' + l.key + '"><i class="mxq-dot" style="background:' + l.col + '"></i>' + esc(l.name) + '</span>').join(''));
+    const ST = {};
     const W = akW(card.querySelector('#mxq-svg') || card, 960), LW = 185, PR = 70, LH = 16, GAP = 22, TOP = 6;
     const RH = lanes.length * LH + GAP, H = TOP + RH * FR.length;
     let s = '';
@@ -6007,6 +6015,10 @@ try {
         s += '<line data-key="b' + ri + l.key + '" class="mxq-rng" x1="' + X(q1).toFixed(1) + '" x2="' + Math.max(X(q3), X(q1) + 0.5).toFixed(1) + '" y1="' + cy + '" y2="' + cy + '" stroke="' + l.col + '"></line>';
         s += '<circle data-key="c' + ri + l.key + '" class="mxq-m" cx="' + X(m).toFixed(1) + '" cy="' + cy + '" r="6" fill="' + l.col + '"></circle>';
         s += '<text data-key="t' + ri + l.key + '" class="mxq-v" x="' + (X(m) + 11).toFixed(1) + '" y="' + (cy + 4) + '">' + row.f(m) + '</text>';
+        /* hover: the whole spread of this group on this measure */
+        if (vs.length) { const mn = Math.min(...vs), mxv = Math.max(...vs), av = vs.reduce((x, y) => x + y, 0) / vs.length, hk = ri + ':' + l.key;
+          ST[hk] = '<b>' + esc(l.name) + ' · ' + esc(L(row.en, row.k)) + '</b><br>' + L('Min ', '최소 ') + row.f(mn) + ' · ' + L('max ', '최대 ') + row.f(mxv) + '<br>' + L('Median ', '중앙값 ') + row.f(m) + ' · ' + L('mean ', '평균 ') + row.f(av) + '<br>' + L('Middle half ', '가운데 절반 ') + row.f(q1) + '–' + row.f(q3) + ' · ' + vs.length + L(' players', '명');
+          s += '<rect data-key="h' + ri + l.key + '" data-lane="' + hk + '" class="mxq-hit" x="' + (LW - 6) + '" y="' + (cy - LH / 2) + '" width="' + (W - LW - PR + 12) + '" height="' + LH + '" fill="transparent"></rect>'; }
       });
     });
     const box = card.querySelector('#mxq-b');
@@ -6014,6 +6026,12 @@ try {
     if (!svg) { box.innerHTML = '<svg class="mxq-svg" viewBox="0 0 ' + W + ' ' + H + '"></svg>'; svg = box.querySelector('svg'); }
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     morph(svg, s);
+    svg.__st = ST;
+    if (!svg.__tipOn && typeof showTip === 'function') { svg.__tipOn = 1;
+      svg.addEventListener('mousemove', e => { const h = e.target.closest && e.target.closest('[data-lane]'), t = h && svg.__st[h.dataset.lane];
+        svg.querySelectorAll('.mxq-hit.on').forEach(x => { if (x !== h) x.classList.remove('on'); });
+        if (!t) { hideTip(); return; } h.classList.add('on'); showTip(e, t); });
+      svg.addEventListener('mouseleave', () => { hideTip(); svg.querySelectorAll('.mxq-hit.on').forEach(x => x.classList.remove('on')); }); }
   }
 
   let sigLast = '';
@@ -6534,7 +6552,7 @@ const EX = new Map([
   ['Where do players drop?', '이탈 지점은?'], ['What comes before leaving?', '이탈 전 징후는?'], ['Could we have seen it coming?', '미리 알 수 있었나?'],
   ['How does it differ from before?', '기존 기준과 차이는?'], ['What happened last?', '마지막 모습은?'],
   ['From', '시작'], ['To', '종료'], ['ALL', '전체'], ['Players', '이용자'], ['D1 retention · beta', 'D1 잔존율 · 베타'], ['D7 retention · beta', 'D7 잔존율 · 베타'],
-  ['Engaged regulars', 'Engaged Regular'], ['Classified engaged regular · active in selected period', '기간 내 활동 Engaged Regular'],
+  ['Engaged regulars', 'Engaged Regular'], ['Other players', '그 외 플레이어'], ['Classified engaged regular · active in selected period', '기간 내 활동 Engaged Regular'],
   ['of engaged regular', '/ Engaged Regular'], ['of churned players', '/ Churned'], ['Playtime on the last day', '마지막 날 이용 시간'], ['min', '분'],
   ['All players', '전체 이용자'], ['Engaged · 30%+ engagement rate', 'Engaged · Engagement rate 30%+'], ['Churned · 7+ days away', 'Churned · 7일+ 미접속'],
   ['Their last logins before leaving', '이탈 전 최근 접속'], ['Median', '중앙값'], ['Last login:', '마지막 접속:'], ['visit-only · median', 'visit-only · 중앙값'],
@@ -8104,12 +8122,16 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     gs.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', String(key === pk(b.dataset.j))));
     /* remember each card's line so the new one can morph from it */
     const oldSp = [...side.querySelectorAll('.mm-g')].map(e => { const p = e.querySelector('.mm-spp'), b = e.querySelector('.mm-sp1'), d = e.querySelector('.mm-spd'), u = e.querySelector('.mm-spu'); return p ? { p: p.getAttribute('d'), b: b.getAttribute('d'), l: d.style.left, t: d.style.top, c: d.style.background, s: p.getAttribute('stroke'), u: u.style.marginTop } : null; });
+    /* the line's own highest and lowest points carry their values, so the small chart reads without an axis */
+    const spx = (f, X, Y, SW, SH) => { let hi = 0, lo = 0; f.forEach((v, i) => { if (v > f[hi]) hi = i; if (v < f[lo]) lo = i; });
+      const lab = (i, cls, t) => '<em class="mm-spx ' + cls + '" style="left:' + Math.min(90, Math.max(10, X(i) / SW * 100)).toFixed(1) + '%;top:' + (Y(f[i]) / SH * 100).toFixed(1) + '%">' + t + '</em>';
+      return (f[hi] > 1.1 ? lab(hi, 'hi', L('high ', '최고 ') + Math.round(f[hi] * 100) + '%') : '') + (f[lo] < .9 ? lab(lo, 'lo', L('low ', '최저 ') + Math.round(f[lo] * 100) + '%') : ''); };
     side.innerHTML = D.groups.map(g => {
       const f = g.flow, SW = 220, SH = 46;
       let sp = '';
       if (f) { const mx = Math.max(2, ...f), X = i => 4 + (SW - 8) * i / 10, Y = v => SH - 4 - (SH - 10) * Math.min(v, mx) / mx;
         /* the svg stretches to the card, so the end dot is an html dot on top (stays round) and strokes don't scale */
-        sp = '<span style="display:flex;align-items:flex-start;gap:6px;min-width:0"><span class="mm-spb"><svg class="mm-sp" style="width:100%;display:block" preserveAspectRatio="none" viewBox="0 0 ' + SW + ' ' + SH + '"><path class="mm-sp1" vector-effect="non-scaling-stroke" d="M4 ' + Y(1).toFixed(1) + ' L' + (SW - 4) + ' ' + Y(1).toFixed(1) + '"></path><path class="mm-spp" vector-effect="non-scaling-stroke" d="' + f.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ') + '" stroke="' + g.col + '"></path></svg><i class="mm-spd" style="left:' + (X(10) / SW * 100).toFixed(2) + '%;top:' + (Y(f[10]) / SH * 100).toFixed(2) + '%;background:' + g.col + '"></i></span><span class="mm-spu" style="white-space:nowrap;color:#727d8e;font-size:11px;line-height:14px;position:relative;top:calc(' + (Y(1) / SH * 100).toFixed(2) + '% - 7px)">' + L('Usual 100%', '평소 100%') + '</span></span>'; }
+        sp = '<span style="display:flex;align-items:flex-start;gap:6px;min-width:0"><span class="mm-spb"><svg class="mm-sp" style="width:100%;display:block" preserveAspectRatio="none" viewBox="0 0 ' + SW + ' ' + SH + '"><path class="mm-sp1" vector-effect="non-scaling-stroke" d="M4 ' + Y(1).toFixed(1) + ' L' + (SW - 4) + ' ' + Y(1).toFixed(1) + '"></path><path class="mm-spp" vector-effect="non-scaling-stroke" d="' + f.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ') + '" stroke="' + g.col + '"></path></svg><i class="mm-spd" style="left:' + (X(10) / SW * 100).toFixed(2) + '%;top:' + (Y(f[10]) / SH * 100).toFixed(2) + '%;background:' + g.col + '"></i>' + spx(f, X, Y, SW, SH) + '</span><span class="mm-spu" style="white-space:nowrap;color:#727d8e;font-size:11px;line-height:14px;position:relative;top:calc(' + (Y(1) / SH * 100).toFixed(2) + '% - 7px)">' + L('Usual 100%', '평소 100%') + '</span></span>'; }
       else sp = '<span class="mm-spn">' + L(g.one + ' of ' + g.n + ' came on one day only, so no trend', g.n + '명 중 ' + g.one + '명이 하루만 접속해 추이를 그릴 수 없음') + '</span>';
       const st = model === 'main'
         ? [[L('Visit days', '접속일'), Math.round(Math.exp(g.md('days'))) + L('', '일')], [L('Engaged share', '참여일 비율'), Math.round(g.md('eng') * 100) + '%'], [L('End vs before', '끝 플레이 변화'), (v => (v > 0 ? '+' : '') + v + '%')(Math.round((Math.exp(g.md('trend')) - 1) * 100))]]
@@ -10362,6 +10384,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 #up-fun .uf-cut text { font-size: 11px; font-weight: 600; fill: #c23845; }
 #up-fun .uf-n { font-size: 14px; font-weight: 700; fill: #1f2733; }
 #up-fun .uf-n.ch { fill: #d8404d; }
+.up-svg .up-sep { stroke: #c3cad5; stroke-width: 1.2; shape-rendering: crispEdges; }
+#up-fun .uf-n.mid { font-size: 12.5px; font-weight: 600; fill: #687183; }
 #up-fun .uf-drop { font-size: 10.5px; font-weight: 600; fill: #8a93a3; font-variant-numeric: tabular-nums; }
 #up-fun .uf-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin-top: 14px; border-top: 1px solid #eef1f5; }
 #up-fun .uf-st { padding: 12px 10px 4px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -10684,6 +10708,24 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
 #wn-card .wn-t td:last-child { white-space: normal !important; }
 #wn-card .wn-t td:last-child .wn-s { margin: 2px 4px 2px 0; white-space: nowrap; }
 #fd-grid svg text { font-size: 12px; }
+/* map side cards (12/15 feedback): fixed small chart with its high/low values, caption under it */
+#mxmap-card .mm-gb .mm-spw .mm-spl { order: 2; text-align: center; margin-top: 4px; }
+#mxmap-card .mm-gb .mm-spb { height: 50px !important; min-height: 0 !important; overflow: visible; }
+#mxmap-card .mm-gb .mm-spw > span:last-child:not(.mm-spn) { align-items: flex-start !important; flex: 0 0 auto !important; min-height: 0 !important; margin: auto 0; padding: 14px 0 12px; }
+#mxmap-card .mm-spx { position: absolute; font-style: normal; font-size: 10.5px; line-height: 1; color: #5b6577; white-space: nowrap; pointer-events: none; animation: akSpx .45s ease both .25s; }
+#mxmap-card .mm-spx.hi { transform: translate(-50%, calc(-100% - 5px)); }
+#mxmap-card .mm-spx.lo { transform: translate(-50%, 6px); }
+@keyframes akSpx { from { opacity: 0; } to { opacity: 1; } }
+/* Overview scatter (12/15 feedback): counts in the legend, firmer dots */
+#ch-sc ~ .legend .scn, .card .legend [data-scl] .scn { margin-left: 6px; font-weight: 700; color: #1f2733; font-variant-numeric: tabular-nums; }
+.card .legend [data-scl][hidden] { display: none !important; }
+#ch-sc .gl { font-size: 11px !important; fill: #3a4352 !important; }
+/* group comparison (12/15 feedback): what the marks are, hover spread */
+#mxq-lg .mxq-key { display: inline-flex; align-items: center; gap: 6px; color: #5b6577; padding-right: 12px; margin-right: 4px; border-right: 1px solid #e3e7ed; }
+#mxq-lg .mxq-kd { width: 9px; height: 9px; border-radius: 50%; background: #5b6577; display: inline-block; }
+#mxq-lg .mxq-kb { width: 22px; height: 5px; border-radius: 3px; background: #c9cfd8; display: inline-block; margin-left: 8px; }
+.mxq-svg .mxq-hit { cursor: default; }
+.mxq-svg .mxq-hit.on { fill: rgba(31, 39, 51, .045); }
 /* survival summary: sort, wider bars, peak column */
 .ak-svsum .sv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .ak-svsum .sv-top .sv-h { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
