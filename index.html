@@ -2268,7 +2268,11 @@ function show() {
 function go(v) { if (location.hash.slice(1) === v) show(); else location.hash = v; }
 document.addEventListener('click', e => {
   const nv = e.target.closest('[data-view]'); if (nv) return go(nv.dataset.view);
-  const sh = e.target.closest('[data-sort]'); if (sh) { const k = sh.dataset.sort; if (k === 'spark') return; sortDir = sortKey === k ? -sortDir : -1; sortKey = k; return renderSegments(); }
+  const sh = e.target.closest('[data-sort]'); if (sh) { const k = sh.dataset.sort; if (k === 'spark') return; sortDir = sortKey === k ? -sortDir : -1; sortKey = k;
+    /* re-sorting slides rows to their new places instead of redrawing the table */
+    const tb = $('sg-table'); if (!window.__akFlip || !tb) return renderSegments();
+    tb.classList.add('ak-nofx'); clearTimeout(tb.__nofx); tb.__nofx = setTimeout(() => tb.classList.remove('ak-nofx'), 700);
+    return window.__akFlip('#sg-table tbody tr[data-player]', r => r.dataset.player, renderSegments); }
   const pl = e.target.closest('[data-player]'); if (pl) {
     current = pl.dataset.player;
     const peerChange = view === 'player' && pl.classList.contains('peer');
@@ -4141,11 +4145,13 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         const want = H > lim + 2 && lim > 200 ? lim + 'px' : ''; if (box.style.maxHeight !== want) { box.style.maxHeight = want; box.style.overflowY = want ? 'auto' : ''; } } }
     let U = box.__up;
     if (!U || U.W !== W || U.lab !== lab || U.rh !== rh || U.geo.cw !== cw || U.geo.top !== top) {
+      /* remember where each row sat and how tall the chart was, so the rebuilt chart can slide from there */
+      const was = U ? { rows: new Map([...box.querySelectorAll('.up-set[data-k]')].map(g => [g.dataset.k, g.getBoundingClientRect().top])), h: box.getBoundingClientRect().height, sets: U.setKeys || '' } : null;
       box.innerHTML = ''; const s = el(box, 'svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'up-svg' });
       const rows = el(s, 'g', {}), cols = el(s, 'g', {});
       const setEls = SETS.map(([k, name], i) => { const y = top + i * rh;
         if (i % 2 === 0) el(rows, 'rect', { x: x0 - 4, y, width: W - x0 + 4, height: rh, fill: '#f6f8fa' });
-        const g = el(rows, 'g', { class: 'up-set' });
+        const g = el(rows, 'g', { class: 'up-set', 'data-k': k });
         const sz = el(g, 'rect', { x: 8, y: y + rh * .3, width: bar - 16, height: rh * .4, rx: 2, 'data-s': k, class: 'up-sz' });
         el(g, 'text', { x: x0 - 8, y: y + rh / 2 + 4, 'text-anchor': 'end', class: 'up-lab' }, name);
         el(g, 'rect', { x: 0, y, width: x0, height: rh, fill: 'transparent' });
@@ -4155,7 +4161,16 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
       /* a rule between dimensions (range | engagement | status | ...), so each block of rows reads as one question */
       { let acc = 0; DIMS.filter(D => ON.includes(D.k)).forEach((D, di) => { if (di) { const yy = top + acc * rh; el(rows, 'line', { x1: 0, x2: W, y1: yy, y2: yy, class: 'up-sep' }); } acc += D.sets().length; }); }
       const rest = el(s, 'text', { x: W - 2, y: 12, 'text-anchor': 'end', class: 'up-rest' }, '');
-      U = box.__up = { W, lab, rh, s, cols, setEls, rest, col: new Map(), geo: { top, rh, cw, Hm } };
+      U = box.__up = { W, lab, rh, s, cols, setEls, rest, col: new Map(), geo: { top, rh, cw, Hm }, setKeys: SETS.map(x => x[0]).join(''), slide: !!(was && was.sets !== SETS.map(x => x[0]).join('')) };
+      if (was && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const E = 'cubic-bezier(.2,.7,.2,1)', h1 = box.getBoundingClientRect().height;
+        if (Math.abs(h1 - was.h) > 2) box.animate([{ height: was.h + 'px', overflow: 'hidden' }, { height: h1 + 'px', overflow: 'hidden' }], { duration: 420, easing: E });
+        let fresh = 0;
+        setEls.forEach(({ g }) => { const y0 = was.rows.get(g.dataset.k), y1 = g.getBoundingClientRect().top;
+          if (y0 != null) { if (Math.abs(y0 - y1) > 1) g.animate([{ transform: 'translateY(' + (y0 - y1) + 'px)' }, { transform: 'none' }], { duration: 420, easing: E }); }
+          else g.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 60 + 35 * fresh++, easing: E, fill: 'backwards' }); });
+        s.querySelectorAll('.up-sep').forEach(l => l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 200, fill: 'backwards' }));
+      }
     }
     const cs = combos(), shown = cs.slice(0, o.max), mx = Math.max(1, ...shown.map(c => c.ids.length));
     const sizes = SETS.map(([k]) => setIds(k).length), smx = Math.max(1, ...sizes);
@@ -4176,7 +4191,8 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         g.addEventListener('click', () => selectGroup(c.k, names(c.k)));
         U.col.set(c.k, C); }
       const cx = x0 + cw * (j + .5), h = Math.max(1, Hm * c.ids.length / mx), on = !!SEL && SEL.key === c.k;
-      if (fresh) { C.g.classList.add('nt'); C.g.style.transform = 'translate(' + cx + 'px,0)'; C.b.style.transform = 'scaleY(0)'; C.g.getBoundingClientRect(); C.g.classList.remove('nt'); }
+      if (fresh) { C.g.classList.add('nt'); C.g.style.transform = 'translate(' + (cx + (U.slide ? 28 : 0)) + 'px,0)'; if (U.slide) { C.g.style.opacity = '0'; C.g.style.transitionDelay = Math.min(j * 18, 260) + 'ms'; C.b.style.transitionDelay = Math.min(j * 18, 260) + 'ms'; } C.b.style.transform = 'scaleY(0)'; C.g.getBoundingClientRect(); C.g.classList.remove('nt'); }
+      else if (C.g.style.transitionDelay) { C.g.style.transitionDelay = ''; C.b.style.transitionDelay = ''; }
       C.ids = c.ids; C.g.style.transform = 'translate(' + cx.toFixed(1) + 'px,0)'; C.g.style.opacity = ''; C.g.style.pointerEvents = '';
       C.b.style.transform = 'scaleY(' + (h / Hm).toFixed(4) + ')'; C.n.style.transform = 'translateY(' + (-h).toFixed(1) + 'px)'; C.n.textContent = c.ids.length;
       C.g.classList.toggle('on', on); C.g.classList.toggle('dim', !!SEL && !on); });
@@ -9339,10 +9355,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const anchor = rows[rows.length - 1].nextSibling;
     want.forEach(x => c.insertBefore(x.r, anchor));
     busy = false;
-    if (first) want.forEach(x => {
-      const d = first.get(x.r) - x.r.getBoundingClientRect().top; if (!d) return;
-      x.r.classList.remove('ak-flip'); x.r.style.transform = 'translateY(' + d + 'px)';
-      requestAnimationFrame(() => { x.r.classList.add('ak-flip'); x.r.style.transform = ''; });
+    if (first && !matchMedia('(prefers-reduced-motion: reduce)').matches) want.forEach(x => {
+      const d = first.get(x.r) - x.r.getBoundingClientRect().top; if (Math.abs(d) < 1) return;
+      x.r.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 400, easing: 'cubic-bezier(.2,.7,.2,1)' });
     });
   }
   const watched = new WeakSet();
@@ -10726,6 +10741,7 @@ html[lang="en"] #v-warning .ew-rule.off .ew-b > b::after { content: ' · off'; }
 #mxq-lg .mxq-kb { width: 22px; height: 5px; border-radius: 3px; background: #c9cfd8; display: inline-block; margin-left: 8px; }
 .mxq-svg .mxq-hit { cursor: default; }
 .mxq-svg .mxq-hit.on { fill: rgba(31, 39, 51, .045); }
+#sg-table.ak-nofx tbody tr, #sg-table.ak-nofx tbody tr * { animation: none !important; }
 /* survival summary: sort, wider bars, peak column */
 .ak-svsum .sv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .ak-svsum .sv-top .sv-h { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
