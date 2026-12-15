@@ -4099,7 +4099,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   const DIMS = [
     { k: 'band', n: ['Range', '구간'], sets: () => [['P', 'Passerby'], ['R', 'Regular'], ['T', 'Steady']], f: p => p.total < CR.lo ? 'P' : p.total > CR.hi ? 'T' : 'R' },
     { k: 'eng', n: ['Engaged', '참여'], sets: () => [['E', 'Engaged']], f: p => p.ratio >= CR.rate ? 'E' : '' },
-    { k: 'stat', n: ['Status', '상태'], sets: () => [['a', 'Active'], ['r', 'Away 3–6d'], ['C', 'Churned']], f: p => p.absent >= 7 ? 'C' : p.absent >= 3 ? 'r' : 'a' },
+    { k: 'stat', n: ['Status', '상태'], sets: () => [['a', 'Active'], ['r', 'At risk'], ['C', 'Churned']], f: p => p.absent >= 7 ? 'C' : p.absent >= 3 ? 'r' : 'a' },
     { k: 'shape', n: ['Churn shape', '이탈 모양'], sets: () => [['L', 'Veteran'], ['S', 'Sprinter'], ['F', 'Drifter']], f: p => p.absent >= 7 && p.total >= CR.lo && p.ratio >= CR.rate ? ({ F: 'L', B: 'S', A: 'F' })[akSh(p.id)] : '' },
     { k: 'style', n: ['Play style', '플레이 유형'], sets: () => [['f', 'Fighter'], ['b', 'Builder'], ['x', 'Explorer'], ['s', 'Short visit']], f: p => STY_K[p.oldType] || '' },
     /* how each Churned player ended (Churn signals' four endings): short English on the row, full name on hover */
@@ -4166,7 +4166,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         if (UPC[k]) sz.style.setProperty('--rc', UPC[k]);
         el(g, 'text', { x: x0 - 8, y: y + rh / 2 + 4, 'text-anchor': 'end', class: 'up-lab' }, name);
         el(g, 'rect', { x: 0, y, width: x0, height: rh, fill: 'transparent' });
-        tip(g, () => { const e = ENDS.find(x => x[0] === k && name === x[2]), ST = { a: ['Last visit within 3 days', '마지막 접속 3일 이내'], r: ['Last visit 3–6 days ago', '마지막 접속 후 3–6일'], C: ['7+ days away', '7일+ 미접속'] }, full = e ? (document.documentElement.lang === 'ko' ? e[4] : e[3]) : ST[k] && ['Active', 'Away 3–6d', 'Churned'].includes(name) ? name + ' · ' + (document.documentElement.lang === 'ko' ? ST[k][1] : ST[k][0]) : ''; const ko = document.documentElement.lang === 'ko'; return '<b>' + (full || name) + '</b> · ' + setIds(k).length + (ko ? '명<br>누르면 이 사람들이 선택됨' : ' players<br>Click to select them'); });
+        tip(g, () => { const e = ENDS.find(x => x[0] === k && name === x[2]), ST = { a: ['Last visit within 3 days', '마지막 접속 3일 이내'], r: ['Last visit 3–6 days ago', '마지막 접속 후 3–6일'], C: ['7+ days away', '7일+ 미접속'] }, full = e ? (document.documentElement.lang === 'ko' ? e[4] : e[3]) : ST[k] && ['Active', 'At risk', 'Churned'].includes(name) ? name + ' · ' + (document.documentElement.lang === 'ko' ? ST[k][1] : ST[k][0]) : ''; const ko = document.documentElement.lang === 'ko'; return '<b>' + (full || name) + '</b> · ' + setIds(k).length + (ko ? '명<br>누르면 이 사람들이 선택됨' : ' players<br>Click to select them'); });
         g.addEventListener('click', () => selectGroup('set:' + k, name));
         return { g, sz }; });
       /* a rule between dimensions (range | engagement | status | ...), so each block of rows reads as one question */
