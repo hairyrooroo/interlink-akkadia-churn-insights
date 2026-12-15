@@ -1902,8 +1902,8 @@ function renderSegments() {
   const daysLabel = minDays === maxDays ? String(minDays) : minDays + '–' + maxDays;
   const lastVisitOnly = segmentMembers.filter(p => p.after > 0 || (p.dtype || []).filter(Boolean).at(-1) === 1).length;
   const segmentSummary = !segmentMembers.length ? (ko ? '현재 기간과 기준에 해당하는 이용자가 없습니다.' : 'No players match this segment in the selected period.') :
-    ko ? '선택 기간에 이 그룹의 Engaged day는 ' + daysLabel + '일이고, ' + segmentMembers.length + '명 중 ' + lastVisitOnly + '명의 마지막 접속이 visit-only day였습니다.' :
-    'Players in this group had ' + daysLabel + ' engaged days in the selected period. For ' + lastVisitOnly + ' of ' + segmentMembers.length + ', the last login was visit-only.';
+    ko ? '선택 기간에 이 그룹의 Engaged day는 ' + daysLabel + '일이고, ' + segmentMembers.length + '명 중 ' + lastVisitOnly + '명의 마지막 접속이 visit-only day였습니다.' + (segmentMembers.length < 5 ? ' 인원이 ' + segmentMembers.length + '명뿐이라 경향만 참고.' : '') :
+    'Players in this group had ' + daysLabel + ' engaged days in the selected period. For ' + lastVisitOnly + ' of ' + segmentMembers.length + ', the last login was visit-only.' + (segmentMembers.length < 5 ? ' Only ' + segmentMembers.length + ' players, so read it as a hint.' : '');
   $('sg-panel').innerHTML = `<h2 class="title">Selected segment</h2><div><div class="nm">${t.name}</div><span class="chip"><i style="background:${C(seg)}"></i>${seg === 'S' ? 'Baseline' : 'Churned'} · ${t.count} players</span></div>
     <div class="def">${segmentSummary}</div><div class="action"><span>Suggested action</span><b>${t.fix}</b></div><div class="ev">${t.evidence}</div>
     ${ex ? `<button class="btn" data-player="${ex.id}">Open ${ex.id}’s timeline</button>` : ''}`;
@@ -4099,7 +4099,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   const DIMS = [
     { k: 'band', n: ['Range', '구간'], sets: () => [['P', 'Passerby'], ['R', 'Regular'], ['T', 'Steady']], f: p => p.total < CR.lo ? 'P' : p.total > CR.hi ? 'T' : 'R' },
     { k: 'eng', n: ['Engaged', '참여'], sets: () => [['E', 'Engaged']], f: p => p.ratio >= CR.rate ? 'E' : '' },
-    { k: 'stat', n: ['Status', '상태'], sets: () => [['a', 'Active'], ['r', 'At risk'], ['C', 'Churned']], f: p => p.absent >= 7 ? 'C' : p.absent >= 3 ? 'r' : 'a' },
+    { k: 'stat', n: ['Status', '상태'], sets: () => [['a', 'Active'], ['r', 'Away 3–6d'], ['C', 'Churned']], f: p => p.absent >= 7 ? 'C' : p.absent >= 3 ? 'r' : 'a' },
     { k: 'shape', n: ['Churn shape', '이탈 모양'], sets: () => [['L', 'Veteran'], ['S', 'Sprinter'], ['F', 'Drifter']], f: p => p.absent >= 7 && p.total >= CR.lo && p.ratio >= CR.rate ? ({ F: 'L', B: 'S', A: 'F' })[akSh(p.id)] : '' },
     { k: 'style', n: ['Play style', '플레이 유형'], sets: () => [['f', 'Fighter'], ['b', 'Builder'], ['x', 'Explorer'], ['s', 'Short visit']], f: p => STY_K[p.oldType] || '' },
     /* how each Churned player ended (Churn signals' four endings): short English on the row, full name on hover */
@@ -4166,7 +4166,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         if (UPC[k]) sz.style.setProperty('--rc', UPC[k]);
         el(g, 'text', { x: x0 - 8, y: y + rh / 2 + 4, 'text-anchor': 'end', class: 'up-lab' }, name);
         el(g, 'rect', { x: 0, y, width: x0, height: rh, fill: 'transparent' });
-        tip(g, () => { const e = ENDS.find(x => x[0] === k && name === x[2]), full = e ? (document.documentElement.lang === 'ko' ? e[4] : e[3]) : ''; const ko = document.documentElement.lang === 'ko'; return '<b>' + (full || name) + '</b> · ' + setIds(k).length + (ko ? '명<br>누르면 이 사람들이 선택됨' : ' players<br>Click to select them'); });
+        tip(g, () => { const e = ENDS.find(x => x[0] === k && name === x[2]), ST = { a: ['Last visit within 3 days', '마지막 접속 3일 이내'], r: ['Last visit 3–6 days ago', '마지막 접속 후 3–6일'], C: ['7+ days away', '7일+ 미접속'] }, full = e ? (document.documentElement.lang === 'ko' ? e[4] : e[3]) : ST[k] && ['Active', 'Away 3–6d', 'Churned'].includes(name) ? name + ' · ' + (document.documentElement.lang === 'ko' ? ST[k][1] : ST[k][0]) : ''; const ko = document.documentElement.lang === 'ko'; return '<b>' + (full || name) + '</b> · ' + setIds(k).length + (ko ? '명<br>누르면 이 사람들이 선택됨' : ' players<br>Click to select them'); });
         g.addEventListener('click', () => selectGroup('set:' + k, name));
         return { g, sz }; });
       /* a rule between dimensions (range | engagement | status | ...), so each block of rows reads as one question */
@@ -5628,7 +5628,7 @@ try {
     else h.innerHTML = '<em>' + esc(names) + '</em>' + L(' · half gone by visit day ' + minH, ' · ' + minH + '번째 접속일까지 절반이 떠남');
     lastLR = main.length >= 2 ? logrank(main.map(s => s.items)) : null;
     const tag = $('mxs-tag'); tag.hidden = !lastLR;
-    if (lastLR) { tag.textContent = lastLR.p < .05 ? L('Real gap', '차이 확실') : L('Could be chance', '우연일 수도'); tag.className = 'mx-tag ' + (lastLR.p < .05 ? 'ok' : 'soft'); }
+    if (lastLR) { const pv = lastLR.p < .001 ? '<0.001' : '=' + lastLR.p.toFixed(lastLR.p < .01 ? 3 : 2); tag.textContent = lastLR.p < .05 ? L('Likely real · p' + pv, '차이 있음 · p' + pv) : L('Could be chance · p' + pv, '우연일 수도 · p' + pv); tag.className = 'mx-tag ' + (lastLR.p < .05 ? 'ok' : 'soft'); }
   }
 
   /* pattern cards: typical last 7 visit days, as % of each player's usual day */
@@ -5907,7 +5907,7 @@ try {
     ["v-player", /일별 이용 시간|^Daily playtime/, ["하루 이용 시간 (분), 모든 사람 같은 눈금", "채운 막대 = Engaged day", "테두리 막대 = Visit-only day", "음영 = 마지막 주", "막대 클릭 → 타임라인을 그날로 확대"], ["Minutes per day, same scale for everyone", "Filled bar = Engaged day", "Outlined bar = Visit-only day", "Shading = last week", "Click a bar to zoom the timeline to that day"]],
     ["v-player", /이벤트 기록|Event timeline/, ["세션·사망·퀘스트 보상·월드 이동·레벨업·퀘스트 완료·던전 기록", "사람끼리 비교하도록 베타 전체 기간 고정", "끌어서 이동, 슬라이더로 확대", "표시 클릭 → 자세히"], ["Sessions, deaths, quest rewards, world moves, level-ups, quest completions, dungeons", "Fixed to the whole beta so players compare", "Drag to move, slider to zoom", "Click a mark for details"]],
     ["v-player", /Engaged day 판정|Engaged-day check/, ["## Engaged day 조건 (셋 다 충족)", "① 10분 이상 접속", "② 아무 10분 안에 의미 있는 행동 10번 이상", "③ 의미 있는 행동 시간이 그날의 30% 이상"], ["## Engaged day (all three)", "① 10+ minutes online", "② 10+ meaningful actions within some 10 minutes", "③ meaningful actions fill 30%+ of that day"]],
-    ["#mxs-i", /./, ["접속일마다 각 그룹에서 아직 남은 비율", "기간 끝 기준 7일 이상 미접속 → 마지막 접속일에 떠난 것으로 셈", "아직 접속 중 → 마지막으로 본 날까지 남은 것으로 셈", "## 오른쪽 위 태그", "그룹 차이가 우연인지 검정 (log-rank)", "p < 0.05 → 차이 확실", "잠깐 들른 사람·미분류는 검정에서 제외"], ["Share of each group still playing at each visit day", "Away 7+ days at the end → left on their last visit", "Still coming → counted up to the last day seen", "## Tag at the top right", "Log-rank test: could the gap be chance?", "p < 0.05 → real gap", "Short visits and unclassified left out of the test"]],
+    ["#mxs-i", /./, ["접속일마다 각 그룹에서 아직 남은 비율", "기간 끝 기준 7일 이상 미접속 → 마지막 접속일에 떠난 것으로 셈", "아직 접속 중 → 마지막으로 본 날까지 남은 것으로 셈", "## 오른쪽 위 태그", "그룹 차이가 우연인지 검정 (log-rank)", "p < 0.05 → 차이 있음으로 봄 (통상 기준)", "잠깐 들른 사람·미분류는 검정에서 제외"], ["Share of each group still playing at each visit day", "Away 7+ days at the end → left on their last visit", "Still coming → counted up to the last day seen", "## Tag at the top right", "Log-rank test: could the gap be chance?", "p < 0.05 → treated as a real gap (usual cut-off)", "Short visits and unclassified left out of the test"]],
     ["#mxh-i", /./, ["그 접속일까지 온 사람 중 그날이 마지막이었던 비율", "진할수록 그날 많이 떠남", "3명 미만인 칸은 비움", "위 칩·선택한 타일을 따라감"], ["Of players who reached that visit day, the share for whom it was the last", "Darker = more left there", "Cells under 3 players left blank", "Follows the chips and the selected tile above"]],
     ["#mxp-i", /./, ["## 대상", "접속일 3일 이상인 이탈자", "## 묶는 기준 (k-means)", "접속일 수 · 참여일 비율 · 접속일당 플레이 시간 · 마지막 날 ÷ 평균 하루", "묶음 수 (2~4): 가장 잘 갈리는 쪽으로 자동 선택", "전투·채굴 / 건축·제작 / 퀘스트·던전 / 처치·사망 / 메뉴·NPC: 마지막 7 접속일의 시간당 횟수", "## 그 밖", "이름: 두드러진 수치에서 자동으로 붙임", "지금 닮은 사람: 아직 남아 있지만 그 묶음 이탈자 절반보다 중심에 가까운 사람", "태그: 묶음이 얼마나 잘 갈리는지"], ["## Who", "Leavers with 3+ visit days", "## Grouped on (k-means)", "Visit days · engaged-day share · minutes per visit day · last day ÷ average day", "Number of groups (2–4): whichever splits best", "Combat · building · quests · kills/deaths · menus: per hour over the last 7 visit days", "## Also", "Names come from the numbers that stand out", "Looks like this now: still playing, closer to the centre than half its leavers", "Tag: how cleanly the groups split"]],
     ["#mxq-i", /./, ["점 = 묶음별 중앙값", "막대 = 가운데 절반 (하위 25%~상위 25%)", "회색 줄 = 비교용, 아직 남은 사람 (접속일 3일 이상)", "접속일 수·플레이 시간·마지막 날 비율·시간당 횟수: 로그 눈금", "마지막 줄 점선 = 평균 하루 수준"], ["Dot = median of each group", "Bar = middle half (25th to 75th percentile)", "Grey row = for comparison, players still playing (3+ visit days)", "Visit days, minutes, last-day ratio, per-hour counts: log scale", "Dashed line on the last row = an average day"]],
@@ -10163,7 +10163,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const pl = document.getElementById('mxs-plan');
     if (pl) {
       const cap = pl.querySelector(':scope > .mxp-cap');
-      if (cap) { if (cap.__full == null || (cap.textContent !== cap.__short && cap.textContent !== cap.__full)) cap.__full = cap.textContent; cap.__short = L('Click a row to see who is in it', '줄을 누르면 해당하는 사람이 열림'); if (cap.textContent !== cap.__short) cap.textContent = cap.__short; }
+      if (cap) { if (cap.__full == null || (cap.textContent !== cap.__short && cap.textContent !== cap.__full)) cap.__full = cap.textContent; cap.__short = L('Click a row to see who is in it · suggestions are ideas to test, drawn from patterns in the data', '줄을 누르면 해당하는 사람이 열림 · 제안은 데이터 경향에서 세운 가설이라 테스트가 필요'); if (cap.textContent !== cap.__short) cap.textContent = cap.__short; }
       let b = pl.querySelector('.card-top h2 .ak-ci');
       infoFrom(pl, ':scope > .mxp-n');
       b = pl.querySelector('.card-top h2 .ak-ci'); if (b && cap && cap.__full) b.__t = cap.__full + ' ' + b.__t;
